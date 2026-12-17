@@ -1,0 +1,179 @@
+package org.telegram.ui;
+
+import android.content.Context;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.messenger.SladkiyJs;
+import org.telegram.messenger.SladkiyPlugins;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.UItem;
+import org.telegram.ui.Components.UniversalAdapter;
+import org.telegram.ui.Components.UniversalFragment;
+
+import java.util.ArrayList;
+
+/** SladkiyGram: список плагинов. */
+public class SladkiyPluginsActivity extends UniversalFragment {
+
+    private static final int ID_ADD = 1;
+    private static final int ID_HOWTO = 2;
+    private static final int ID_RELOAD = 3;
+    private static final int ID_PLUGIN = 1000;
+
+    private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
+
+    private static final String HOWTO =
+            "Плагин — это файл .js. Пример:\n\n" +
+            "var meta = {\n" +
+            "  name: \"Мой плагин\",\n" +
+            "  description: \"Что он делает\",\n" +
+            "  author: \"tapokCLD\",\n" +
+            "  version: \"1.0\"\n" +
+            "};\n\n" +
+            "// команда .hi в чате\n" +
+            "function onCommand(cmd, args, chatId) {\n" +
+            "  if (cmd == \"hi\") return \"Привет, \" + args + \"! 🍬\";\n" +
+            "  return null;\n" +
+            "}\n\n" +
+            "// любое исходящее сообщение\n" +
+            "function onSend(text, chatId) {\n" +
+            "  return text.replace(/лол/g, \"😂\");\n" +
+            "  // null — не менять, false — не отправлять\n" +
+            "}\n\n" +
+            "Ещё есть: SG.toast(текст), SG.get(ключ), SG.set(ключ, значение).\n\n" +
+            "Залей файл на GitHub и добавь его по ссылке.";
+
+    @Override
+    public boolean onFragmentCreate() {
+        plugins.addAll(SladkiyPlugins.list());
+        return super.onFragmentCreate();
+    }
+
+    @Override
+    protected CharSequence getTitle() {
+        return "Плагины";
+    }
+
+    @Override
+    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asHeader("Установленные"));
+        for (int i = 0; i < plugins.size(); i++) {
+            SladkiyJs.Plugin p = plugins.get(i);
+            StringBuilder sub = new StringBuilder();
+            if (p.error != null) {
+                sub.append("⚠ ").append(p.error);
+            } else {
+                sub.append(p.description);
+                if (p.author != null && !p.author.isEmpty()) sub.append(" · ").append(p.author);
+            }
+            items.add(UItem.asButtonCheck(ID_PLUGIN + i, p.name, sub.toString()).setChecked(SladkiyPlugins.isEnabled(p.id)));
+        }
+        if (plugins.isEmpty()) {
+            items.add(UItem.asShadow("Плагинов пока нет."));
+        } else {
+            items.add(UItem.asShadow("Нажми, чтобы включить или выключить. Удерживай, чтобы удалить."));
+        }
+        items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
+        items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
+        items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
+        items.add(UItem.asShadow("Плагины работают в песочнице: без доступа к файлам, контактам и аккаунту."));
+    }
+
+    @Override
+    protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_PLUGIN && item.id - ID_PLUGIN < plugins.size()) {
+            SladkiyJs.Plugin p = plugins.get(item.id - ID_PLUGIN);
+            SladkiyPlugins.setEnabled(p.id, !SladkiyPlugins.isEnabled(p.id));
+            listView.adapter.update(true);
+            return;
+        }
+        switch (item.id) {
+            case ID_ADD:
+                showAddDialog();
+                break;
+            case ID_HOWTO:
+                showDialog(new AlertDialog.Builder(getParentActivity())
+                        .setTitle("Свой плагин")
+                        .setMessage(HOWTO)
+                        .setPositiveButton("Понятно", null)
+                        .create());
+                break;
+            case ID_RELOAD:
+                SladkiyPlugins.reload();
+                refresh();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Плагины перезагружены").show();
+                break;
+        }
+    }
+
+    @Override
+    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_PLUGIN && item.id - ID_PLUGIN < plugins.size()) {
+            SladkiyJs.Plugin p = plugins.get(item.id - ID_PLUGIN);
+            showDialog(new AlertDialog.Builder(getParentActivity())
+                    .setTitle("Удалить плагин?")
+                    .setMessage(p.name)
+                    .setPositiveButton("Удалить", (d, w) -> {
+                        SladkiyPlugins.delete(p.id);
+                        refresh();
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .create());
+            return true;
+        }
+        return false;
+    }
+
+    private void refresh() {
+        plugins.clear();
+        plugins.addAll(SladkiyPlugins.list());
+        listView.adapter.update(true);
+    }
+
+    private void showAddDialog() {
+        Context ctx = getParentActivity();
+        if (ctx == null) return;
+        EditText input = new EditText(ctx);
+        input.setHint("https://github.com/.../plugin.js");
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        input.setHintTextColor(Theme.getColor(Theme.key_dialogTextBlack) & 0x60FFFFFF);
+        FrameLayout box = new FrameLayout(ctx);
+        box.addView(input, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 8, 24, 0));
+        showDialog(new AlertDialog.Builder(ctx)
+                .setTitle("Плагин по ссылке")
+                .setView(box)
+                .setPositiveButton("Добавить", (d, w) -> {
+                    String url = input.getText().toString().trim();
+                    if (!url.startsWith("http")) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .js файл").show();
+                        return;
+                    }
+                    SladkiyPlugins.install(url, err -> {
+                        if (err == null) {
+                            refresh();
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Плагин установлен 🍬").show();
+                        } else {
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, err).show();
+                        }
+                    });
+                })
+                .setNegativeButton("Отмена", null)
+                .create());
+        AndroidUtilities.runOnUIThread(() -> {
+            input.requestFocus();
+            AndroidUtilities.showKeyboard(input);
+        }, 200);
+    }
+}
