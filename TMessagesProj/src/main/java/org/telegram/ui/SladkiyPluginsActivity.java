@@ -33,24 +33,24 @@ public class SladkiyPluginsActivity extends UniversalFragment {
     private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
 
     private static final String HOWTO =
-            "Плагин — это файл .js. Пример:\n\n" +
-            "var meta = {\n" +
-            "  name: \"Мой плагин\",\n" +
-            "  description: \"Что он делает\",\n" +
-            "  author: \"tapokCLD\",\n" +
-            "  version: \"1.0\"\n" +
-            "};\n\n" +
-            "// команда .hi в чате\n" +
-            "function onCommand(cmd, args, chatId) {\n" +
-            "  if (cmd == \"hi\") return \"Привет, \" + args + \"! 🍬\";\n" +
-            "  return null;\n" +
+            "Плагин — это файл .py (Python). Пример:\n\n" +
+            "meta = {\n" +
+            "    \"name\": \"Мой плагин\",\n" +
+            "    \"description\": \"Что он делает\",\n" +
+            "    \"author\": \"tapokCLD\",\n" +
+            "    \"version\": \"1.0\",\n" +
             "}\n\n" +
-            "// любое исходящее сообщение\n" +
-            "function onSend(text, chatId) {\n" +
-            "  return text.replace(/лол/g, \"😂\");\n" +
-            "  // null — не менять, false — не отправлять\n" +
-            "}\n\n" +
-            "Ещё есть: SG.toast(текст), SG.get(ключ), SG.set(ключ, значение).\n\n" +
+            "# команда .hi в чате\n" +
+            "def on_command(cmd, args, chat_id):\n" +
+            "    if cmd == \"hi\":\n" +
+            "        return f\"Привет, {args}! 🍬\"\n" +
+            "    return None\n\n" +
+            "# любое исходящее сообщение\n" +
+            "def on_send(text, chat_id):\n" +
+            "    return text.replace(\"лол\", \"😂\")\n" +
+            "    # None — не менять, False — не отправлять\n\n" +
+            "Ещё есть: sg.toast(текст), sg.get(ключ), sg.set(ключ, значение).\n" +
+            "Старые плагины на JavaScript (.js) тоже работают.\n\n" +
             "Залей файл на GitHub и добавь его по ссылке.";
 
     @Override
@@ -86,7 +86,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
         items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
         items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
-        items.add(UItem.asShadow("Плагины работают в песочнице: без доступа к файлам, контактам и аккаунту."));
+        items.add(UItem.asShadow("Python-плагины получают полный доступ к приложению. Ставь только те, которым доверяешь."));
     }
 
     @Override
@@ -144,7 +144,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         Context ctx = getParentActivity();
         if (ctx == null) return;
         EditText input = new EditText(ctx);
-        input.setHint("https://github.com/.../plugin.js");
+        input.setHint("https://github.com/.../plugin.py");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
@@ -157,7 +157,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
                 .setPositiveButton("Добавить", (d, w) -> {
                     String url = input.getText().toString().trim();
                     if (!url.startsWith("http")) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .js файл").show();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .py файл").show();
                         return;
                     }
                     SladkiyPlugins.install(url, err -> {

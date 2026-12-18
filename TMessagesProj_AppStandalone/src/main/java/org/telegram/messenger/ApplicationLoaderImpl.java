@@ -34,6 +34,10 @@ import org.telegram.ui.SMSSubscribeSheet;
 import java.io.File;
 
 public class ApplicationLoaderImpl extends ApplicationLoader {
+    static {
+        SladkiyPython.engine = new SladkiyPythonImpl(); // SladkiyGram: Python-плагины
+    }
+
     @Override
     protected String onGetApplicationId() {
         return BuildConfig.APPLICATION_ID;
@@ -46,6 +50,7 @@ public class ApplicationLoaderImpl extends ApplicationLoader {
 
     @Override
     protected void startAppCenterInternal(Activity context) {
+        SladkiyPlugins.warmup();
 
     }
 

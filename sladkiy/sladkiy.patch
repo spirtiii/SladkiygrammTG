@@ -1,9 +1,9 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
 new file mode 100644
-index 0000000..dc912fc
+index 0000000..4c668ed
 --- /dev/null
 +++ b/.github/workflows/build.yml
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,90 @@
 +name: Собрать SladkiyGram
 +
 +on:
@@ -41,6 +41,11 @@ index 0000000..dc912fc
 +        with:
 +          distribution: temurin
 +          java-version: '17'
++
++      - name: Python 3.12 (для Python-плагинов)
++        uses: actions/setup-python@v5
++        with:
++          python-version: '3.12'
 +
 +      - name: Android NDK и CMake
 +        run: |
@@ -90,32 +95,57 @@ index 0000000..dc912fc
 +          body: Скачай SladkiyGram.apk ниже и установи на телефон.
 +          files: out/SladkiyGram.apk
 diff --git a/README.md b/README.md
-index f42b006..bf7e6c0 100644
+index f42b006..50217c9 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,46 +1,29 @@
+@@ -1,46 +1,35 @@
 -## Telegram messenger for Android
--
++# SladkiyGram 🍬
+ 
 -[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
 -This repo contains the official source code for [Telegram App for Android](https://play.google.com/store/apps/details?id=org.telegram.messenger).
--
++Неофициальный клиент Telegram для Android на основе [исходников Telegram](https://github.com/DrKLO/Telegram) (GPL-2.0).
+ 
 -## Creating your Telegram Application
--
++**Фишки:**
++- 👻 Режим призрака: без «в сети», «печатает…», «прочитано» и незаметный просмотр историй
++- 🗑 Сохранение удалённых сообщений с пометкой «удалено»
++- 🚫 Без рекламы в каналах, без пунктов Premium и Business в настройках
++- 💜 Фиолетовая тема по умолчанию и своя иконка
++- 🧩 Плагины на Python: команды прямо в чате (`.help`, `.calc`, `.rand`, `.zb`, `.tr`) и свои плагины по ссылке
++- ✨ Эффекты: размытие (стекло), жидкое стекло, снегопад
++- 🍬 Конфетный дождь: напиши 🍬 в чате — и на экран посыплется конфетти
+ 
 -We welcome all developers to use our API and source code to create applications on our platform.
 -There are several things we require from **all developers** for the moment.
--
++Настройки мода: **Настройки → SladkiyGram**.
+ 
 -1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
 -2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
 -3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
 -3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
 -4. Please remember to publish **your** code too in order to comply with the licences.
--
++## Сборка
++APK собирается в GitHub Actions («Собрать SladkiyGram»). Нужны секреты репозитория `API_ID` и `API_HASH` с [my.telegram.org](https://my.telegram.org).
++Готовый APK появляется в разделе **Releases**.
+ 
 -### API, Protocol documentation
--
++## Плагины
++Плагин — файл `.py`:
++```python
++meta = {"name": "Мой плагин", "description": "Что делает", "author": "tapokCLD", "version": "1.0"}
+ 
 -Telegram API manuals: https://core.telegram.org/api
--
++def on_command(cmd, args, chat_id):
++    if cmd == "hi":
++        return "Привет! 🍬"
+ 
 -MTproto protocol manuals: https://core.telegram.org/mtproto
--
++def on_send(text, chat_id):
++    return text  # None — не менять, False — не отправлять
++```
++Внутри плагина есть объект `sg`: `sg.toast()`, `sg.get()`, `sg.set()`. Python работает через Chaquopy. Старые плагины на JavaScript (`.js`) тоже поддерживаются.
+ 
 -### Compilation Guide
 -
 -**Note**: In order to support [reproducible builds](https://core.telegram.org/reproducible-builds), this repo contains dummy release.keystore,  google-services.json and filled variables inside BuildVars.java. Before publishing your own APKs please make sure to replace all these files with your own.
@@ -140,33 +170,6 @@ index f42b006..bf7e6c0 100644
 -### Localization
 -
 -We moved all translations to https://translations.telegram.org/en/android/. Please use it.
-+# SladkiyGram 🍬
-+
-+Неофициальный клиент Telegram для Android на основе [исходников Telegram](https://github.com/DrKLO/Telegram) (GPL-2.0).
-+
-+**Фишки:**
-+- 👻 Режим призрака: без «в сети», «печатает…», «прочитано» и незаметный просмотр историй
-+- 🗑 Сохранение удалённых сообщений с пометкой «удалено»
-+- 🚫 Без рекламы в каналах, без пунктов Premium и Business в настройках
-+- 💜 Фиолетовая тема по умолчанию и своя иконка
-+- 🧩 Плагины на JavaScript: команды прямо в чате (`.help`, `.calc`, `.rand`, `.zb`, `.tr`) и свои плагины по ссылке
-+- 🍬 Конфетный дождь: напиши 🍬 в чате — и на экран посыплется конфетти
-+
-+Настройки мода: **Настройки → SladkiyGram**.
-+
-+## Сборка
-+APK собирается в GitHub Actions («Собрать SladkiyGram»). Нужны секреты репозитория `API_ID` и `API_HASH` с [my.telegram.org](https://my.telegram.org).
-+Готовый APK появляется в разделе **Releases**.
-+
-+## Плагины
-+Плагин — файл `.js`:
-+```js
-+var meta = { name: "Мой плагин", description: "Что делает", author: "tapokCLD", version: "1.0" };
-+function onCommand(cmd, args, chatId) { if (cmd == "hi") return "Привет! 🍬"; return null; }
-+function onSend(text, chatId) { return text; } // null — не менять, false — не отправлять
-+```
-+Есть `SG.toast()`, `SG.get()`, `SG.set()`. Плагины работают в песочнице без доступа к Java.
-+
 +---
 +Создатель: **tapokCLD** · 2026. Это не официальное приложение Telegram.
 diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
@@ -222,123 +225,297 @@ index b296445..db8e8e8 100644
 +-dontwarn javax.lang.model.**
 +-dontwarn java.beans.**
 +-keep class org.telegram.messenger.SladkiyJs** { *; }
-diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/commands.js b/TMessagesProj/src/main/assets/sladkiy_plugins/commands.js
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/commands.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/commands.cpython-313.pyc
 new file mode 100644
-index 0000000..0e2f1d6
---- /dev/null
-+++ b/TMessagesProj/src/main/assets/sladkiy_plugins/commands.js
-@@ -0,0 +1,40 @@
-+var meta = {
-+  name: "Сладкие команды",
-+  description: ".help .calc .rand .flip .time .len — пиши прямо в чате",
-+  author: "tapokCLD",
-+  version: "1.0"
-+};
-+
-+function onCommand(cmd, args, chatId) {
-+  if (cmd == "help") {
-+    return "🍬 Команды SladkiyGram:\n" +
-+      ".calc 2+2*2 — калькулятор\n" +
-+      ".rand 1 100 — случайное число\n" +
-+      ".flip — орёл или решка\n" +
-+      ".time — сколько времени\n" +
-+      ".len текст — длина текста\n" +
-+      ".zb текст — ЗаБоРчИк\n" +
-+      ".tr текст — транслит";
-+  }
-+  if (cmd == "calc") {
-+    var expr = args.replace(/,/g, ".").replace(/×/g, "*").replace(/÷/g, "/");
-+    if (!/^[0-9+\-*/().%\s]+$/.test(expr) || !expr.trim()) return "🧮 Не понял пример";
-+    var r = Function("return (" + expr + ")")();
-+    if (typeof r != "number" || !isFinite(r)) return "🧮 " + args + " = ошибка";
-+    return "🧮 " + args + " = " + (Math.round(r * 1e10) / 1e10);
-+  }
-+  if (cmd == "rand") {
-+    var p = args.split(/\s+/).map(Number);
-+    var a = isNaN(p[0]) ? 1 : p[0], b = isNaN(p[1]) ? 100 : p[1];
-+    if (a > b) { var t = a; a = b; b = t; }
-+    return "🎲 " + (a + Math.floor(Math.random() * (b - a + 1)));
-+  }
-+  if (cmd == "flip") return Math.random() < 0.5 ? "🪙 Орёл" : "🪙 Решка";
-+  if (cmd == "time") {
-+    var d = new Date();
-+    function two(n) { return (n < 10 ? "0" : "") + n; }
-+    return "🕒 " + two(d.getHours()) + ":" + two(d.getMinutes());
-+  }
-+  if (cmd == "len") return "📏 " + args.length + " символов";
-+  return null;
-+}
-diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/signature.js b/TMessagesProj/src/main/assets/sladkiy_plugins/signature.js
+index 0000000000000000000000000000000000000000..8e55402413b130f26ca20ef1f752086a3a2eb57f
+GIT binary patch
+literal 4791
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/signature.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/signature.cpython-313.pyc
 new file mode 100644
-index 0000000..4a3a16a
---- /dev/null
-+++ b/TMessagesProj/src/main/assets/sladkiy_plugins/signature.js
-@@ -0,0 +1,11 @@
-+var meta = {
-+  name: "Сладкая подпись",
-+  description: "Добавляет 🍬 в конец каждого сообщения",
-+  author: "tapokCLD",
-+  version: "1.0"
-+};
-+
-+function onSend(text, chatId) {
-+  if (text.charAt(0) == ".") return null;
-+  return text + " 🍬";
-+}
-diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/translit.js b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.js
+index 0000000000000000000000000000000000000000..9f46c967b25f74048a7df004549e88937f8ba204
+GIT binary patch
+literal 592
+zcmYjOL2DCH5dJp1>Bh!1N<GvTbq@s%)T{_zM0!#1VvD%;CWJ@w*sMu*!+USldTHZ9
+zDJbbdPaedh;33vTN=vtYVfN&*SN}jHe?T^*;K0DlH}ehi%}h$Ac>wsFthRa@@Fz>o
+zEI$h-O8`E>fulJ&M|X^>A>ibfAvAZcVun`$&{sO90S)Ph265k_Q;KLvr*s(i;`iah
+ztm7j^^n(U;K*w>PM)4bK{N=-Uiw-P0qKHmt6u-^F0sW#OMf8&*EACO0(c(QC(Fq;K
+z{j{K1H)!2|^x(CAyLzi)q=wHrJS{f3tP8KJyueTASg4wTNX-{qNH6f~xid`w^qEiY
+zPGxQ3iS}Q0W{!4ehTfPVOaokO!O7hOu!@SlnQGNAJJM80MN8+UVnWH6o@!QdsiF8Q
+zm74V?Q#G$4vlT2W-LRWMhuifw3me>4t`v3q=?0gQxm-RL!E-x9I?VHJCM8$WmTlH(
+zdE2#aJ9Ir?+R}4<rb5B1-R;y2{F>x`LzDnyuas8->>@FX?{<1S`|`KB5}PYYc`+%L
+z_pk4*lW}>HDca07>~O`V%x@420K|C!Y2jWcXoPLPE-nJd&LFP=80(s*jptBWOBSCc
+W3rk7)(%*CWLT=ZXT+p@U>41M{DZeQI
+
+literal 0
+HcmV?d00001
+
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/translit.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/translit.cpython-313.pyc
 new file mode 100644
-index 0000000..b4afc12
---- /dev/null
-+++ b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.js
-@@ -0,0 +1,21 @@
-+var meta = {
-+  name: "Транслит",
-+  description: ".tr привет → privet",
-+  author: "tapokCLD",
-+  version: "1.0"
-+};
-+
-+var map = { "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"zh","з":"z","и":"i","й":"y",
-+  "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f","х":"h",
-+  "ц":"ts","ч":"ch","ш":"sh","щ":"sch","ъ":"","ы":"y","ь":"","э":"e","ю":"yu","я":"ya" };
-+
-+function onCommand(cmd, args) {
-+  if (cmd != "tr") return null;
-+  var out = "";
-+  for (var i = 0; i < args.length; i++) {
-+    var c = args.charAt(i), low = c.toLowerCase(), t = map[low];
-+    if (t === undefined) { out += c; continue; }
-+    out += (c != low && t.length) ? t.charAt(0).toUpperCase() + t.substring(1) : t;
-+  }
-+  return out;
-+}
-diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.js b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.js
+index 0000000000000000000000000000000000000000..9dddefcc98a8926db7c013eb68a5419623ebf8cf
+GIT binary patch
+literal 1923
+zcmaLW-ES0C6aesZW@dLwyX^wYHv$V(VfpA5S}0&G!WJt?vFYg&1ob-Zj@zZ(4`*f}
+ztv)QExD}<XjiHGzjV7kP7(~%kMEc0%Y)s7N>I2clgtu+_515%dT?q#7%l)0R_nvby
+zGrQ2(SPua3S*3aCYZ>4#J6K#E7Yly_z^6b!ND|4Uv?w~X0(r>GkbG3fkd{zALuw#D
+zLu#ZZh7_Qs3~3oHXGlR>!H`zcDu%S0)-a^Cw2mRIr>7Xw2HMDwHc^NnZKf>@X)84|
+zq^Ic_hOI!`Xgfm+(+-BTlXfwr-PFR6BGk%|_RwC2)JE+LX&>!pNF8*5AswVc4Cz_w
+zWJu3B-MSnfcIJAXjxeO76lHh}b)@cfpi9YP;TQ5t0l@maT(E9hcgvToJ65TDIlmqN
+zT1-7;-76QYl6A|vUA`Rp^Xey|oSwR%nY_+abJ?Nj$?j2kZ%b=f;YvnLYrG+$8F4+8
+zGgH|N_o{hwFspOl1x+_n*-T!tJKf}{3Vp-zO`%&HF9?0hF)8#N$Ar*rj+&$LB$r0A
+zBKbX+Mh69d;5aH&;+PWpk>iNaPaKDY?r<Cy`k7-|=q^Whu3tF1rSEafIlq<*9Ce{f
+z91Wq%98IAs9P>i&aePbYeU4(P@>MRG?v)R?6nC>lE*UPzxNIz@Kja|pUlZF$V*6NZ
+z*SR#}b{gl>h#Hp{zgPh90e~GZB+&k7V?cQ5B7lkjNr*s3j$sg9oCL@y=W5sbAFbf7
+zn9{%a2Y6)dbG;7*GM<<x9t4QV{dVWaR!mtu7lPhSfHU3ySJRnu4?xVb-L0eUcw%J_
+zN%naCOCD<pP@6I4A(=pd-FD8MHw3+fC)a%B)D%Dign*R(hW~bm$%`kOA?!KDB~yQB
+zpL%F_(YF9V*vsYKBYj*>Y9{v#XD@0x_o}&^mPv3=K9|#UuAI-NGWNN6I>8lHPa518
+zA5=}2N^m)wH#x@jbpT*^0U+coeljwcO>2?(u$oV35i@D%@yI~0W*BNxGy3%G`G}oK
+ztEo&xH4M!(BF3<q7)p(>+;Bdb$`}z-S2M<N%52Gv@cL|q#k1+Onn~#Piw)S_iU3f6
+zim$$yxbjXV5UkYu3(?;jmlg33e_*_4tY_lLjh@M#spG%;Hx{wd;2%3!@dw6FjGdTx
+z`+9GsvFXOP$!$~NYp;Kawfyw5N%O|&<mlA9GwLkPN;6t{_0He?yB_>|aXtV|%d1Pl
+z-!$Ga)-lm`t<zFgFW3+DR9NOpS~FEWY(HIl(62z>Z@V1;cwJ{Yo5&AqUHU-)u-}03
+z1p-uMM67zDaZ@GOT4`ES39Oi3;;EAgO0`M$oyLM$q$=2&Xr7jZrUz!)gl3i5xX{h^
+zQc$Rrn2QSCUvb|QvSP1T=a_3%vy$h9E53#zRb{(;W%;UU+2w}KGi@%n@0yLfZ0jfm
+zU3MLvi@H4Cd*5(5aK<|O+PtX7;+8fj@(-LQ9=pi{r-`7`M9^s>=rj@RIy%?w^28~t
+zZ@~5Gv(~F`2v@yO=P$;pKD&0+3oF-7Z>a^Fw$4Or!H$+$y%w||C<SZ5;V8~^*P@s3
+UWwiPR=ADWKdBN|;HO@=?2YkftvH$=8
+
+literal 0
+HcmV?d00001
+
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/zabor.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/zabor.cpython-313.pyc
 new file mode 100644
-index 0000000..2afe27c
+index 0000000000000000000000000000000000000000..14ca4ba8de18e6f7e694997a969a9109c6ef56b6
+GIT binary patch
+literal 887
+zcmZ`%O-~b16g|_KX$uru`3@VpU}0mz7z`4GXap04STr3Pm*mkI+kwsp^I-#S022jG
+zq!<hajWH}#;zC^z4GVt5YvN+^+!*}>kp2NvY^58|=Dz#xx#ynT_sY%9jR5e<?^_55
+zfZvs*2C;f5cLR6<88RmaWL_5f1sk&11DneR6Cp1KfbP)Gbc-I*x24DQB|Y>80Q4`<
+z#Y=1SfF71sOKb68kDkZr9zCGDrB%8Yr(bE2exYwlEA&16MtA8Eea*ryvCM_>TQ`>Z
+zf&PmLfe8lDRo0}aPR7<OS2GP3B%YfyZ5Fz(+Ky%#8NTKiI5l0#%k5mnbQ&^ur2r5P
+z$U=e~u*TC|8*b(RLrjY)uCBL=!D>8TjpQ1T=2P`ksz?j}I58kCrfMszLrv{=G%cn=
+zb%iQw^}(u>c%AA67((*yf2WIQJ;`~X3314Ls-dQQhBRMe_8}omv%vD)3`0U>A<ZFq
+zD@Rz6Se9xiO!O>EwV9YV3#!e8c~dhILB?lvg$cyYIxLjQ5qDNo7;kzm3wRdeGENXc
+z{1j|b%9*+<W%9&RRLRXcc1D^>s*Xdls&mIS=cUSxPBcRzj-$Gc<m8F6pe@Z>c`vIO
+zj<ihXOuOG&VvVLTn=y5r7>eBqpz>3ldjMA8hZ@(FhY$Q{o8J;E_N}-6Xg;^j`Aw0{
+z;f>+Vk&O{Q65X8In0hx>T-+&a6}Fc?T>mt&Kk;$$d*rg;(Y4+AWbEf(N^$X7@}vnZ
+zt;Z2WS~iC^hKiS-j#8nkT-o1rBESS)b;+rNeb`+9><$1dJgS?DmshXaJpd}N=kx+N
+h<~fc#4x+i&Z=3L2y8USTNrM;;tO(^;BiDT@@CUXo+(!Ta
+
+literal 0
+HcmV?d00001
+
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/commands.py b/TMessagesProj/src/main/assets/sladkiy_plugins/commands.py
+new file mode 100644
+index 0000000..5743111
 --- /dev/null
-+++ b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.js
-@@ -0,0 +1,21 @@
-+var meta = {
-+  name: "ЗаБоРчИк",
-+  description: ".zb текст → ТеКсТ зАбОрЧиКоМ",
-+  author: "tapokCLD",
-+  version: "1.0"
-+};
++++ b/TMessagesProj/src/main/assets/sladkiy_plugins/commands.py
+@@ -0,0 +1,71 @@
++# Сладкие команды — встроенный плагин SladkiyGram
++import ast
++import operator
++import random
++import time
 +
-+function onCommand(cmd, args) {
-+  if (cmd != "zb") return null;
-+  var out = "", up = true;
-+  for (var i = 0; i < args.length; i++) {
-+    var c = args.charAt(i);
-+    if (c.toLowerCase() != c.toUpperCase()) {
-+      out += up ? c.toUpperCase() : c.toLowerCase();
-+      up = !up;
-+    } else {
-+      out += c;
-+    }
-+  }
-+  return out;
++meta = {
++    "name": "Сладкие команды",
++    "description": ".help .calc .rand .flip .time .len — пиши прямо в чате",
++    "author": "tapokCLD",
++    "version": "2.0",
 +}
++
++HELP = """🍬 Команды SladkiyGram:
++.calc 2+2*2 — калькулятор
++.rand 1 100 — случайное число
++.flip — орёл или решка
++.time — сколько времени
++.len текст — длина текста
++.zb текст — ЗаБоРчИк
++.tr текст — транслит"""
++
++_OPS = {
++    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
++    ast.Div: operator.truediv, ast.Mod: operator.mod, ast.Pow: operator.pow,
++    ast.FloorDiv: operator.floordiv, ast.USub: operator.neg, ast.UAdd: operator.pos,
++}
++
++
++def _calc(node):
++    if isinstance(node, ast.Expression):
++        return _calc(node.body)
++    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
++        return node.value
++    if isinstance(node, ast.BinOp) and type(node.op) in _OPS:
++        left, right = _calc(node.left), _calc(node.right)
++        if isinstance(node.op, ast.Pow) and abs(right) > 100:
++            raise ValueError("слишком большая степень")
++        return _OPS[type(node.op)](left, right)
++    if isinstance(node, ast.UnaryOp) and type(node.op) in _OPS:
++        return _OPS[type(node.op)](_calc(node.operand))
++    raise ValueError("не пример")
++
++
++def on_command(cmd, args, chat_id):
++    if cmd == "help":
++        return HELP
++    if cmd == "calc":
++        expr = args.replace(",", ".").replace("×", "*").replace("÷", "/").replace("^", "**")
++        try:
++            r = _calc(ast.parse(expr, mode="eval"))
++        except Exception:
++            return "🧮 Не понял пример"
++        if isinstance(r, float):
++            r = round(r, 10)
++            if r == int(r):
++                r = int(r)
++        return f"🧮 {args} = {r}"
++    if cmd == "rand":
++        nums = [int(x) for x in args.split() if x.lstrip("-").isdigit()]
++        a, b = (nums + [1, 100])[:2] if len(nums) != 1 else (1, nums[0])
++        if a > b:
++            a, b = b, a
++        return f"🎲 {random.randint(a, b)}"
++    if cmd == "flip":
++        return random.choice(["🪙 Орёл", "🪙 Решка"])
++    if cmd == "time":
++        return "🕒 " + time.strftime("%H:%M")
++    if cmd == "len":
++        return f"📏 {len(args)} символов"
++    return None
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/signature.py b/TMessagesProj/src/main/assets/sladkiy_plugins/signature.py
+new file mode 100644
+index 0000000..63fe54f
+--- /dev/null
++++ b/TMessagesProj/src/main/assets/sladkiy_plugins/signature.py
+@@ -0,0 +1,13 @@
++# Сладкая подпись — встроенный плагин SladkiyGram
++meta = {
++    "name": "Сладкая подпись",
++    "description": "Добавляет 🍬 в конец каждого сообщения",
++    "author": "tapokCLD",
++    "version": "2.0",
++}
++
++
++def on_send(text, chat_id):
++    if text.startswith("."):
++        return None
++    return text + " 🍬"
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py
+new file mode 100644
+index 0000000..ee12fc0
+--- /dev/null
++++ b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py
+@@ -0,0 +1,27 @@
++# Транслит — встроенный плагин SladkiyGram
++meta = {
++    "name": "Транслит",
++    "description": ".tr привет → privet",
++    "author": "tapokCLD",
++    "version": "2.0",
++}
++
++MAP = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "zh", "з": "z",
++       "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o", "п": "p", "р": "r",
++       "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "ts", "ч": "ch", "ш": "sh",
++       "щ": "sch", "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya"}
++
++
++def on_command(cmd, args, chat_id):
++    if cmd != "tr":
++        return None
++    out = []
++    for c in args:
++        t = MAP.get(c.lower())
++        if t is None:
++            out.append(c)
++        elif c != c.lower() and t:
++            out.append(t[0].upper() + t[1:])
++        else:
++            out.append(t)
++    return "".join(out)
+diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py
+new file mode 100644
+index 0000000..d6a33c1
+--- /dev/null
++++ b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py
+@@ -0,0 +1,20 @@
++# ЗаБоРчИк — встроенный плагин SladkiyGram
++meta = {
++    "name": "ЗаБоРчИк",
++    "description": ".zb текст → ТеКсТ зАбОрЧиКоМ",
++    "author": "tapokCLD",
++    "version": "2.0",
++}
++
++
++def on_command(cmd, args, chat_id):
++    if cmd != "zb":
++        return None
++    out, up = [], True
++    for c in args:
++        if c.isalpha():
++            out.append(c.upper() if up else c.lower())
++            up = not up
++        else:
++            out.append(c)
++    return "".join(out)
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 index c4a3632..6f08731 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
@@ -401,6 +578,23 @@ index 41ce86e..4a666cf 100644
                          am.addAccountExplicitly(systemAccount, "", null);
                      } catch (Exception ignore) {
  
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/LiteMode.java b/TMessagesProj/src/main/java/org/telegram/messenger/LiteMode.java
+index 3841a88..3489a38 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/LiteMode.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/LiteMode.java
+@@ -342,6 +342,12 @@ public class LiteMode {
+             }
+         }
+ 
++        // SladkiyGram: размытие и жидкое стекло включены по умолчанию (один раз)
++        if (!preferences.getBoolean("sladkiy_effects_v1", false)) {
++            int sv = preferences.getInt("lite_mode6", defaultValue) | FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS | FLAG_PARTICLES;
++            preferences.edit().putBoolean("sladkiy_effects_v1", true).putInt("lite_mode6", sv).apply();
++        }
++
+         int prevValue = value;
+         value = preferences.getInt("lite_mode6", defaultValue);
+         if (loaded) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 index 5e8a3a7..1996b96 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
@@ -495,10 +689,10 @@ index d667d9c..6de5f9c 100644
          String message = sendMessageParams.message;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
 new file mode 100644
-index 0000000..65151d6
+index 0000000..f25f8c8
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,227 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -530,6 +724,7 @@ index 0000000..65151d6
 +    public static boolean keepDeleted;   // сохранять удалённые сообщения
 +    public static boolean noAds;         // без рекламы
 +    public static boolean candyRain;     // конфетный дождь на 🍬
++    public static boolean snow;          // снегопад в чатах и шапке
 +    public static final String CREATOR = "tapokCLD";
 +    public static final String YEAR = "2026";
 +
@@ -551,6 +746,7 @@ index 0000000..65151d6
 +        keepDeleted = p.getBoolean("keepDeleted", true);
 +        noAds = p.getBoolean("noAds", true);
 +        candyRain = p.getBoolean("candyRain", true);
++        snow = p.getBoolean("snow", true);
 +        Set<String> set = p.getStringSet("deleted", null);
 +        if (set != null) deleted.addAll(set);
 +    }
@@ -564,6 +760,7 @@ index 0000000..65151d6
 +                .putBoolean("keepDeleted", keepDeleted)
 +                .putBoolean("noAds", noAds)
 +                .putBoolean("candyRain", candyRain)
++                .putBoolean("snow", snow)
 +                .apply();
 +    }
 +
@@ -672,6 +869,12 @@ index 0000000..65151d6
 +        return noAds;
 +    }
 +
++    public static boolean snowEnabled() {
++        if (ApplicationLoader.applicationContext == null) return false;
++        load();
++        return snow;
++    }
++
 +    // ===================== конфетный дождь =====================
 +
 +    private static long lastRain;
@@ -719,10 +922,10 @@ index 0000000..65151d6
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 0000000..57321d6
+index 0000000..8d242dd
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
-@@ -0,0 +1,179 @@
+@@ -0,0 +1,182 @@
 +package org.telegram.messenger;
 +
 +import org.mozilla.javascript.BaseFunction;
@@ -759,18 +962,21 @@ index 0000000..57321d6
 +        public String author = "";
 +        public String version = "";
 +        public String error;
++        public boolean py, pySend, pyCommand;
 +        Scriptable scope;
 +
 +        public boolean hasOnSend() {
++            if (py) return pySend && error == null;
 +            return scope != null && scope.get("onSend", scope) instanceof Function;
 +        }
 +
 +        public boolean hasOnCommand() {
++            if (py) return pyCommand && error == null;
 +            return scope != null && scope.get("onCommand", scope) instanceof Function;
 +        }
 +    }
 +
-+    public static final String VERSION = "1.0";
++    public static final String VERSION = "2.0";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -904,10 +1110,10 @@ index 0000000..57321d6
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
 new file mode 100644
-index 0000000..cba7f43
+index 0000000..a0ec5b4
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
-@@ -0,0 +1,219 @@
+@@ -0,0 +1,295 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -935,14 +1141,15 @@ index 0000000..cba7f43
 +    private static final String PREFS = "sladkiy_plugins";
 +    private static final String DATA_PREFS = "sladkiy_plugin_data";
 +    private static final String ASSETS = "sladkiy_plugins";
-+    private static final int BUILTIN_VERSION = 1;
-+    private static final String[] DEFAULT_ON = {"commands.js", "zabor.js", "translit.js"};
++    private static final int BUILTIN_VERSION = 2;
++    private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
++    private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
 +    private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
 +
 +    private static final LinkedHashMap<String, SladkiyJs.Plugin> loaded = new LinkedHashMap<>();
 +    private static boolean ready;
 +
-+    private static final SladkiyJs.Host HOST = new SladkiyJs.Host() {
++    static final SladkiyJs.Host HOST = new SladkiyJs.Host() {
 +        @Override
 +        public void toast(String text) {
 +            AndroidUtilities.runOnUIThread(() -> {
@@ -1000,9 +1207,13 @@ index 0000000..cba7f43
 +                FileLog.e(e);
 +            }
 +            SharedPreferences.Editor e = p.edit().putInt("builtin", BUILTIN_VERSION);
-+            if (!p.contains("enabled")) {
-+                e.putStringSet("enabled", new HashSet<>(Arrays.asList(DEFAULT_ON)));
++            HashSet<String> enabled = new HashSet<>(p.getStringSet("enabled", new HashSet<>(Arrays.asList(DEFAULT_ON))));
++            // переход со встроенных JS-плагинов на Python
++            for (String old : OLD_BUILTINS) {
++                new File(dir(), old).delete();
++                if (enabled.remove(old)) enabled.add(old.replace(".js", ".py"));
 +            }
++            e.putStringSet("enabled", enabled);
 +            e.apply();
 +        }
 +        reload();
@@ -1014,6 +1225,10 @@ index 0000000..cba7f43
 +        if (files == null) return;
 +        Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
 +        for (File f : files) {
++            if (f.getName().endsWith(".py")) {
++                loaded.put(f.getName(), loadPython(f));
++                continue;
++            }
 +            if (!f.getName().endsWith(".js")) continue;
 +            try {
 +                String code = new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
@@ -1025,6 +1240,59 @@ index 0000000..cba7f43
 +                loaded.put(f.getName(), p);
 +            }
 +        }
++    }
++
++    private static SladkiyJs.Plugin loadPython(File f) {
++        SladkiyJs.Plugin p = new SladkiyJs.Plugin();
++        p.id = p.name = f.getName();
++        p.py = true;
++        SladkiyPython.Engine eng = SladkiyPython.engine;
++        if (eng == null) {
++            p.error = "Python недоступен в этой сборке";
++            return p;
++        }
++        String[] r = eng.load(f.getName(), f.getAbsolutePath());
++        if (r == null || r.length == 0 || (r[0] != null && !r[0].isEmpty())) {
++            p.error = r == null || r.length == 0 ? "Не удалось загрузить" : r[0];
++            return p;
++        }
++        if (r.length >= 7) {
++            p.name = r[1];
++            p.description = r[2];
++            p.author = r[3];
++            p.version = r[4];
++            p.pySend = "1".equals(r[5]);
++            p.pyCommand = "1".equals(r[6]);
++        }
++        return p;
++    }
++
++    /** Запустить Python и загрузить плагины заранее, чтобы первое сообщение не тормозило. */
++    public static void warmup() {
++        Utilities.globalQueue.postRunnable(SladkiyPlugins::list);
++    }
++
++    private static Object callSend(SladkiyJs.Plugin p, String text, long chatId) {
++        if (!p.py) return SladkiyJs.onSend(p, text, chatId);
++        SladkiyPython.Engine eng = SladkiyPython.engine;
++        if (eng == null) return null;
++        String[] r = eng.onSend(p.id, text, chatId);
++        if (r == null || r.length == 0) return null;
++        if ("cancel".equals(r[0])) return Boolean.FALSE;
++        if ("text".equals(r[0]) && r.length > 1) return r[1];
++        if ("error".equals(r[0]) && r.length > 1) p.error = r[1];
++        return null;
++    }
++
++    private static Object callCommand(SladkiyJs.Plugin p, String cmd, String args, long chatId) {
++        if (!p.py) return SladkiyJs.onCommand(p, cmd, args, chatId);
++        SladkiyPython.Engine eng = SladkiyPython.engine;
++        if (eng == null) return null;
++        String[] r = eng.onCommand(p.id, cmd, args, chatId);
++        if (r == null || r.length == 0) return null;
++        if ("text".equals(r[0]) && r.length > 1) return r[1];
++        if ("error".equals(r[0]) && r.length > 1) p.error = r[1];
++        return null;
 +    }
 +
 +    public static synchronized ArrayList<SladkiyJs.Plugin> list() {
@@ -1044,6 +1312,7 @@ index 0000000..cba7f43
 +
 +    public static synchronized void delete(String id) {
 +        new File(dir(), id).delete();
++        if (id.endsWith(".py") && SladkiyPython.engine != null) SladkiyPython.engine.unload(id);
 +        setEnabled(id, false);
 +        loaded.remove(id);
 +    }
@@ -1063,10 +1332,23 @@ index 0000000..cba7f43
 +                byte[] body = readAll(c.getInputStream());
 +                if (body.length > 512 * 1024) throw new Exception("Файл слишком большой");
 +                String name = u.substring(u.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9_.-]", "_");
-+                if (!name.endsWith(".js")) name = name + ".js";
-+                SladkiyJs.Plugin test = SladkiyJs.load(name, new String(body, StandardCharsets.UTF_8), HOST);
-+                if (test.error != null) throw new Exception("Ошибка в плагине: " + test.error);
-+                writeFile(new File(dir(), name), body);
++                int q = name.indexOf('?');
++                if (q > 0) name = name.substring(0, q);
++                if (!name.endsWith(".js") && !name.endsWith(".py")) name = name + ".py";
++                SladkiyJs.Plugin test;
++                if (name.endsWith(".py")) {
++                    File f = new File(dir(), name);
++                    writeFile(f, body);
++                    test = loadPython(f);
++                    if (test.error != null) {
++                        f.delete();
++                        throw new Exception("Ошибка в плагине: " + test.error);
++                    }
++                } else {
++                    test = SladkiyJs.load(name, new String(body, StandardCharsets.UTF_8), HOST);
++                    if (test.error != null) throw new Exception("Ошибка в плагине: " + test.error);
++                    writeFile(new File(dir(), name), body);
++                }
 +                synchronized (SladkiyPlugins.class) {
 +                    loaded.put(name, test);
 +                }
@@ -1095,7 +1377,7 @@ index 0000000..cba7f43
 +            String args = m.group(2) == null ? "" : m.group(2);
 +            for (SladkiyJs.Plugin p : loaded.values()) {
 +                if (!enabled.contains(p.id) || !p.hasOnCommand()) continue;
-+                Object r = SladkiyJs.onCommand(p, cmd, args, chatId);
++                Object r = callCommand(p, cmd, args, chatId);
 +                if (r instanceof String) {
 +                    result = (String) r;
 +                    break;
@@ -1104,7 +1386,7 @@ index 0000000..cba7f43
 +        }
 +        for (SladkiyJs.Plugin p : loaded.values()) {
 +            if (!enabled.contains(p.id) || !p.hasOnSend()) continue;
-+            Object r = SladkiyJs.onSend(p, result, chatId);
++            Object r = callSend(p, result, chatId);
 +            if (r == Boolean.FALSE) return null;
 +            if (r instanceof String) result = (String) r;
 +        }
@@ -1127,6 +1409,61 @@ index 0000000..cba7f43
 +        }
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
+new file mode 100644
+index 0000000..4149bd2
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
+@@ -0,0 +1,49 @@
++package org.telegram.messenger;
++
++/**
++ * SladkiyGram: мост к Python-плагинам. Сам Python (Chaquopy) живёт в модуле приложения,
++ * он регистрирует здесь свою реализацию Engine.
++ */
++public class SladkiyPython {
++
++    public interface Engine {
++        /** @return [ошибка или "", имя, описание, автор, версия, есть on_send "1"/"0", есть on_command "1"/"0"] */
++        String[] load(String id, String path);
++
++        /** @return ["text", новый текст] / ["none"] / ["cancel"] / ["error", сообщение] */
++        String[] onSend(String id, String text, long chatId);
++
++        /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
++        String[] onCommand(String id, String cmd, String args, long chatId);
++
++        void unload(String id);
++    }
++
++    public static volatile Engine engine;
++
++    public static boolean available() {
++        return engine != null;
++    }
++
++    // ---- вызывается из Python (модуль sladkiy_host) ----
++
++    public static void toast(String text) {
++        SladkiyPlugins.HOST.toast(text);
++    }
++
++    public static void log(String pluginId, String text) {
++        SladkiyPlugins.HOST.log(pluginId, text);
++    }
++
++    public static String get(String pluginId, String key) {
++        return SladkiyPlugins.HOST.get(pluginId, key);
++    }
++
++    public static void set(String pluginId, String key, String value) {
++        SladkiyPlugins.HOST.set(pluginId, key, value);
++    }
++
++    public static String version() {
++        return SladkiyJs.VERSION;
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 index 56b762c..a6a6d38 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
@@ -1142,7 +1479,7 @@ index 56b762c..a6a6d38 100644
              FileLog.d("send request " + object + " with token = " + requestToken);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
-index 9a79225..1eae071 100644
+index 9a79225..78f3573 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 @@ -3902,7 +3902,7 @@ public class Theme {
@@ -1154,6 +1491,15 @@ index 9a79225..1eae071 100644
                      ArrayList<ThemeAccent> newAccents = new ArrayList<>();
                      if (!TextUtils.isEmpty(accents)) {
                          try {
+@@ -4249,7 +4249,7 @@ public class Theme {
+     }
+ 
+     public static boolean canStartHolidayAnimation() {
+-        return canStartHolidayAnimation;
++        return canStartHolidayAnimation || org.telegram.messenger.SladkiyConfig.snowEnabled();
+     }
+ 
+     public static int getEventType() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 index a96c7d9..35d1490 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
@@ -1182,6 +1528,21 @@ index 64cc01d..e86bf83 100644
                  boolean scheduled = (Boolean) args[2];
                  int mode = (Integer) args[3];
                  if (mode != chatMode && chatMode != MODE_SAVED && chatMode != MODE_SUGGESTIONS) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+index c986ae7..7c10c15 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
+@@ -3443,8 +3443,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
+                 // theme hook only recolors when the color differs from the last one applied
+                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
+-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
+-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
++                // SladkiyGram: вместо логотипа Telegram — надпись SladkiyGram
++                SpannableStringBuilder ssb = new SpannableStringBuilder("SladkiyGram");
+                 actionBar.setTitle(ssb, statusDrawable);
+                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
+             }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
 index 6c90195..6c5528b 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java
@@ -1225,7 +1586,7 @@ index 6c90195..6c5528b 100644
                  break;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiyPluginsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyPluginsActivity.java
 new file mode 100644
-index 0000000..2c14e16
+index 0000000..5e030c7
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyPluginsActivity.java
 @@ -0,0 +1,179 @@
@@ -1264,24 +1625,24 @@ index 0000000..2c14e16
 +    private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
 +
 +    private static final String HOWTO =
-+            "Плагин — это файл .js. Пример:\n\n" +
-+            "var meta = {\n" +
-+            "  name: \"Мой плагин\",\n" +
-+            "  description: \"Что он делает\",\n" +
-+            "  author: \"tapokCLD\",\n" +
-+            "  version: \"1.0\"\n" +
-+            "};\n\n" +
-+            "// команда .hi в чате\n" +
-+            "function onCommand(cmd, args, chatId) {\n" +
-+            "  if (cmd == \"hi\") return \"Привет, \" + args + \"! 🍬\";\n" +
-+            "  return null;\n" +
++            "Плагин — это файл .py (Python). Пример:\n\n" +
++            "meta = {\n" +
++            "    \"name\": \"Мой плагин\",\n" +
++            "    \"description\": \"Что он делает\",\n" +
++            "    \"author\": \"tapokCLD\",\n" +
++            "    \"version\": \"1.0\",\n" +
 +            "}\n\n" +
-+            "// любое исходящее сообщение\n" +
-+            "function onSend(text, chatId) {\n" +
-+            "  return text.replace(/лол/g, \"😂\");\n" +
-+            "  // null — не менять, false — не отправлять\n" +
-+            "}\n\n" +
-+            "Ещё есть: SG.toast(текст), SG.get(ключ), SG.set(ключ, значение).\n\n" +
++            "# команда .hi в чате\n" +
++            "def on_command(cmd, args, chat_id):\n" +
++            "    if cmd == \"hi\":\n" +
++            "        return f\"Привет, {args}! 🍬\"\n" +
++            "    return None\n\n" +
++            "# любое исходящее сообщение\n" +
++            "def on_send(text, chat_id):\n" +
++            "    return text.replace(\"лол\", \"😂\")\n" +
++            "    # None — не менять, False — не отправлять\n\n" +
++            "Ещё есть: sg.toast(текст), sg.get(ключ), sg.set(ключ, значение).\n" +
++            "Старые плагины на JavaScript (.js) тоже работают.\n\n" +
 +            "Залей файл на GitHub и добавь его по ссылке.";
 +
 +    @Override
@@ -1317,7 +1678,7 @@ index 0000000..2c14e16
 +        items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
 +        items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
 +        items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
-+        items.add(UItem.asShadow("Плагины работают в песочнице: без доступа к файлам, контактам и аккаунту."));
++        items.add(UItem.asShadow("Python-плагины получают полный доступ к приложению. Ставь только те, которым доверяешь."));
 +    }
 +
 +    @Override
@@ -1375,7 +1736,7 @@ index 0000000..2c14e16
 +        Context ctx = getParentActivity();
 +        if (ctx == null) return;
 +        EditText input = new EditText(ctx);
-+        input.setHint("https://github.com/.../plugin.js");
++        input.setHint("https://github.com/.../plugin.py");
 +        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
 +        input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
 +        input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
@@ -1388,7 +1749,7 @@ index 0000000..2c14e16
 +                .setPositiveButton("Добавить", (d, w) -> {
 +                    String url = input.getText().toString().trim();
 +                    if (!url.startsWith("http")) {
-+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .js файл").show();
++                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .py файл").show();
 +                        return;
 +                    }
 +                    SladkiyPlugins.install(url, err -> {
@@ -1410,14 +1771,15 @@ index 0000000..2c14e16
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 0000000..b0e37ee
+index 0000000..ae6bd5b
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,129 @@
+@@ -0,0 +1,154 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
 +
++import org.telegram.messenger.LiteMode;
 +import org.telegram.messenger.SladkiyConfig;
 +import org.telegram.ui.Components.BulletinFactory;
 +import org.telegram.ui.Components.UItem;
@@ -1439,6 +1801,9 @@ index 0000000..b0e37ee
 +    private static final int ID_ADS = 8;
 +    private static final int ID_PLUGINS = 9;
 +    private static final int ID_CANDY = 10;
++    private static final int ID_BLUR = 11;
++    private static final int ID_GLASS = 12;
++    private static final int ID_SNOW = 13;
 +
 +    @Override
 +    public boolean onFragmentCreate() {
@@ -1455,7 +1820,7 @@ index 0000000..b0e37ee
 +    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
 +        items.add(UItem.asHeader("Плагины 🧩"));
 +        items.add(UItem.asButton(ID_PLUGINS, org.telegram.messenger.R.drawable.msg_addbot, "Плагины", String.valueOf(countEnabledPlugins())));
-+        items.add(UItem.asShadow("Плагины на JavaScript: команды прямо в чате (.help, .calc, .zb, .tr) и свои плагины по ссылке."));
++        items.add(UItem.asShadow("Плагины на Python: команды прямо в чате (.help, .calc, .zb, .tr) и свои плагины по ссылке."));
 +
 +        items.add(UItem.asHeader("Режим призрака 👻"));
 +        items.add(UItem.asCheck(ID_GHOST_ALL, "Включить всё сразу").setChecked(SladkiyConfig.isGhostFull()));
@@ -1474,9 +1839,14 @@ index 0000000..b0e37ee
 +        items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
 +        items.add(UItem.asShadow("Скрывает рекламу в каналах и пункты Premium и Business в настройках."));
 +
-+        items.add(UItem.asHeader("Только в SladkiyGram 🍬"));
++        items.add(UItem.asHeader("Эффекты ✨"));
++        if (LiteMode.isBlurSupported()) {
++            items.add(UItem.asCheck(ID_BLUR, "Размытие (стекло)").setChecked(LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)));
++            items.add(UItem.asCheck(ID_GLASS, "Жидкое стекло").setChecked(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)));
++        }
++        items.add(UItem.asCheck(ID_SNOW, "Снегопад").setChecked(SladkiyConfig.snow));
 +        items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
-+        items.add(UItem.asShadow("Когда в открытом чате кто-то пишет 🍬 или 🍭, на экран сыпется конфетти."));
++        items.add(UItem.asShadow("Размытие делает шапку, меню и панели полупрозрачными. Снег идёт в шапке и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭. Конфетный дождь есть только в SladkiyGram."));
 +
 +        items.add(UItem.asCenterShadow("SladkiyGram " + org.telegram.messenger.SladkiyJs.VERSION + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
 +    }
@@ -1512,6 +1882,15 @@ index 0000000..b0e37ee
 +            case ID_CANDY:
 +                SladkiyConfig.candyRain = !SladkiyConfig.candyRain;
 +                break;
++            case ID_SNOW:
++                SladkiyConfig.snow = !SladkiyConfig.snow;
++                break;
++            case ID_BLUR:
++                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR));
++                break;
++            case ID_GLASS:
++                LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
++                break;
 +            case ID_PLUGINS:
 +                presentFragment(new SladkiyPluginsActivity());
 +                return;
@@ -1520,6 +1899,13 @@ index 0000000..b0e37ee
 +        }
 +        SladkiyConfig.save();
 +        listView.adapter.update(true);
++    }
++
++    @Override
++    public void onFragmentDestroy() {
++        super.onFragmentDestroy();
++        LiteMode.savePreference();
++        org.telegram.ui.ActionBar.Theme.reloadWallpaper(true);
 +    }
 +
 +    @Override
@@ -1701,10 +2087,26 @@ index 9e9962e..b251ff4 100644
 +    android:accountType="com.spirtiii.sladkiygram"/>
 \ No newline at end of file
 diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
-index 1d54701..f4f3629 100644
+index 1d54701..bce5d54 100644
 --- a/TMessagesProj_AppStandalone/build.gradle
 +++ b/TMessagesProj_AppStandalone/build.gradle
-@@ -105,7 +105,7 @@ android {
+@@ -1,5 +1,15 @@
+ apply plugin: 'com.android.application'
+ apply plugin: 'org.telegram.build-app-plugin'
++apply plugin: 'com.chaquo.python' // SladkiyGram: Python-плагины
++
++chaquopy {
++    defaultConfig {
++        version = "3.12"
++        pyc {
++            src = false
++        }
++    }
++}
+ 
+ repositories {
+     mavenCentral()
+@@ -105,7 +115,7 @@ android {
      productFlavors {
          afat {
              ndk {
@@ -1713,6 +2115,15 @@ index 1d54701..f4f3629 100644
              }
              sourceSets.standalone {
                  manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
+@@ -116,7 +126,7 @@ android {
+     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
+ 
+     defaultConfig {
+-        minSdk 23
++        minSdk 24 // SladkiyGram: нужно для Python (Chaquopy)
+         targetSdk 36
+         versionName APP_VERSION_NAME
+         ndkVersion "27.2.12479018"
 diff --git a/TMessagesProj_AppStandalone/google-services.json b/TMessagesProj_AppStandalone/google-services.json
 index 640e841..4e8d573 100644
 --- a/TMessagesProj_AppStandalone/google-services.json
@@ -1726,6 +2137,275 @@ index 640e841..4e8d573 100644
          }
        },
        "oauth_client": [
+diff --git a/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/ApplicationLoaderImpl.java b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/ApplicationLoaderImpl.java
+index 1fa994a..1fa7ca5 100644
+--- a/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/ApplicationLoaderImpl.java
++++ b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/ApplicationLoaderImpl.java
+@@ -34,6 +34,10 @@ import org.telegram.ui.SMSSubscribeSheet;
+ import java.io.File;
+ 
+ public class ApplicationLoaderImpl extends ApplicationLoader {
++    static {
++        SladkiyPython.engine = new SladkiyPythonImpl(); // SladkiyGram: Python-плагины
++    }
++
+     @Override
+     protected String onGetApplicationId() {
+         return BuildConfig.APPLICATION_ID;
+@@ -46,6 +50,7 @@ public class ApplicationLoaderImpl extends ApplicationLoader {
+ 
+     @Override
+     protected void startAppCenterInternal(Activity context) {
++        SladkiyPlugins.warmup();
+ 
+     }
+ 
+diff --git a/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
+new file mode 100644
+index 0000000..8304837
+--- /dev/null
++++ b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
+@@ -0,0 +1,69 @@
++package org.telegram.messenger;
++
++import com.chaquo.python.PyObject;
++import com.chaquo.python.Python;
++import com.chaquo.python.android.AndroidPlatform;
++
++import java.util.List;
++
++/** SladkiyGram: Python-плагины через Chaquopy. */
++public class SladkiyPythonImpl implements SladkiyPython.Engine {
++
++    private PyObject host;
++
++    private synchronized PyObject host() {
++        if (host == null) {
++            if (!Python.isStarted()) {
++                Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
++            }
++            host = Python.getInstance().getModule("sladkiy_host");
++        }
++        return host;
++    }
++
++    private static String[] toArray(PyObject r) {
++        if (r == null) return new String[]{"none"};
++        List<PyObject> list = r.asList();
++        String[] out = new String[list.size()];
++        for (int i = 0; i < out.length; i++) {
++            PyObject o = list.get(i);
++            out[i] = o == null ? "" : o.toString();
++        }
++        return out;
++    }
++
++    @Override
++    public String[] load(String id, String path) {
++        try {
++            return toArray(host().callAttr("load", id, path));
++        } catch (Throwable e) {
++            return new String[]{"Python: " + e.getMessage()};
++        }
++    }
++
++    @Override
++    public String[] onSend(String id, String text, long chatId) {
++        try {
++            return toArray(host().callAttr("on_send", id, text, chatId));
++        } catch (Throwable e) {
++            return new String[]{"error", String.valueOf(e.getMessage())};
++        }
++    }
++
++    @Override
++    public String[] onCommand(String id, String cmd, String args, long chatId) {
++        try {
++            return toArray(host().callAttr("on_command", id, cmd, args, chatId));
++        } catch (Throwable e) {
++            return new String[]{"error", String.valueOf(e.getMessage())};
++        }
++    }
++
++    @Override
++    public void unload(String id) {
++        try {
++            host().callAttr("unload", id);
++        } catch (Throwable ignore) {
++        }
++    }
++}
+diff --git a/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc b/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc
+new file mode 100644
+index 0000000000000000000000000000000000000000..0a66425bce3f76b1f1612c9060c446908eaeebcd
+GIT binary patch
+literal 5523
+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
+
+literal 0
+HcmV?d00001
+
+diff --git a/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
+new file mode 100644
+index 0000000..8161cb8
+--- /dev/null
++++ b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
+@@ -0,0 +1,101 @@
++# SladkiyGram: загрузчик Python-плагинов.
++# Плагин — файл .py. В нём можно определить:
++#   meta = {"name": "...", "description": "...", "author": "...", "version": "1.0"}
++#   def on_command(cmd, args, chat_id): return "ответ" или None
++#   def on_send(text, chat_id): return новый текст, None (не менять) или False (не отправлять)
++# Внутри плагина доступен объект sg: sg.toast(t), sg.log(t), sg.get(k, default), sg.set(k, v), sg.version, sg.author
++import importlib.util
++import re
++import traceback
++
++try:
++    from java import jclass
++    _J = jclass("org.telegram.messenger.SladkiyPython")
++except Exception:  # запуск вне Android (тесты)
++    _J = None
++
++_plugins = {}
++
++
++class SG:
++    author = "tapokCLD"
++
++    def __init__(self, pid):
++        self._pid = pid
++        self.version = str(_J.version()) if _J else "2.0"
++
++    def toast(self, text):
++        if _J:
++            _J.toast(str(text))
++
++    def log(self, text):
++        if _J:
++            _J.log(self._pid, str(text))
++
++    def get(self, key, default=None):
++        v = _J.get(self._pid, str(key)) if _J else None
++        return default if v is None else str(v)
++
++    def set(self, key, value):
++        if _J:
++            _J.set(self._pid, str(key), str(value))
++
++
++def _err(e):
++    msg = "".join(traceback.format_exception_only(type(e), e)).strip()
++    return msg[-200:]
++
++
++def load(pid, path):
++    try:
++        name = "sgplugin_" + re.sub(r"\W", "_", pid)
++        spec = importlib.util.spec_from_file_location(name, path)
++        mod = importlib.util.module_from_spec(spec)
++        mod.sg = SG(pid)
++        spec.loader.exec_module(mod)
++        _plugins[pid] = mod
++        meta = getattr(mod, "meta", None) or {}
++        return ["",
++                str(meta.get("name", pid)),
++                str(meta.get("description", "")),
++                str(meta.get("author", "")),
++                str(meta.get("version", "")),
++                "1" if callable(getattr(mod, "on_send", None)) else "0",
++                "1" if callable(getattr(mod, "on_command", None)) else "0"]
++    except Exception as e:
++        _plugins.pop(pid, None)
++        return [_err(e)]
++
++
++def unload(pid):
++    _plugins.pop(pid, None)
++
++
++def on_send(pid, text, chat_id):
++    mod = _plugins.get(pid)
++    fn = getattr(mod, "on_send", None) if mod else None
++    if not callable(fn):
++        return ["none"]
++    try:
++        r = fn(str(text), int(chat_id))
++    except Exception as e:
++        return ["error", _err(e)]
++    if r is False:
++        return ["cancel"]
++    if r is None or r is True:
++        return ["none"]
++    return ["text", str(r)]
++
++
++def on_command(pid, cmd, args, chat_id):
++    mod = _plugins.get(pid)
++    fn = getattr(mod, "on_command", None) if mod else None
++    if not callable(fn):
++        return ["none"]
++    try:
++        r = fn(str(cmd), str(args), int(chat_id))
++    except Exception as e:
++        return ["error", _err(e)]
++    if r is None or r is False or r is True:
++        return ["none"]
++    return ["text", str(r)]
 diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
 index d352677..b05f84f 100644
 --- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
@@ -4247,3 +4927,15 @@ XJXM(Y>|4;yOLu_O_0%d<Y{UKsEmCTP
 literal 0
 HcmV?d00001
 
+diff --git a/build.gradle b/build.gradle
+index 73df999..ef87241 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -11,6 +11,7 @@ buildscript {
+         classpath 'com.huawei.agconnect:agcp:1.9.6.301'
+         classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
+         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10"
++        classpath 'com.chaquo.python:gradle:17.2.0' // SladkiyGram: Python-плагины
+     }
+ }
+ repositories {

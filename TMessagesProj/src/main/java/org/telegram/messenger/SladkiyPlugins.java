@@ -25,14 +25,15 @@ public class SladkiyPlugins {
     private static final String PREFS = "sladkiy_plugins";
     private static final String DATA_PREFS = "sladkiy_plugin_data";
     private static final String ASSETS = "sladkiy_plugins";
-    private static final int BUILTIN_VERSION = 1;
-    private static final String[] DEFAULT_ON = {"commands.js", "zabor.js", "translit.js"};
+    private static final int BUILTIN_VERSION = 2;
+    private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
+    private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
     private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
 
     private static final LinkedHashMap<String, SladkiyJs.Plugin> loaded = new LinkedHashMap<>();
     private static boolean ready;
 
-    private static final SladkiyJs.Host HOST = new SladkiyJs.Host() {
+    static final SladkiyJs.Host HOST = new SladkiyJs.Host() {
         @Override
         public void toast(String text) {
             AndroidUtilities.runOnUIThread(() -> {
@@ -90,9 +91,13 @@ public class SladkiyPlugins {
                 FileLog.e(e);
             }
             SharedPreferences.Editor e = p.edit().putInt("builtin", BUILTIN_VERSION);
-            if (!p.contains("enabled")) {
-                e.putStringSet("enabled", new HashSet<>(Arrays.asList(DEFAULT_ON)));
+            HashSet<String> enabled = new HashSet<>(p.getStringSet("enabled", new HashSet<>(Arrays.asList(DEFAULT_ON))));
+            // переход со встроенных JS-плагинов на Python
+            for (String old : OLD_BUILTINS) {
+                new File(dir(), old).delete();
+                if (enabled.remove(old)) enabled.add(old.replace(".js", ".py"));
             }
+            e.putStringSet("enabled", enabled);
             e.apply();
         }
         reload();
@@ -104,6 +109,10 @@ public class SladkiyPlugins {
         if (files == null) return;
         Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
         for (File f : files) {
+            if (f.getName().endsWith(".py")) {
+                loaded.put(f.getName(), loadPython(f));
+                continue;
+            }
             if (!f.getName().endsWith(".js")) continue;
             try {
                 String code = new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
@@ -115,6 +124,59 @@ public class SladkiyPlugins {
                 loaded.put(f.getName(), p);
             }
         }
+    }
+
+    private static SladkiyJs.Plugin loadPython(File f) {
+        SladkiyJs.Plugin p = new SladkiyJs.Plugin();
+        p.id = p.name = f.getName();
+        p.py = true;
+        SladkiyPython.Engine eng = SladkiyPython.engine;
+        if (eng == null) {
+            p.error = "Python недоступен в этой сборке";
+            return p;
+        }
+        String[] r = eng.load(f.getName(), f.getAbsolutePath());
+        if (r == null || r.length == 0 || (r[0] != null && !r[0].isEmpty())) {
+            p.error = r == null || r.length == 0 ? "Не удалось загрузить" : r[0];
+            return p;
+        }
+        if (r.length >= 7) {
+            p.name = r[1];
+            p.description = r[2];
+            p.author = r[3];
+            p.version = r[4];
+            p.pySend = "1".equals(r[5]);
+            p.pyCommand = "1".equals(r[6]);
+        }
+        return p;
+    }
+
+    /** Запустить Python и загрузить плагины заранее, чтобы первое сообщение не тормозило. */
+    public static void warmup() {
+        Utilities.globalQueue.postRunnable(SladkiyPlugins::list);
+    }
+
+    private static Object callSend(SladkiyJs.Plugin p, String text, long chatId) {
+        if (!p.py) return SladkiyJs.onSend(p, text, chatId);
+        SladkiyPython.Engine eng = SladkiyPython.engine;
+        if (eng == null) return null;
+        String[] r = eng.onSend(p.id, text, chatId);
+        if (r == null || r.length == 0) return null;
+        if ("cancel".equals(r[0])) return Boolean.FALSE;
+        if ("text".equals(r[0]) && r.length > 1) return r[1];
+        if ("error".equals(r[0]) && r.length > 1) p.error = r[1];
+        return null;
+    }
+
+    private static Object callCommand(SladkiyJs.Plugin p, String cmd, String args, long chatId) {
+        if (!p.py) return SladkiyJs.onCommand(p, cmd, args, chatId);
+        SladkiyPython.Engine eng = SladkiyPython.engine;
+        if (eng == null) return null;
+        String[] r = eng.onCommand(p.id, cmd, args, chatId);
+        if (r == null || r.length == 0) return null;
+        if ("text".equals(r[0]) && r.length > 1) return r[1];
+        if ("error".equals(r[0]) && r.length > 1) p.error = r[1];
+        return null;
     }
 
     public static synchronized ArrayList<SladkiyJs.Plugin> list() {
@@ -134,6 +196,7 @@ public class SladkiyPlugins {
 
     public static synchronized void delete(String id) {
         new File(dir(), id).delete();
+        if (id.endsWith(".py") && SladkiyPython.engine != null) SladkiyPython.engine.unload(id);
         setEnabled(id, false);
         loaded.remove(id);
     }
@@ -153,10 +216,23 @@ public class SladkiyPlugins {
                 byte[] body = readAll(c.getInputStream());
                 if (body.length > 512 * 1024) throw new Exception("Файл слишком большой");
                 String name = u.substring(u.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9_.-]", "_");
-                if (!name.endsWith(".js")) name = name + ".js";
-                SladkiyJs.Plugin test = SladkiyJs.load(name, new String(body, StandardCharsets.UTF_8), HOST);
-                if (test.error != null) throw new Exception("Ошибка в плагине: " + test.error);
-                writeFile(new File(dir(), name), body);
+                int q = name.indexOf('?');
+                if (q > 0) name = name.substring(0, q);
+                if (!name.endsWith(".js") && !name.endsWith(".py")) name = name + ".py";
+                SladkiyJs.Plugin test;
+                if (name.endsWith(".py")) {
+                    File f = new File(dir(), name);
+                    writeFile(f, body);
+                    test = loadPython(f);
+                    if (test.error != null) {
+                        f.delete();
+                        throw new Exception("Ошибка в плагине: " + test.error);
+                    }
+                } else {
+                    test = SladkiyJs.load(name, new String(body, StandardCharsets.UTF_8), HOST);
+                    if (test.error != null) throw new Exception("Ошибка в плагине: " + test.error);
+                    writeFile(new File(dir(), name), body);
+                }
                 synchronized (SladkiyPlugins.class) {
                     loaded.put(name, test);
                 }
@@ -185,7 +261,7 @@ public class SladkiyPlugins {
             String args = m.group(2) == null ? "" : m.group(2);
             for (SladkiyJs.Plugin p : loaded.values()) {
                 if (!enabled.contains(p.id) || !p.hasOnCommand()) continue;
-                Object r = SladkiyJs.onCommand(p, cmd, args, chatId);
+                Object r = callCommand(p, cmd, args, chatId);
                 if (r instanceof String) {
                     result = (String) r;
                     break;
@@ -194,7 +270,7 @@ public class SladkiyPlugins {
         }
         for (SladkiyJs.Plugin p : loaded.values()) {
             if (!enabled.contains(p.id) || !p.hasOnSend()) continue;
-            Object r = SladkiyJs.onSend(p, result, chatId);
+            Object r = callSend(p, result, chatId);
             if (r == Boolean.FALSE) return null;
             if (r instanceof String) result = (String) r;
         }

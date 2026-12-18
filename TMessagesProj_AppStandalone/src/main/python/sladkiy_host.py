@@ -1,0 +1,101 @@
+# SladkiyGram: загрузчик Python-плагинов.
+# Плагин — файл .py. В нём можно определить:
+#   meta = {"name": "...", "description": "...", "author": "...", "version": "1.0"}
+#   def on_command(cmd, args, chat_id): return "ответ" или None
+#   def on_send(text, chat_id): return новый текст, None (не менять) или False (не отправлять)
+# Внутри плагина доступен объект sg: sg.toast(t), sg.log(t), sg.get(k, default), sg.set(k, v), sg.version, sg.author
+import importlib.util
+import re
+import traceback
+
+try:
+    from java import jclass
+    _J = jclass("org.telegram.messenger.SladkiyPython")
+except Exception:  # запуск вне Android (тесты)
+    _J = None
+
+_plugins = {}
+
+
+class SG:
+    author = "tapokCLD"
+
+    def __init__(self, pid):
+        self._pid = pid
+        self.version = str(_J.version()) if _J else "2.0"
+
+    def toast(self, text):
+        if _J:
+            _J.toast(str(text))
+
+    def log(self, text):
+        if _J:
+            _J.log(self._pid, str(text))
+
+    def get(self, key, default=None):
+        v = _J.get(self._pid, str(key)) if _J else None
+        return default if v is None else str(v)
+
+    def set(self, key, value):
+        if _J:
+            _J.set(self._pid, str(key), str(value))
+
+
+def _err(e):
+    msg = "".join(traceback.format_exception_only(type(e), e)).strip()
+    return msg[-200:]
+
+
+def load(pid, path):
+    try:
+        name = "sgplugin_" + re.sub(r"\W", "_", pid)
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        mod.sg = SG(pid)
+        spec.loader.exec_module(mod)
+        _plugins[pid] = mod
+        meta = getattr(mod, "meta", None) or {}
+        return ["",
+                str(meta.get("name", pid)),
+                str(meta.get("description", "")),
+                str(meta.get("author", "")),
+                str(meta.get("version", "")),
+                "1" if callable(getattr(mod, "on_send", None)) else "0",
+                "1" if callable(getattr(mod, "on_command", None)) else "0"]
+    except Exception as e:
+        _plugins.pop(pid, None)
+        return [_err(e)]
+
+
+def unload(pid):
+    _plugins.pop(pid, None)
+
+
+def on_send(pid, text, chat_id):
+    mod = _plugins.get(pid)
+    fn = getattr(mod, "on_send", None) if mod else None
+    if not callable(fn):
+        return ["none"]
+    try:
+        r = fn(str(text), int(chat_id))
+    except Exception as e:
+        return ["error", _err(e)]
+    if r is False:
+        return ["cancel"]
+    if r is None or r is True:
+        return ["none"]
+    return ["text", str(r)]
+
+
+def on_command(pid, cmd, args, chat_id):
+    mod = _plugins.get(pid)
+    fn = getattr(mod, "on_command", None) if mod else None
+    if not callable(fn):
+        return ["none"]
+    try:
+        r = fn(str(cmd), str(args), int(chat_id))
+    except Exception as e:
+        return ["error", _err(e)]
+    if r is None or r is False or r is True:
+        return ["none"]
+    return ["text", str(r)]

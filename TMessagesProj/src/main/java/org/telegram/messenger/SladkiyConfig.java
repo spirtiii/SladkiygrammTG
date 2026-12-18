@@ -29,6 +29,7 @@ public class SladkiyConfig {
     public static boolean keepDeleted;   // сохранять удалённые сообщения
     public static boolean noAds;         // без рекламы
     public static boolean candyRain;     // конфетный дождь на 🍬
+    public static boolean snow;          // снегопад в чатах и шапке
     public static final String CREATOR = "tapokCLD";
     public static final String YEAR = "2026";
 
@@ -50,6 +51,7 @@ public class SladkiyConfig {
         keepDeleted = p.getBoolean("keepDeleted", true);
         noAds = p.getBoolean("noAds", true);
         candyRain = p.getBoolean("candyRain", true);
+        snow = p.getBoolean("snow", true);
         Set<String> set = p.getStringSet("deleted", null);
         if (set != null) deleted.addAll(set);
     }
@@ -63,6 +65,7 @@ public class SladkiyConfig {
                 .putBoolean("keepDeleted", keepDeleted)
                 .putBoolean("noAds", noAds)
                 .putBoolean("candyRain", candyRain)
+                .putBoolean("snow", snow)
                 .apply();
     }
 
@@ -169,6 +172,12 @@ public class SladkiyConfig {
     public static boolean hideAds() {
         load();
         return noAds;
+    }
+
+    public static boolean snowEnabled() {
+        if (ApplicationLoader.applicationContext == null) return false;
+        load();
+        return snow;
     }
 
     // ===================== конфетный дождь =====================

@@ -342,6 +342,12 @@ public class LiteMode {
             }
         }
 
+        // SladkiyGram: размытие и жидкое стекло включены по умолчанию (один раз)
+        if (!preferences.getBoolean("sladkiy_effects_v1", false)) {
+            int sv = preferences.getInt("lite_mode6", defaultValue) | FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS | FLAG_PARTICLES;
+            preferences.edit().putBoolean("sladkiy_effects_v1", true).putInt("lite_mode6", sv).apply();
+        }
+
         int prevValue = value;
         value = preferences.getInt("lite_mode6", defaultValue);
         if (loaded) {

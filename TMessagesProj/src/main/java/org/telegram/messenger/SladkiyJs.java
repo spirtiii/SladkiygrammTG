@@ -34,18 +34,21 @@ public class SladkiyJs {
         public String author = "";
         public String version = "";
         public String error;
+        public boolean py, pySend, pyCommand;
         Scriptable scope;
 
         public boolean hasOnSend() {
+            if (py) return pySend && error == null;
             return scope != null && scope.get("onSend", scope) instanceof Function;
         }
 
         public boolean hasOnCommand() {
+            if (py) return pyCommand && error == null;
             return scope != null && scope.get("onCommand", scope) instanceof Function;
         }
     }
 
-    public static final String VERSION = "1.0";
+    public static final String VERSION = "2.0";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 

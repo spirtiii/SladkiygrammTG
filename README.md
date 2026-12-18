@@ -7,7 +7,8 @@
 - 🗑 Сохранение удалённых сообщений с пометкой «удалено»
 - 🚫 Без рекламы в каналах, без пунктов Premium и Business в настройках
 - 💜 Фиолетовая тема по умолчанию и своя иконка
-- 🧩 Плагины на JavaScript: команды прямо в чате (`.help`, `.calc`, `.rand`, `.zb`, `.tr`) и свои плагины по ссылке
+- 🧩 Плагины на Python: команды прямо в чате (`.help`, `.calc`, `.rand`, `.zb`, `.tr`) и свои плагины по ссылке
+- ✨ Эффекты: размытие (стекло), жидкое стекло, снегопад
 - 🍬 Конфетный дождь: напиши 🍬 в чате — и на экран посыплется конфетти
 
 Настройки мода: **Настройки → SladkiyGram**.
@@ -17,13 +18,18 @@ APK собирается в GitHub Actions («Собрать SladkiyGram»). Н�
 Готовый APK появляется в разделе **Releases**.
 
 ## Плагины
-Плагин — файл `.js`:
-```js
-var meta = { name: "Мой плагин", description: "Что делает", author: "tapokCLD", version: "1.0" };
-function onCommand(cmd, args, chatId) { if (cmd == "hi") return "Привет! 🍬"; return null; }
-function onSend(text, chatId) { return text; } // null — не менять, false — не отправлять
+Плагин — файл `.py`:
+```python
+meta = {"name": "Мой плагин", "description": "Что делает", "author": "tapokCLD", "version": "1.0"}
+
+def on_command(cmd, args, chat_id):
+    if cmd == "hi":
+        return "Привет! 🍬"
+
+def on_send(text, chat_id):
+    return text  # None — не менять, False — не отправлять
 ```
-Есть `SG.toast()`, `SG.get()`, `SG.set()`. Плагины работают в песочнице без доступа к Java.
+Внутри плагина есть объект `sg`: `sg.toast()`, `sg.get()`, `sg.set()`. Python работает через Chaquopy. Старые плагины на JavaScript (`.js`) тоже поддерживаются.
 
 ---
 Создатель: **tapokCLD** · 2026. Это не официальное приложение Telegram.

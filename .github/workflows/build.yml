@@ -36,6 +36,11 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Python 3.12 (для Python-плагинов)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Android NDK и CMake
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

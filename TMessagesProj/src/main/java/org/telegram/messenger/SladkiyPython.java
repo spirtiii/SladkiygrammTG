@@ -1,0 +1,49 @@
+package org.telegram.messenger;
+
+/**
+ * SladkiyGram: мост к Python-плагинам. Сам Python (Chaquopy) живёт в модуле приложения,
+ * он регистрирует здесь свою реализацию Engine.
+ */
+public class SladkiyPython {
+
+    public interface Engine {
+        /** @return [ошибка или "", имя, описание, автор, версия, есть on_send "1"/"0", есть on_command "1"/"0"] */
+        String[] load(String id, String path);
+
+        /** @return ["text", новый текст] / ["none"] / ["cancel"] / ["error", сообщение] */
+        String[] onSend(String id, String text, long chatId);
+
+        /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
+        String[] onCommand(String id, String cmd, String args, long chatId);
+
+        void unload(String id);
+    }
+
+    public static volatile Engine engine;
+
+    public static boolean available() {
+        return engine != null;
+    }
+
+    // ---- вызывается из Python (модуль sladkiy_host) ----
+
+    public static void toast(String text) {
+        SladkiyPlugins.HOST.toast(text);
+    }
+
+    public static void log(String pluginId, String text) {
+        SladkiyPlugins.HOST.log(pluginId, text);
+    }
+
+    public static String get(String pluginId, String key) {
+        return SladkiyPlugins.HOST.get(pluginId, key);
+    }
+
+    public static void set(String pluginId, String key, String value) {
+        SladkiyPlugins.HOST.set(pluginId, key, value);
+    }
+
+    public static String version() {
+        return SladkiyJs.VERSION;
+    }
+}

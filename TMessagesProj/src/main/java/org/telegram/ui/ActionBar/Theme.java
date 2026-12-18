@@ -4249,7 +4249,7 @@ public class Theme {
     }
 
     public static boolean canStartHolidayAnimation() {
-        return canStartHolidayAnimation;
+        return canStartHolidayAnimation || org.telegram.messenger.SladkiyConfig.snowEnabled();
     }
 
     public static int getEventType() {

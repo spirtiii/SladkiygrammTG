@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 apply plugin: 'org.telegram.build-app-plugin'
+apply plugin: 'com.chaquo.python' // SladkiyGram: Python-плагины
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pyc {
+            src = false
+        }
+    }
+}
 
 repositories {
     mavenCentral()
@@ -116,7 +126,7 @@ android {
     defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
 
     defaultConfig {
-        minSdk 23
+        minSdk 24 // SladkiyGram: нужно для Python (Chaquopy)
         targetSdk 36
         versionName APP_VERSION_NAME
         ndkVersion "27.2.12479018"
