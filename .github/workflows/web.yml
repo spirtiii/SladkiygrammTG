@@ -1,0 +1,63 @@
+name: Собрать SladkiyGram Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths: [ 'web/**', '.github/workflows/web.yml' ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать мод
+        uses: actions/checkout@v4
+
+      - name: Скачать Telegram Web A
+        run: |
+          git clone https://github.com/Ajaxy/telegram-tt tt
+          cd tt
+          git checkout "$(cat ../web/UPSTREAM)"
+          git apply --binary ../web/sladkiy-web.patch
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Сборка
+        env:
+          TELEGRAM_API_ID: ${{ secrets.API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.API_HASH }}
+          BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
+          APP_TITLE: SladkiyGram
+          APP_NAME: SladkiyGram Web
+          APP_ENV: production
+        run: |
+          cd tt
+          npx -y npm@12 install --no-audit --no-fund
+          npx vite build
+          touch dist/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: tt/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

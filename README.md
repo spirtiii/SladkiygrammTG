@@ -19,6 +19,9 @@
 
 Настройки мода: **Настройки → SladkiyGram**.
 
+## Веб-версия
+SladkiyGram Web — Telegram в браузере (на основе открытого Telegram Web A) с режимом призрака, без рекламы, сладкими темами и конфетным дождём: **https://spirtiii.github.io/SladkiygrammTG/**. Настройки мода — фиолетовый язычок 🍬 у левого края экрана. Код — папка `web/` (патч поверх Telegram Web A).
+
 ## Сборка
 APK собирается в GitHub Actions («Собрать SladkiyGram»). Нужны секреты репозитория `API_ID` и `API_HASH` с [my.telegram.org](https://my.telegram.org).
 Готовый APK появляется в разделе **Releases**.
