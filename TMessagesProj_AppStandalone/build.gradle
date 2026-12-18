@@ -65,10 +65,18 @@ android {
         }
 
         release {
-            storeFile file("../TMessagesProj/config/release.keystore")
-            storePassword RELEASE_STORE_PASSWORD
-            keyAlias RELEASE_KEY_ALIAS
-            keyPassword RELEASE_KEY_PASSWORD
+            // SladkiyGram: свой ключ подписи, если он передан при сборке (-PSG_KEYSTORE=...)
+            if (project.hasProperty('SG_KEYSTORE')) {
+                storeFile file(SG_KEYSTORE)
+                storePassword SG_PASSWORD
+                keyAlias 'sladkiy'
+                keyPassword SG_PASSWORD
+            } else {
+                storeFile file("../TMessagesProj/config/release.keystore")
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
+            }
         }
     }
 

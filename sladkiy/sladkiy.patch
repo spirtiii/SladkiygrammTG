@@ -1,16 +1,16 @@
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
 new file mode 100644
-index 0000000..6d755eb
+index 0000000..dbb3629
 --- /dev/null
 +++ b/.github/workflows/build.yml
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,100 @@
 +name: Собрать SladkiyGram
 +
 +on:
 +  workflow_dispatch:
 +  push:
 +    branches: [ main ]
-+    paths-ignore: [ 'README.md', 'plugins/**' ]
++    paths-ignore: [ 'README.md', 'plugins/**', 'web/**', '.github/workflows/web.yml' ]
 +
 +concurrency:
 +  group: build
@@ -64,6 +64,14 @@ index 0000000..6d755eb
 +          sed -i "s/public static String APP_HASH = \"[^\"]*\";/public static String APP_HASH = \"${API_HASH}\";/" $F
 +          grep -c "APP_ID = ${API_ID};" $F
 +
++      - name: Свой ключ подписи
++        env:
++          SIGN_PASSWORD: ${{ secrets.SIGN_PASSWORD }}
++        run: |
++          if [ -z "$SIGN_PASSWORD" ]; then echo "::error::Добавь секрет SIGN_PASSWORD — пароль ключа подписи SladkiyGram"; exit 1; fi
++          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in sladkiy/release.keystore.enc -out "$RUNNER_TEMP/sladkiy.keystore" -pass env:SIGN_PASSWORD
++          echo "SG_ARGS=-PSG_KEYSTORE=$RUNNER_TEMP/sladkiy.keystore -PSG_PASSWORD=$SIGN_PASSWORD" >> "$GITHUB_ENV"
++
 +      - name: Кэш Gradle
 +        uses: actions/cache@v4
 +        with:
@@ -76,7 +84,7 @@ index 0000000..6d755eb
 +        run: |
 +          chmod +x gradlew
 +          ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
-+            :TMessagesProj_AppStandalone:assembleAfatStandalone --stacktrace
++            :TMessagesProj_AppStandalone:assembleAfatStandalone $SG_ARGS --stacktrace
 +          mkdir -p out
 +          find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" -exec cp {} out/SladkiyGram.apk \;
 +          ls -la out
@@ -92,13 +100,84 @@ index 0000000..6d755eb
 +        with:
 +          tag_name: build-${{ github.run_number }}
 +          name: SladkiyGram сборка ${{ github.run_number }}
-+          body: Скачай SladkiyGram.apk ниже и установи на телефон.
++          body: |
++            Скачай SladkiyGram.apk ниже и установи на телефон.
++            Подпись: tapokCLD (SHA-256 B7:76:BB:AB:BE:C4:48:42:E8:25:39:53:C1:8E:F0:04:C5:8B:59:DF:87:DF:87:1C:BB:AA:AD:73:BA:FC:1B:C9)
 +          files: out/SladkiyGram.apk
+diff --git a/.github/workflows/web.yml b/.github/workflows/web.yml
+new file mode 100644
+index 0000000..034e305
+--- /dev/null
++++ b/.github/workflows/web.yml
+@@ -0,0 +1,63 @@
++name: Собрать SladkiyGram Web
++
++on:
++  workflow_dispatch:
++  push:
++    branches: [ main ]
++    paths: [ 'web/**', '.github/workflows/web.yml' ]
++
++permissions:
++  contents: read
++  pages: write
++  id-token: write
++
++concurrency:
++  group: pages
++  cancel-in-progress: true
++
++jobs:
++  build:
++    runs-on: ubuntu-latest
++    steps:
++      - name: Скачать мод
++        uses: actions/checkout@v4
++
++      - name: Скачать Telegram Web A
++        run: |
++          git clone https://github.com/Ajaxy/telegram-tt tt
++          cd tt
++          git checkout "$(cat ../web/UPSTREAM)"
++          git apply --binary ../web/sladkiy-web.patch
++
++      - name: Node 24
++        uses: actions/setup-node@v4
++        with:
++          node-version: '24'
++
++      - name: Сборка
++        env:
++          TELEGRAM_API_ID: ${{ secrets.API_ID }}
++          TELEGRAM_API_HASH: ${{ secrets.API_HASH }}
++          BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
++          APP_TITLE: SladkiyGram
++          APP_NAME: SladkiyGram Web
++          APP_ENV: production
++        run: |
++          cd tt
++          npx -y npm@12 install --no-audit --no-fund
++          npx vite build
++          touch dist/.nojekyll
++
++      - uses: actions/upload-pages-artifact@v3
++        with:
++          path: tt/dist
++
++  deploy:
++    needs: build
++    runs-on: ubuntu-latest
++    environment:
++      name: github-pages
++      url: ${{ steps.deployment.outputs.page_url }}
++    steps:
++      - id: deployment
++        uses: actions/deploy-pages@v4
 diff --git a/README.md b/README.md
-index f42b006..42fb90c 100644
+index f42b006..cbd31e4 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,46 +1,41 @@
+@@ -1,46 +1,44 @@
 -## Telegram messenger for Android
 -
 -[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
@@ -165,6 +244,9 @@ index f42b006..42fb90c 100644
 +- 🍬 Конфетный дождь: напиши 🍬 в чате — и на экран посыплется конфетти
 +
 +Настройки мода: **Настройки → SladkiyGram**.
++
++## Веб-версия
++SladkiyGram Web — Telegram в браузере (на основе открытого Telegram Web A) с режимом призрака, без рекламы, сладкими темами и конфетным дождём: **https://spirtiii.github.io/SladkiygrammTG/**. Настройки мода — фиолетовый язычок 🍬 у левого края экрана. Код — папка `web/` (патч поверх Telegram Web A).
 +
 +## Сборка
 +APK собирается в GitHub Actions («Собрать SladkiyGram»). Нужны секреты репозитория `API_ID` и `API_HASH` с [my.telegram.org](https://my.telegram.org).
@@ -10253,7 +10335,7 @@ index 9e9962e..b251ff4 100644
 +    android:accountType="com.spirtiii.sladkiygram"/>
 \ No newline at end of file
 diff --git a/TMessagesProj_AppStandalone/build.gradle b/TMessagesProj_AppStandalone/build.gradle
-index 1d54701..bce5d54 100644
+index 1d54701..9d9d292 100644
 --- a/TMessagesProj_AppStandalone/build.gradle
 +++ b/TMessagesProj_AppStandalone/build.gradle
 @@ -1,5 +1,15 @@
@@ -10272,7 +10354,30 @@ index 1d54701..bce5d54 100644
  
  repositories {
      mavenCentral()
-@@ -105,7 +115,7 @@ android {
+@@ -55,10 +65,18 @@ android {
+         }
+ 
+         release {
+-            storeFile file("../TMessagesProj/config/release.keystore")
+-            storePassword RELEASE_STORE_PASSWORD
+-            keyAlias RELEASE_KEY_ALIAS
+-            keyPassword RELEASE_KEY_PASSWORD
++            // SladkiyGram: свой ключ подписи, если он передан при сборке (-PSG_KEYSTORE=...)
++            if (project.hasProperty('SG_KEYSTORE')) {
++                storeFile file(SG_KEYSTORE)
++                storePassword SG_PASSWORD
++                keyAlias 'sladkiy'
++                keyPassword SG_PASSWORD
++            } else {
++                storeFile file("../TMessagesProj/config/release.keystore")
++                storePassword RELEASE_STORE_PASSWORD
++                keyAlias RELEASE_KEY_ALIAS
++                keyPassword RELEASE_KEY_PASSWORD
++            }
+         }
+     }
+ 
+@@ -105,7 +123,7 @@ android {
      productFlavors {
          afat {
              ndk {
@@ -10281,7 +10386,7 @@ index 1d54701..bce5d54 100644
              }
              sourceSets.standalone {
                  manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'
-@@ -116,7 +126,7 @@ android {
+@@ -116,7 +134,7 @@ android {
      defaultConfig.versionCode = Integer.parseInt(APP_VERSION_CODE)
  
      defaultConfig {
@@ -22432,412 +22537,3 @@ index 73df999..ef87241 100644
      }
  }
  repositories {
-diff --git a/plugins/__pycache__/afk.cpython-313.pyc b/plugins/__pycache__/afk.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..e94b3120cb220ea5e32d39cfbdeac56f318e694b
-GIT binary patch
-literal 1442
-zcma)6&2Jl35TEt#dN+3SQ5qn1Q2UT7m6d`Ghy=;F<v<BNR5@g^IOGtm?6qV0W8JsA
-zEsc7x9VEvJ5F<X+6TNUjLL!P}NF62o3-gpnwVomlAP(FNK5{|NA2gsUFqhqV^LxJ;
-z&HU!|#>Ybd0Dt~^CEt+&ei6>d)ZtI>5&(PwCYX{LFlAGTDilmL0#q`C5ukyrX6XJ5
-z0ALe$Sq%^IkkxP(Tdc<FxQA`O3II_nlP9c(Eo`$YtC628pA+20Htw@e1dP?#M{}f)
-zax$4=m~H(N5GDB4kh_jMA_Ku)g8R6~>e$BC9Kj#)5ZkyzSdDEFJY*l@KJMTnJm9)#
-zm7V<Cw{EP<uSQ=n6t0x4qRqo;+fC72*~>X49<+RK&7oYoV^cThlv47j9RQ#Jfbe?@
-zlITbhOeuaBz>)y6kd&6CQ`n)+55LQ&dHxkM18)L=H3zUFGW2a(8~r^o(fj$pz$d4%
-zV^1(6Gu8QFH3YK3vunF1y)?X*4ge4^wUYc_l_cf=U5S3W5@T$M%T^|D$Xs?Z8DAH&
-z8IIWx3g<vfl`Ee8fyco&&X5%uUF-{}g$IlNbpij5uqw9jk&p<h62T}`A`V#%_vVBu
-z2KubCje%f(!0)j|x(`48*1vjo#*rS`r+8qfTy;H~D|5Br+_fnWxLGc{w#QY^v0Tqk
-zxST4cxnj|*%eB;+<*nw@RIHpUCQS$-{KeRsQ?z5Lg5{^}n3r{FDpoG|*<8tuS($va
-ze2<5m(rU^n7Ohg6J_`VSg4+O4fsPj1v^VZ|CNFffaDBbHzH$Gtc9CfpkF;65oH)`F
-zCwgc**a&XkY0_goB0RmJ<N3s~eyuY(-3d=_#~bmj#N+S^&aPB$oG8KiVs&wIq51l;
-zG9$d3)tflJaIC!12~YKeP@cXM@AY4am5~6Ss(A5&jC50ylk!M+RuCX5nQ}Zn+9p#;
-z$}a=J6)@DLe#dAS0DcqnzId6s55NAB7y&u~09?-6o}mn27sSDsYnReCUCpJrO6_vt
-z-rxPE(;_Z9TC`o)%G&e=0C--EL{w9OlXDZ>i;czR!h_e2&Rwd!^HX@L`R;?;pWPBY
-z4nNaOHr_%dLZ1VGB}3*)(e|wVRQg2UKtD3bq9=+@+ArAG>16;A`{)XFb!ADCx<MGf
-i+6}<;`+?5HOlNZX_c2uuRFpraLelwOM3H9uM1KJQ`=nR^
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/counter.cpython-313.pyc b/plugins/__pycache__/counter.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..d156558c0a688f07b36538052db4b4ce14b3db93
-GIT binary patch
-literal 989
-zcmZva%WKq76vn?iW+wJw>tmtyLBtA9)tPFk3oU{V>PEUS2tpSnBrzS@Ny<$k)`g6t
-z(24~W72K&i1;J4$){5i5a4y{pm#!2S?y9qNBR9^J0sS_);eOw__x$c@_V#uG!0+#a
-zGsjfmoBU}j(^@q519%DxmSU-vX6Xf;!O9GPDOPp>O!aelBRK$oUh)P0h*$Xnt<b8;
-zZ&RJ>^p4-7W%^7j^f7T;E?VJLs?jp99+kFLs?#UFB)=xF^7|&$d6mBK3f1U6t<b0c
-z)GC+-CrpCa{91Wp(if`JD%I!%)p(UJ2_v@W!kP1zF5J|P7l!k?&;z^diEh`699Ei(
-zOJN|gb`npAOysV6EGmV8qqbWIkOiOtXvS&xlS+GUa?^FWO{hbX(P+yt+R9kkF#v(u
-zk<4{OTC$WYn@JNs^7@2O0-+55kY)0^&`Lop)W{c_@5Mrkyg083J@#(IBIiuo@l?rW
-z27pLj+cZsas5l*#y`nQ~C$3kF{fIfmx!J@o1yM0Y=dr@vyvT*YROAIN+YUgELv$2C
-z1?xul(zyrY_r@QNJk!>C_O2QGUMSo+P&vD<XBWnAk1viqRPIhRy8D{41xFs+mL!wX
-zyO7em0!uk{6|e^YOPy@HaJe(nlAN$M!L6_|Bif*(k)05k^wP<002|LAzcT6VzjKlj
-zU|RqrLlVQkGidS!TILm6rVpkyYr8Y0`HRdh=T+7Nfb~k)n$VoGD|DOr5$o?@%C-Rz
-zU12cggypgwxNH}I)Nwe4*2r}&`gd+Mwhg^G@%H5FleL4jXzj>p8XBXqYt-kH;WxVb
-z*bV>_^7+bMY^UJULa&kT{5{1OD~E0}>z!eH0LUST24(A-q9_|#^bR+6%r~~~YV_^=
-Vxg}$$75!Jgrt~*^G^IbS@(07JBewtm
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/hearts.cpython-313.pyc b/plugins/__pycache__/hearts.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..8a2f8a5b7ebfcd1740b1cb5adec30364e8985162
-GIT binary patch
-literal 967
-zcmaiyPiPZC6vn^FZZ>H`617r`f-Vx&)Y2$Y1yK(wDkz0^2_AZoCE2FY>~5IdRV)fy
-zJya2?h~j^WSdc;w0b3esi`O1!@v;n_6c3)P=IBKxCMsV1PQSPFy|=^rrkP450N}^x
-z?4{!o;FBmiingJ-2f#yU(8yU(Xc0})WG$*G12QFfXt7~JBU*ebs8lAot}mi($lCyb
-zy=04l&lcEXFvXTx!y5)LP_-``>PP>98u+Zv7J{4X4XdlH!Isou@~?(Pw%o7&a<c|o
-z38q_3>|NjsFI#1Gw#pi8k;h%VW?wpS?&O5De_&ru=CY-m22Yj@r${R`w_;md(LHzE
-zraX4ppiafMa&b=q@bSg$*T%Fb16ZGV{jv@BpLO7A2cC4`c^l@I+Aw>!D0Nl_APzv(
-z%@3`u6`+yBR{)&=WoVHR@|U-*(MX3z#6|wmPK=71wlv!Hn|^;AY)>3)PwCW_R3IbC
-zj{lDa+bB{M(tCk|l!o>ne;S%Bd<UXg6r?P2(IGC2EIBwyc)I}ftHF)nj!3c2R#-il
-z7Wh_#%$8f_`pn(=L{8!IMZ02gh3ZzxHo4;HX02*)a)wJ)!{SlLrIlJv=2FotaapHj
-zhsTQJx_hBg;&QcO8IIVKs;Vl_=ErT*$QP@+S2FT$*`dXJt?HF4mXjYhbm}?-wW~Z~
-zTNjG9Y3f#qZUK-6;G75GBa9_(jorK+X1c><YWmRaLk|u<I(q-;?8ey>^W@d3_uYHn
-zC;R=AVJtZ{F*z}HZSq>UspnqLJ^DC1)AywBS^wkhZ1>QbyEeu$1r{%a$&7!tDHfZP
-zX$k<BO~ch`20-iIbD+I~d&F7%h-sI+s&R~N10a%g`ovq52qB-4T33+T5q6J->E1B2
-Y`CC^s9`WVxX+%#GpEMPPY-r8;2`5_;*Z=?k
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/newyear.cpython-313.pyc b/plugins/__pycache__/newyear.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..170505ab7d22b4c13d6e644fdeb6d47b2452ba8c
-GIT binary patch
-literal 939
-zcmaJ=OKTHR6h8CHB$Fm>tuN9=N3Dx2k|?E6qzKxI3rndP0z!o{%#6v{%uKj5V~B22
-z6|_)wQ=wf*U8W#dY!}61=uf!OMTbjQEiSsNWa&n3Od2=!+nfjIeCK}WaGSB11OV{+
-z=kWXp3vft-4urPTlmXy9D4;O+0D;0PoWd)D5=!%kQN#owHqRu(N3?v}PXGX3#&sEg
-zz;*lu*YPF|HgO$q;SK*T0Hp1Td{AAM8w>a=uH&7?616g}Hx?St@dn;$c}p_hI*mp?
-zUVHnJggv$7%uh^BKIN{buO)fH+p1-dsBX9#GE1K6*d(O-Uco^`d}1KibZm|5$OC98
-zq;d10r7#BybE6EPG5~p)Jt@qdcwJ=w<!NKIZEf!Vy_X@!W%*857YdsKp!;P<+w3;~
-zU?L>}*g{UohPss<C|rsKutN%;6SCn>wu?9@LM{{sB{U)oLsFb3tX(-`0Kn{v1Nii^
-zbd~by7n6Mv0O&2grDZ=t{l=@be7yGNQ&J#dUG)slv<$-8PMPo(Lq$Y%4b8E2m+-n;
-zag!q9G)pJEit;WIwSwx+nL6qL07U5sUo;+hL?}2ua^2RjzaUpL1;;WnT2b|NBje>=
-zq-9D)KX2M@#x}}yR=QLnl4H+lj%BH~j?M!BWp*C}KotT}dab{B7W5A6OK0|^!G<)r
-zCk-{Ep&!zv>coDee=m~w9!ac>tc|UXeN<P+YyGubKO*Vs?I0Rk9IH+SJ$>({7N=Gw
-z8$ELMP7q7g^v~wHS)1J!cZKcpu8E^Fn4f9Vl_xnAZRxQLPi?(q9nb|T^Bhfw$1O+q
-vi^fevzX-j7dxfr_V;JTTdXGa8O9lfEgZRau_w28T5N4}<vrlC1GcA%oKLrUH
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/reverse.cpython-313.pyc b/plugins/__pycache__/reverse.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..4372bcc883593d11f59fdf2b64bd18d5f00b917e
-GIT binary patch
-literal 469
-zcmXw#v1{8v7{%ZDWLtG`Y?=&dmWYxLTC6rpp_DB3Sh9#fw{VpXS;UgeNisBK5H6H<
-zO9C1D2V_eEflSW7aN5L;2_3qnXzbu}runA#hWGe=ukLm`0Py$M_MuIH2W_6N`Crr<
-z0M6mUC2qr|t}!qK+~y_(30ihL?*ouO<)xg<D>*L<IWK4VO8^7Gr<S}c3wbNA<xM%W
-z?!TQ`<xJklYk6B1@=lo<n<R%HJ`RuQo55?_P)5umu2y`WdLo=;VG^qr%d=4;RC~%r
-z8YZzvp9ldM0JN{ICFDL_^6nGBOkkh58oIGV^(Wg1VADNC1)u(2EEbCk*i=z3@|D3v
-zkgB#fV%b6Hr@GFvEcMD6B@uVLG0T1KWI-xCXEM%%Fisu8H4Gn2zNk(TA9zU=vDg<q
-z0D91L6F`Bg-TBVH9#_4!)8WbIli`meX}+jddbK9svm45Yc*d3~p<_Z%DOLd}^L>=~
-r`IzsD=KzTA+yd}O2_cUybhoOtx7F%K)m#7btZ6n1qwZ7EUl#lWv9^j<
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/shrug.cpython-313.pyc b/plugins/__pycache__/shrug.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..5ce5353e48ce8a958d738830de5d65b74ebcbc6e
-GIT binary patch
-literal 874
-zcmZ8fOK1~O6g@MUNz%roKPy#4r&wr4Yo}tXAR<UrT&N3&f}jw_WNc!RnJ}Mfvr4Ut
-zs$fx*)<r?Pa3K^L3f0=$3Rwz;7u*bk3z^`$Em^ve*N;LEZ*f1obM8C$)x+UN0QmE}
-zEB%lKYBbq{e>bQ{0hAy^W@J|O$y_gIK;~t?9FT)@gWTB58;l$}0)rhsAcpN$0OTE6
-zBcI3;`AW*w39?L<Y?+p)Ntt{li)6JrNfxV51j$Sq_Hd6NS<3y4`XH0a^$1c%)wEH8
-ztdg=&9it573t6eY5XchwOe>Uifvk}gvPKr%prz#W^x%yvdEc4dK9O@dP06ZmD508h
-zBbBpKy5{;7+e+$&8yHayGo@>G7(iwIUMyN0e=5eL%DjCPK-4SESIXYhY^5xErTLAe
-zMZqhsc*QZVxMCj$;1%b*V!<oU)y7{&h03xJ6DrHK@t30ALaz(!vz4;2KJ$HQI}+_<
-zv|1bcu(3MpO_#jFH+rT^8>_QoZS2G5yVo-!pZD*WkZ=5NLOvkb8g(P@-*F?)OBsDc
-zjk9~p0l)+B0jOKs`x%19-u>6UO*{KAu$#Bx`XRt(fn5I(dz<p?!=3(tT_ugZ*#U$g
-z;Er(N5umWZ5ZeVAT@aaDqR-{8T^_tDyL`%0v!)v`)Lcf1t0M1mmipLo1M#F{#Zn2^
-zr`wjxq+Mpjq>2KCdqPU;SyhT>6g#0x*05>BrCi1yPHE<jE4{f<H=t`VQ`Hg%HJSb{
-z^BjNzoW@9D@Mm-Tbm&!RD*TL_V4O(HWcpe9ZRd~3@#nrRA6kz6YHfdWYT_*6y5IK`
-zuDecOO2_81s-+k~0Nb=5VNhnH8GswSnAH<@M!jUT17N7)c>tR}hG91S2zNSdNhi|b
-pG#%V(;Dc;|+iXVDai_J<X*%gdI-T(8t&qQgE%5bLj)`s){{=LU84Umc
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/__pycache__/upside.cpython-313.pyc b/plugins/__pycache__/upside.cpython-313.pyc
-new file mode 100644
-index 0000000000000000000000000000000000000000..789444aa8d51f7c64734e7b36853a4c4335bf7bd
-GIT binary patch
-literal 1117
-zcmYk5T}%{L6vzMb!S2Eah+tAfY&u0+*~BbZMQ}^TP-u%SES7<ag4v8S<Fc~5v(5)1
-zgk*|*inZ8CX=}uqh6jyF3Dtyth>1xtyC!xv^kIA7Ski~S(eTvtr5ObDyxeo{J@@?X
-zz5jDJ^7Hcm;J?4hdIo7=%?Y;6wdHK^0Hz^8pafcA1lG@L5OOq1aA|ZGQ;IIO6kSvo
-zT}8jxQANENwH(1+0?ifn_;StN0PNfL!?a~Tv=`FX(^h&YJ((Uij{)$TGG{1#2A3WE
-zl1q*CJ-wA0<Lm`{!O2gLaP}j6$^Oxvw|})4xpMm#dp<p6FWQgn#q_8>?;{>VOsGBe
-zO%46bL4T!>C2U-bDa0!)x}-%CMnsJhmuMQ@sz%(sil#@@cz;klE6K{aaChW<Pc#-+
-z6BjhyFncfdUFxrUufE~^4?b)>{?W%x&B2xvpR@{X?Vq0PICZ-6;5&y7R~@OYIqE;~
-z=CS>y<-X1{1B11E=xy@~faKJL<c-ABTgltYmy>g=4<?dJso7}q2UC^LCV$dXWAW70
-z)aQMvYyH`AYjx)5<<ZrdJImLy!wcDw&l->a_Bb{BZ0=;R<qzxm)zt^z3fU`j+3~y2
-zZ#H*iM}|*VE`PN;JhD8sHvIkXH;=9j&($1x_Ran$cb+^xkhNxg<!3qv2l(2owUiy1
-zl$dQDflVo$c%yYw%614;;36PWKo|nux+U1FCNL%F+^Nw{ZHrors;#u`nKJm;AfZi}
-zKzg-M4uC@rv<bjIaF|9riqTjC#Hr35R_hMrrFHDu?xkK#=WuA=3wXgHjB4f_<)eZ=
-zny{hfx)X#6D~69Iw7-&2lI}Dh$C0v%ZZ)P<NKw(0l?o%QYf?obYK9|my~0fB5n1sk
-zE|J{Yuo74L5*kllSK}c`jm5;c?5~Zgk{H!_|IYF*0D1|4zhS{H3f$wr6K@=zskvVB
-zb=?d<#oy!q)mZ>TrDc?Ju=8ppPCT08G@2s&7{W*~nXsZ3)`?r{7L8Cu)}32(9H$im
-zAbBtO+G_v`9O7F5EM(ky<MQQ!Okr`xoBu`iM0L6-aKC20;Xc1o6j<>FY&NjrJY3M{
-zCTvVGM8bxI)_TH*8iY2&$`Q#ROn)Syc>!z|zYA@T<8P8ZwJ}vTqYAIR0l<+@cRu7g
-zLs8Va3;Fvp#ci2_J(<GY|K#R)Xp3DhfaertvFkKEZM4Py>Gn?4Pq9<-WXp<suf=Y-
-J80y_k!2eD)ShD~C
-
-literal 0
-HcmV?d00001
-
-diff --git a/plugins/afk.py b/plugins/afk.py
-new file mode 100644
-index 0000000..67f419e
---- /dev/null
-+++ b/plugins/afk.py
-@@ -0,0 +1,27 @@
-+# Автоответчик — плагин SladkiyGram
-+meta = {
-+    "name": "Автоответчик",
-+    "description": ".afk текст — включить, .afk off — выключить. Отвечает в личке, пока ты офлайн",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd != "afk":
-+        return None
-+    if args.strip().lower() in ("off", "выкл", "нет"):
-+        sg.set("text", "")
-+        sg.toast("Автоответчик выключен")
-+        return False  # ничего не отправлять
-+    text = args.strip() or "Я сейчас не в сети, отвечу позже 🍬"
-+    sg.set("text", text)
-+    sg.toast("Автоответчик включён")
-+    return False
-+
-+
-+def on_message(text, chat_id, sender_id):
-+    reply = sg.get("text", "")
-+    if not reply or chat_id <= 0:  # только личные чаты
-+        return None
-+    return "🤖 " + reply
-diff --git a/plugins/catalog.json b/plugins/catalog.json
-new file mode 100644
-index 0000000..354b3fc
---- /dev/null
-+++ b/plugins/catalog.json
-@@ -0,0 +1,60 @@
-+{
-+  "plugins": [
-+    {
-+      "file": "afk.py",
-+      "name": "Автоответчик",
-+      "description": ".afk текст — включить, .afk off — выключить. Отвечает в личке, пока ты офлайн",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/afk.py"
-+    },
-+    {
-+      "file": "upside.py",
-+      "name": "Перевёртыш",
-+      "description": ".ud text → ʇxǝʇ вверх ногами (латиница)",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/upside.py"
-+    },
-+    {
-+      "file": "reverse.py",
-+      "name": "Наоборот",
-+      "description": ".rev привет → тевирп",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/reverse.py"
-+    },
-+    {
-+      "file": "shrug.py",
-+      "name": "Пожимашки",
-+      "description": "Заменяет /shrug, /tableflip, /lenny на смайлы из символов",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/shrug.py"
-+    },
-+    {
-+      "file": "counter.py",
-+      "name": "Счётчик сообщений",
-+      "description": "Считает, сколько ты отправил сообщений. .count — показать",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/counter.py"
-+    },
-+    {
-+      "file": "newyear.py",
-+      "name": "До Нового года",
-+      "description": ".ny — сколько осталось до Нового года 🎄",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/newyear.py"
-+    },
-+    {
-+      "file": "hearts.py",
-+      "name": "Сердечки",
-+      "description": ".love — радуга из сердечек, .love имя — признание",
-+      "author": "tapokCLD",
-+      "version": "1.0",
-+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/hearts.py"
-+    }
-+  ]
-+}
-\ No newline at end of file
-diff --git a/plugins/counter.py b/plugins/counter.py
-new file mode 100644
-index 0000000..0178cfd
---- /dev/null
-+++ b/plugins/counter.py
-@@ -0,0 +1,19 @@
-+# Счётчик — плагин SladkiyGram
-+meta = {
-+    "name": "Счётчик сообщений",
-+    "description": "Считает, сколько ты отправил сообщений. .count — показать",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+
-+def on_send(text, chat_id):
-+    n = int(sg.get("n", "0")) + 1
-+    sg.set("n", n)
-+    return None
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd == "count":
-+        return f"📨 Я отправил {sg.get('n', '0')} сообщений через SladkiyGram"
-+    return None
-diff --git a/plugins/hearts.py b/plugins/hearts.py
-new file mode 100644
-index 0000000..3973102
---- /dev/null
-+++ b/plugins/hearts.py
-@@ -0,0 +1,20 @@
-+# Сердечки — плагин SladkiyGram
-+import random
-+
-+meta = {
-+    "name": "Сердечки",
-+    "description": ".love — радуга из сердечек, .love имя — признание",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+H = ["❤️", "🧡", "💛", "💚", "💙", "💜", "🩷", "🤍"]
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd != "love":
-+        return None
-+    line = "".join(random.sample(H, len(H)))
-+    if args.strip():
-+        return f"{line}\n{args.strip()}, ты самая сладкая 🍬\n{line}"
-+    return line
-diff --git a/plugins/newyear.py b/plugins/newyear.py
-new file mode 100644
-index 0000000..b7e5419
---- /dev/null
-+++ b/plugins/newyear.py
-@@ -0,0 +1,19 @@
-+# До Нового года — плагин SladkiyGram
-+import datetime
-+
-+meta = {
-+    "name": "До Нового года",
-+    "description": ".ny — сколько осталось до Нового года 🎄",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd != "ny":
-+        return None
-+    now = datetime.datetime.now()
-+    ny = datetime.datetime(now.year + 1, 1, 1)
-+    left = ny - now
-+    hours = left.seconds // 3600
-+    return f"🎄 До Нового года {left.days} дн. {hours} ч. 🍬"
-diff --git a/plugins/reverse.py b/plugins/reverse.py
-new file mode 100644
-index 0000000..2d74f6f
---- /dev/null
-+++ b/plugins/reverse.py
-@@ -0,0 +1,13 @@
-+# Наоборот — плагин SladkiyGram
-+meta = {
-+    "name": "Наоборот",
-+    "description": ".rev привет → тевирп",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd == "rev":
-+        return args[::-1]
-+    return None
-diff --git a/plugins/shrug.py b/plugins/shrug.py
-new file mode 100644
-index 0000000..96cd9c4
---- /dev/null
-+++ b/plugins/shrug.py
-@@ -0,0 +1,22 @@
-+# Пожимашки — плагин SladkiyGram
-+meta = {
-+    "name": "Пожимашки",
-+    "description": "Заменяет /shrug, /tableflip, /lenny на смайлы из символов",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+FACES = {
-+    "/shrug": "¯\\_(ツ)_/¯",
-+    "/tableflip": "(╯°□°)╯︵ ┻━┻",
-+    "/unflip": "┬─┬ノ( º _ ºノ)",
-+    "/lenny": "( ͡° ͜ʖ ͡°)",
-+    "/love": "(づ｡◕‿‿◕｡)づ💜",
-+}
-+
-+
-+def on_send(text, chat_id):
-+    out = text
-+    for k, v in FACES.items():
-+        out = out.replace(k, v)
-+    return out if out != text else None
-diff --git a/plugins/upside.py b/plugins/upside.py
-new file mode 100644
-index 0000000..9870bc8
---- /dev/null
-+++ b/plugins/upside.py
-@@ -0,0 +1,17 @@
-+# Перевёртыш — плагин SladkiyGram
-+meta = {
-+    "name": "Перевёртыш",
-+    "description": ".ud text → ʇxǝʇ вверх ногами (латиница)",
-+    "author": "tapokCLD",
-+    "version": "1.0",
-+}
-+
-+_SRC = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'\"()[]{}<>_&"
-+_DST = "ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz∀ᗺƆᗡƎℲ⅁HIſʞ˥WNOԀΌᴚS⊥∩ΛMX⅄Z0ƖᄅƐㄣϛ9ㄥ86˙'¡¿,„)(][}{><‾⅋"
-+_MAP = dict(zip(_SRC, _DST))
-+
-+
-+def on_command(cmd, args, chat_id):
-+    if cmd != "ud":
-+        return None
-+    return "".join(_MAP.get(c, c) for c in reversed(args))
