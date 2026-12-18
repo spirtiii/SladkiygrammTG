@@ -97,6 +97,55 @@ def on_menu(pid, item, text, chat_id):
     return ["text", str(r)]
 
 
+_RISKY = {
+    "os": "доступ к файлам и системе", "subprocess": "запуск программ", "socket": "свои сетевые соединения",
+    "requests": "запросы в интернет", "urllib": "запросы в интернет", "http": "запросы в интернет",
+    "shutil": "копирование и удаление файлов", "ctypes": "низкоуровневый доступ", "java": "доступ к приложению (Java)",
+    "pickle": "небезопасная загрузка данных", "sqlite3": "чтение баз данных",
+}
+
+
+def inspect(path):
+    """Проверка плагина БЕЗ запуска: метаданные, функции, подозрительные места."""
+    import ast
+    try:
+        with open(path, encoding="utf-8") as f:
+            src = f.read()
+        tree = ast.parse(src)
+    except SyntaxError as e:
+        return ["Ошибка в коде: строка %s: %s" % (e.lineno, e.msg)]
+    except Exception as e:
+        return [_err(e)]
+    meta, hooks, risks = {}, [], []
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "meta" for t in node.targets):
+            try:
+                meta = ast.literal_eval(node.value)
+            except Exception:
+                pass
+        if isinstance(node, ast.FunctionDef) and node.name in ("on_send", "on_command", "on_message", "on_menu"):
+            hooks.append(node.name)
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "menu" for t in node.targets):
+            hooks.append("menu")
+    for node in ast.walk(tree):
+        names = []
+        if isinstance(node, ast.Import):
+            names = [a.name.split(".")[0] for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names = [node.module.split(".")[0]]
+        for n in names:
+            if n in _RISKY:
+                risks.append("import %s — %s" % (n, _RISKY[n]))
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("eval", "exec", "__import__", "compile", "open"):
+            risks.append("%s() — %s" % (node.func.id, "выполнение чужого кода" if node.func.id != "open" else "работа с файлами"))
+    if not isinstance(meta, dict):
+        meta = {}
+    return ["",
+            str(meta.get("name", "")), str(meta.get("description", "")), str(meta.get("author", "")),
+            str(meta.get("version", "")), ",".join(hooks), "\n".join(sorted(set(risks))),
+            str(len(src.splitlines()))]
+
+
 def unload(pid):
     _plugins.pop(pid, None)
 

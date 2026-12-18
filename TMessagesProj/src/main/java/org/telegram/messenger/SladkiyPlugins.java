@@ -288,6 +288,137 @@ public class SladkiyPlugins {
         return result;
     }
 
+    // ===================== установка из файла в чате =====================
+
+    /** Нажали на файл .py / .js в чате: показать проверку и предложить установить. @return true — обработано */
+    public static boolean tryOpenFile(File f, String fileName) {
+        if (fileName == null || f == null || !f.exists()) return false;
+        final String lower = fileName.toLowerCase();
+        final boolean py = lower.endsWith(".py");
+        if (!py && !lower.endsWith(".js")) return false;
+        if (f.length() > 512 * 1024) return false;
+        final String safeName = fileName.replaceAll("[^A-Za-z0-9_.-]", "_");
+        queue.postRunnable(() -> {
+            String error = null, name = safeName, desc = "", author = "", version = "", hooks = "", risks = "", lines = "";
+            try {
+                if (py) {
+                    SladkiyPython.Engine eng = SladkiyPython.engine;
+                    if (eng == null) {
+                        error = "Python недоступен в этой сборке";
+                    } else {
+                        String[] r = eng.inspect(f.getAbsolutePath());
+                        if (r == null || r.length == 0 || (r[0] != null && !r[0].isEmpty())) {
+                            error = r == null || r.length == 0 ? "Не удалось прочитать" : r[0];
+                        } else if (r.length >= 8) {
+                            if (!r[1].isEmpty()) name = r[1];
+                            desc = r[2];
+                            author = r[3];
+                            version = r[4];
+                            hooks = r[5];
+                            risks = r[6];
+                            lines = r[7];
+                        }
+                    }
+                } else {
+                    String code = new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
+                    SladkiyJs.Plugin p = SladkiyJs.load(safeName, code, HOST);
+                    if (p.error != null) {
+                        error = p.error;
+                    } else {
+                        name = p.name;
+                        desc = p.description;
+                        author = p.author;
+                        version = p.version;
+                        ArrayList<String> h = new ArrayList<>();
+                        if (p.hasOnSend()) h.add("on_send");
+                        if (p.hasOnCommand()) h.add("on_command");
+                        if (p.hasOnMessage()) h.add("on_message");
+                        if (!p.menu.isEmpty()) h.add("menu");
+                        hooks = android.text.TextUtils.join(",", h);
+                        lines = String.valueOf(code.split("\n").length);
+                    }
+                }
+            } catch (Exception e) {
+                error = e.getMessage();
+            }
+            final StringBuilder sb = new StringBuilder();
+            sb.append("📄 Файл: ").append(fileName).append("\n");
+            sb.append("📦 Размер: ").append(Math.max(1, f.length() / 1024)).append(" КБ");
+            if (!lines.isEmpty()) sb.append(" · ").append(lines).append(" строк");
+            sb.append("\n");
+            if (error != null) {
+                sb.append("\n❌ Плагин не прошёл проверку:\n").append(error);
+            } else {
+                if (!desc.isEmpty()) sb.append("\n").append(desc).append("\n");
+                if (!author.isEmpty()) sb.append("\n👤 Автор: ").append(author);
+                if (!version.isEmpty()) sb.append("\n🏷 Версия: ").append(version);
+                sb.append("\n\n🧩 Что умеет:");
+                if (hooks.isEmpty()) sb.append("\n• ничего (нет функций плагина)");
+                for (String hk : hooks.split(",")) {
+                    switch (hk) {
+                        case "on_send": sb.append("\n• меняет твои сообщения перед отправкой"); break;
+                        case "on_command": sb.append("\n• команды в чате (.команда)"); break;
+                        case "on_message": sb.append("\n• видит входящие сообщения и может отвечать"); break;
+                        case "menu": sb.append("\n• кнопки в меню сообщения"); break;
+                    }
+                }
+                sb.append("\n\n🔍 Проверка: ");
+                if (!py) {
+                    sb.append("✅ JavaScript работает в песочнице — без доступа к файлам и аккаунту.");
+                } else if (risks.isEmpty()) {
+                    sb.append("✅ подозрительного не найдено.\nPython-плагин всё равно получает полный доступ к приложению — ставь только от тех, кому доверяешь.");
+                } else {
+                    sb.append("⚠️ найдено:\n").append(risks).append("\n\nЭто не обязательно вирус, но ставь только если доверяешь автору.");
+                }
+                if (new File(dir(), safeName).exists()) sb.append("\n\n♻️ Уже установлен — будет обновлён.");
+            }
+            final String title = "🧩 " + name;
+            final boolean ok = error == null;
+            final boolean danger = !risks.isEmpty();
+            AndroidUtilities.runOnUIThread(() -> {
+                org.telegram.ui.ActionBar.BaseFragment frag = org.telegram.ui.LaunchActivity.getLastFragment();
+                if (frag == null || frag.getParentActivity() == null) return;
+                org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(frag.getParentActivity())
+                        .setTitle(title)
+                        .setMessage(sb.toString())
+                        .setNegativeButton("Отмена", null);
+                if (ok) {
+                    b.setPositiveButton(danger ? "Всё равно установить" : "Установить", (d, w) -> installFromFile(f, safeName));
+                }
+                org.telegram.ui.ActionBar.AlertDialog dialog = b.create();
+                frag.showDialog(dialog);
+                if (danger) {
+                    android.view.View btn = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+                    if (btn instanceof android.widget.TextView) {
+                        ((android.widget.TextView) btn).setTextColor(0xFFE53935);
+                    }
+                }
+            });
+        });
+        return true;
+    }
+
+    private static void installFromFile(File f, String safeName) {
+        queue.postRunnable(() -> {
+            String err = null;
+            try {
+                File target = new File(dir(), safeName);
+                writeFile(target, readAll(new java.io.FileInputStream(f)));
+                synchronized (SladkiyPlugins.class) {
+                    ensureReady();
+                    SladkiyJs.Plugin p = safeName.endsWith(".py") ? loadPython(target)
+                            : SladkiyJs.load(safeName, new String(readAll(new java.io.FileInputStream(target)), StandardCharsets.UTF_8), HOST);
+                    loaded.put(safeName, p);
+                    if (p.error != null) err = p.error;
+                }
+                if (err == null) setEnabled(safeName, true);
+            } catch (Exception e) {
+                err = e.getMessage() == null ? "Не удалось установить" : e.getMessage();
+            }
+            HOST.toast(err == null ? "🍬 Плагин установлен и включён" : "Ошибка: " + err);
+        });
+    }
+
     // ===================== пункты в меню сообщения =====================
 
     public static final int MENU_BASE = 5000;

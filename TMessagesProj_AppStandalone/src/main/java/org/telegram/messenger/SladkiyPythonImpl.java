@@ -78,6 +78,15 @@ public class SladkiyPythonImpl implements SladkiyPython.Engine {
     }
 
     @Override
+    public String[] inspect(String path) {
+        try {
+            return toArray(host().callAttr("inspect", path));
+        } catch (Throwable e) {
+            return new String[]{"Python: " + e.getMessage()};
+        }
+    }
+
+    @Override
     public void unload(String id) {
         try {
             host().callAttr("unload", id);

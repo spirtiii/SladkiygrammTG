@@ -18,6 +18,9 @@ public class SladkiyPython {
 
         void unload(String id);
 
+        /** Проверка без запуска: [ошибка или "", имя, описание, автор, версия, функции, риски, строк] */
+        String[] inspect(String path);
+
         /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
         String[] onMessage(String id, String text, long chatId, long senderId);
 

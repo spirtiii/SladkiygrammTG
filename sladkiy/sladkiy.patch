@@ -642,6 +642,20 @@ index 0000000..893bf96
 +    if item == "zb":
 +        return on_command("zb", text, chat_id)
 +    return None
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+index 918eeb7..dbfbb8f 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/AndroidUtilities.java
+@@ -4381,6 +4381,9 @@ public class AndroidUtilities {
+     }
+ 
+     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
++        if (SladkiyPlugins.tryOpenFile(f, fileName)) {
++            return true; // SladkiyGram: плагин из файла
++        }
+         if (f != null && f.exists()) {
+             String realMimeType = null;
+             Intent intent = new Intent(Intent.ACTION_VIEW);
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 index c4a3632..6f08731 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
@@ -1870,7 +1884,7 @@ index 0000000..84f1b6e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 0000000..9b53a53
+index 0000000..4af3fe7
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,206 @@
@@ -1931,7 +1945,7 @@ index 0000000..9b53a53
 +        }
 +    }
 +
-+    public static final String VERSION = "5.1";
++    public static final String VERSION = "5.2";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -2243,10 +2257,10 @@ index 0000000..26d38fd
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
 new file mode 100644
-index 0000000..95379ce
+index 0000000..9e77078
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
-@@ -0,0 +1,421 @@
+@@ -0,0 +1,552 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -2537,6 +2551,137 @@ index 0000000..95379ce
 +        return result;
 +    }
 +
++    // ===================== установка из файла в чате =====================
++
++    /** Нажали на файл .py / .js в чате: показать проверку и предложить установить. @return true — обработано */
++    public static boolean tryOpenFile(File f, String fileName) {
++        if (fileName == null || f == null || !f.exists()) return false;
++        final String lower = fileName.toLowerCase();
++        final boolean py = lower.endsWith(".py");
++        if (!py && !lower.endsWith(".js")) return false;
++        if (f.length() > 512 * 1024) return false;
++        final String safeName = fileName.replaceAll("[^A-Za-z0-9_.-]", "_");
++        queue.postRunnable(() -> {
++            String error = null, name = safeName, desc = "", author = "", version = "", hooks = "", risks = "", lines = "";
++            try {
++                if (py) {
++                    SladkiyPython.Engine eng = SladkiyPython.engine;
++                    if (eng == null) {
++                        error = "Python недоступен в этой сборке";
++                    } else {
++                        String[] r = eng.inspect(f.getAbsolutePath());
++                        if (r == null || r.length == 0 || (r[0] != null && !r[0].isEmpty())) {
++                            error = r == null || r.length == 0 ? "Не удалось прочитать" : r[0];
++                        } else if (r.length >= 8) {
++                            if (!r[1].isEmpty()) name = r[1];
++                            desc = r[2];
++                            author = r[3];
++                            version = r[4];
++                            hooks = r[5];
++                            risks = r[6];
++                            lines = r[7];
++                        }
++                    }
++                } else {
++                    String code = new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
++                    SladkiyJs.Plugin p = SladkiyJs.load(safeName, code, HOST);
++                    if (p.error != null) {
++                        error = p.error;
++                    } else {
++                        name = p.name;
++                        desc = p.description;
++                        author = p.author;
++                        version = p.version;
++                        ArrayList<String> h = new ArrayList<>();
++                        if (p.hasOnSend()) h.add("on_send");
++                        if (p.hasOnCommand()) h.add("on_command");
++                        if (p.hasOnMessage()) h.add("on_message");
++                        if (!p.menu.isEmpty()) h.add("menu");
++                        hooks = android.text.TextUtils.join(",", h);
++                        lines = String.valueOf(code.split("\n").length);
++                    }
++                }
++            } catch (Exception e) {
++                error = e.getMessage();
++            }
++            final StringBuilder sb = new StringBuilder();
++            sb.append("📄 Файл: ").append(fileName).append("\n");
++            sb.append("📦 Размер: ").append(Math.max(1, f.length() / 1024)).append(" КБ");
++            if (!lines.isEmpty()) sb.append(" · ").append(lines).append(" строк");
++            sb.append("\n");
++            if (error != null) {
++                sb.append("\n❌ Плагин не прошёл проверку:\n").append(error);
++            } else {
++                if (!desc.isEmpty()) sb.append("\n").append(desc).append("\n");
++                if (!author.isEmpty()) sb.append("\n👤 Автор: ").append(author);
++                if (!version.isEmpty()) sb.append("\n🏷 Версия: ").append(version);
++                sb.append("\n\n🧩 Что умеет:");
++                if (hooks.isEmpty()) sb.append("\n• ничего (нет функций плагина)");
++                for (String hk : hooks.split(",")) {
++                    switch (hk) {
++                        case "on_send": sb.append("\n• меняет твои сообщения перед отправкой"); break;
++                        case "on_command": sb.append("\n• команды в чате (.команда)"); break;
++                        case "on_message": sb.append("\n• видит входящие сообщения и может отвечать"); break;
++                        case "menu": sb.append("\n• кнопки в меню сообщения"); break;
++                    }
++                }
++                sb.append("\n\n🔍 Проверка: ");
++                if (!py) {
++                    sb.append("✅ JavaScript работает в песочнице — без доступа к файлам и аккаунту.");
++                } else if (risks.isEmpty()) {
++                    sb.append("✅ подозрительного не найдено.\nPython-плагин всё равно получает полный доступ к приложению — ставь только от тех, кому доверяешь.");
++                } else {
++                    sb.append("⚠️ найдено:\n").append(risks).append("\n\nЭто не обязательно вирус, но ставь только если доверяешь автору.");
++                }
++                if (new File(dir(), safeName).exists()) sb.append("\n\n♻️ Уже установлен — будет обновлён.");
++            }
++            final String title = "🧩 " + name;
++            final boolean ok = error == null;
++            final boolean danger = !risks.isEmpty();
++            AndroidUtilities.runOnUIThread(() -> {
++                org.telegram.ui.ActionBar.BaseFragment frag = org.telegram.ui.LaunchActivity.getLastFragment();
++                if (frag == null || frag.getParentActivity() == null) return;
++                org.telegram.ui.ActionBar.AlertDialog.Builder b = new org.telegram.ui.ActionBar.AlertDialog.Builder(frag.getParentActivity())
++                        .setTitle(title)
++                        .setMessage(sb.toString())
++                        .setNegativeButton("Отмена", null);
++                if (ok) {
++                    b.setPositiveButton(danger ? "Всё равно установить" : "Установить", (d, w) -> installFromFile(f, safeName));
++                }
++                org.telegram.ui.ActionBar.AlertDialog dialog = b.create();
++                frag.showDialog(dialog);
++                if (danger) {
++                    android.view.View btn = dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
++                    if (btn instanceof android.widget.TextView) {
++                        ((android.widget.TextView) btn).setTextColor(0xFFE53935);
++                    }
++                }
++            });
++        });
++        return true;
++    }
++
++    private static void installFromFile(File f, String safeName) {
++        queue.postRunnable(() -> {
++            String err = null;
++            try {
++                File target = new File(dir(), safeName);
++                writeFile(target, readAll(new java.io.FileInputStream(f)));
++                synchronized (SladkiyPlugins.class) {
++                    ensureReady();
++                    SladkiyJs.Plugin p = safeName.endsWith(".py") ? loadPython(target)
++                            : SladkiyJs.load(safeName, new String(readAll(new java.io.FileInputStream(target)), StandardCharsets.UTF_8), HOST);
++                    loaded.put(safeName, p);
++                    if (p.error != null) err = p.error;
++                }
++                if (err == null) setEnabled(safeName, true);
++            } catch (Exception e) {
++                err = e.getMessage() == null ? "Не удалось установить" : e.getMessage();
++            }
++            HOST.toast(err == null ? "🍬 Плагин установлен и включён" : "Ошибка: " + err);
++        });
++    }
++
 +    // ===================== пункты в меню сообщения =====================
 +
 +    public static final int MENU_BASE = 5000;
@@ -2670,10 +2815,10 @@ index 0000000..95379ce
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
 new file mode 100644
-index 0000000..20471f3
+index 0000000..990f8ce
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,58 @@
 +package org.telegram.messenger;
 +
 +/**
@@ -2693,6 +2838,9 @@ index 0000000..20471f3
 +        String[] onCommand(String id, String cmd, String args, long chatId);
 +
 +        void unload(String id);
++
++        /** Проверка без запуска: [ошибка или "", имя, описание, автор, версия, функции, риски, строк] */
++        String[] inspect(String path);
 +
 +        /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
 +        String[] onMessage(String id, String text, long chatId, long senderId);
@@ -11391,10 +11539,10 @@ index 1fa994a..1fa7ca5 100644
  
 diff --git a/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
 new file mode 100644
-index 0000000..6d7115e
+index 0000000..fc8e274
 --- /dev/null
 +++ b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,96 @@
 +package org.telegram.messenger;
 +
 +import com.chaquo.python.PyObject;
@@ -11475,6 +11623,15 @@ index 0000000..6d7115e
 +    }
 +
 +    @Override
++    public String[] inspect(String path) {
++        try {
++            return toArray(host().callAttr("inspect", path));
++        } catch (Throwable e) {
++            return new String[]{"Python: " + e.getMessage()};
++        }
++    }
++
++    @Override
 +    public void unload(String id) {
 +        try {
 +            host().callAttr("unload", id);
@@ -11484,86 +11641,136 @@ index 0000000..6d7115e
 +}
 diff --git a/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc b/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc
 new file mode 100644
-index 0000000000000000000000000000000000000000..c38a6ec9ebd4dd1b282a8b91f02266bc931fd3d0
+index 0000000000000000000000000000000000000000..060491782c420096eff639e2128beba5d29cba83
 GIT binary patch
-literal 7628
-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
-a=Kaj92Y?@X2RV4i$%BgU(8CQX!v6r)T1?0Q
+literal 12371
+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
+CGxzoY
 
 literal 0
 HcmV?d00001
 
 diff --git a/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
 new file mode 100644
-index 0000000..a0465f0
+index 0000000..311395d
 --- /dev/null
 +++ b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,196 @@
 +# SladkiyGram: загрузчик Python-плагинов.
 +# Плагин — файл .py. В нём можно определить:
 +#   meta = {"name": "...", "description": "...", "author": "...", "version": "1.0"}
@@ -11661,6 +11868,55 @@ index 0000000..a0465f0
 +    if r is None or r is False or r is True:
 +        return ["none"]
 +    return ["text", str(r)]
++
++
++_RISKY = {
++    "os": "доступ к файлам и системе", "subprocess": "запуск программ", "socket": "свои сетевые соединения",
++    "requests": "запросы в интернет", "urllib": "запросы в интернет", "http": "запросы в интернет",
++    "shutil": "копирование и удаление файлов", "ctypes": "низкоуровневый доступ", "java": "доступ к приложению (Java)",
++    "pickle": "небезопасная загрузка данных", "sqlite3": "чтение баз данных",
++}
++
++
++def inspect(path):
++    """Проверка плагина БЕЗ запуска: метаданные, функции, подозрительные места."""
++    import ast
++    try:
++        with open(path, encoding="utf-8") as f:
++            src = f.read()
++        tree = ast.parse(src)
++    except SyntaxError as e:
++        return ["Ошибка в коде: строка %s: %s" % (e.lineno, e.msg)]
++    except Exception as e:
++        return [_err(e)]
++    meta, hooks, risks = {}, [], []
++    for node in tree.body:
++        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "meta" for t in node.targets):
++            try:
++                meta = ast.literal_eval(node.value)
++            except Exception:
++                pass
++        if isinstance(node, ast.FunctionDef) and node.name in ("on_send", "on_command", "on_message", "on_menu"):
++            hooks.append(node.name)
++        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "menu" for t in node.targets):
++            hooks.append("menu")
++    for node in ast.walk(tree):
++        names = []
++        if isinstance(node, ast.Import):
++            names = [a.name.split(".")[0] for a in node.names]
++        elif isinstance(node, ast.ImportFrom) and node.module:
++            names = [node.module.split(".")[0]]
++        for n in names:
++            if n in _RISKY:
++                risks.append("import %s — %s" % (n, _RISKY[n]))
++        if isinstance(node, ast.Call) and getattr(node.func, "id", None) in ("eval", "exec", "__import__", "compile", "open"):
++            risks.append("%s() — %s" % (node.func.id, "выполнение чужого кода" if node.func.id != "open" else "работа с файлами"))
++    if not isinstance(meta, dict):
++        meta = {}
++    return ["",
++            str(meta.get("name", "")), str(meta.get("description", "")), str(meta.get("author", "")),
++            str(meta.get("version", "")), ",".join(hooks), "\n".join(sorted(set(risks))),
++            str(len(src.splitlines()))]
 +
 +
 +def unload(pid):
