@@ -50,6 +50,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_EXPORT = 27;
     private static final int ID_IMPORT = 28;
     private static final int REQ_IMPORT = 7731;
+    private static final int ID_FREE_TRANSLATE = 29;
+    private static final int ID_FREE_VOICE = 30;
     private static final int ID_THEME = 500;
 
     @Override
@@ -72,6 +74,11 @@ public class SladkiySettingsActivity extends UniversalFragment {
             items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
         }
         items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
+
+        items.add(UItem.asHeader("Без Premium 💎"));
+        items.add(UItem.asCheck(ID_FREE_TRANSLATE, "Перевод чатов в пузырях").setChecked(SladkiyConfig.freeTranslate));
+        items.add(UItem.asCheck(ID_FREE_VOICE, "Расшифровка голосовых в текст").setChecked(SladkiyConfig.freeVoice));
+        items.add(UItem.asShadow("Перевод: в чате на другом языке сверху появится «Перевести на русский», и сообщения переведутся прямо в пузырях. Перевод идёт на телефоне (модель языка ~30 МБ скачивается один раз), а если язык не поддерживается — через бесплатный онлайн-переводчик. Расшифровка: кнопка под голосовым, распознавание на телефоне; при первом нажатии скачается модель речи."));
 
         items.add(UItem.asHeader("Оформление чатов 💬"));
         items.add(UItem.asButton(ID_PARTICLES, R.drawable.msg_customize, "Живой фон", org.telegram.messenger.SladkiyParticles.NAMES[Math.max(0, Math.min(4, org.telegram.messenger.SladkiyParticles.kind()))]));
@@ -194,6 +201,12 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_RESTART:
                 restartApp();
                 return;
+            case ID_FREE_TRANSLATE:
+                SladkiyConfig.freeTranslate = !SladkiyConfig.freeTranslate;
+                break;
+            case ID_FREE_VOICE:
+                SladkiyConfig.freeVoice = !SladkiyConfig.freeVoice;
+                break;
             case ID_BADGES:
                 org.telegram.messenger.SladkiyBackup.setBadgesEnabled(!org.telegram.messenger.SladkiyBackup.badgesEnabled());
                 break;

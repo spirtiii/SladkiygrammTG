@@ -269,18 +269,19 @@ index f42b006..cbd31e4 100644
 +---
 +Создатель: **tapokCLD** · 2026. Это не официальное приложение Telegram.
 diff --git a/TMessagesProj/build.gradle b/TMessagesProj/build.gradle
-index 1bbc8b8..3bb9d17 100644
+index 1bbc8b8..29a848e 100644
 --- a/TMessagesProj/build.gradle
 +++ b/TMessagesProj/build.gradle
-@@ -124,6 +124,7 @@ dependencies {
+@@ -124,6 +124,8 @@ dependencies {
      implementation 'com.google.android.recaptcha:recaptcha:18.7.1'
  
      coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 +    implementation 'org.mozilla:rhino:1.7.14' // SladkiyGram: плагины на JavaScript
++    implementation 'com.google.mlkit:translate:17.0.3' // SladkiyGram: перевод на телефоне
  }
  
  android {
-@@ -162,6 +163,10 @@ android {
+@@ -162,6 +164,10 @@ android {
  
          multiDexEnabled true
  
@@ -735,7 +736,7 @@ index 7c46423..7583e01 100644
          if (!noforwards) {
              final long dialogId = getDialogId();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 5e8a3a7..ff4bb8c 100644
+index 5e8a3a7..374ea2c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 @@ -16719,6 +16719,10 @@ public class MessagesController extends BaseController implements NotificationCe
@@ -820,6 +821,19 @@ index 5e8a3a7..ff4bb8c 100644
          SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
          if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
              return info;
+@@ -22089,10 +22101,10 @@ public class MessagesController extends BaseController implements NotificationCe
+     /** The speech_to_text app config: on-device speech recognition offered to this user. */
+     public boolean speechToTextAllowed() {
+         final String v = config.speechToText.get();
+-        if (v == null) return false;
++        if (v == null) return SladkiyConfig.freeVoiceEnabled();
+         switch (v) {
+             case "premium":
+-                return getUserConfig().isPremium();
++                return getUserConfig().isPremium() || SladkiyConfig.freeVoiceEnabled(); // SladkiyGram: расшифровка голосовых без Premium
+             case "enabled":
+                 return true;
+             default:
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java b/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
 index d667d9c..6de5f9c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/SendMessagesHelper.java
@@ -1064,10 +1078,10 @@ index 0000000..c95e045
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
 new file mode 100644
-index 0000000..32d7960
+index 0000000..6ae22eb
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
-@@ -0,0 +1,272 @@
+@@ -0,0 +1,290 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -1103,6 +1117,8 @@ index 0000000..32d7960
 +    public static boolean keepEdits;     // история правок
 +    public static boolean deletedFaded;  // удалённые полупрозрачные
 +    public static boolean showIds;       // ID в профиле
++    public static boolean freeTranslate; // перевод чатов без Premium
++    public static boolean freeVoice;     // расшифровка голосовых без Premium
 +    public static final String CREATOR = "tapokCLD";
 +    public static final String YEAR = "2026";
 +
@@ -1128,6 +1144,8 @@ index 0000000..32d7960
 +        keepEdits = p.getBoolean("keepEdits", true);
 +        deletedFaded = p.getBoolean("deletedFaded", true);
 +        showIds = p.getBoolean("showIds", true);
++        freeTranslate = p.getBoolean("freeTranslate", true);
++        freeVoice = p.getBoolean("freeVoice", true);
 +        Set<String> set = p.getStringSet("deleted", null);
 +        if (set != null) deleted.addAll(set);
 +    }
@@ -1145,6 +1163,8 @@ index 0000000..32d7960
 +                .putBoolean("keepEdits", keepEdits)
 +                .putBoolean("deletedFaded", deletedFaded)
 +                .putBoolean("showIds", showIds)
++                .putBoolean("freeTranslate", freeTranslate)
++                .putBoolean("freeVoice", freeVoice)
 +                .apply();
 +    }
 +
@@ -1251,6 +1271,18 @@ index 0000000..32d7960
 +    public static boolean hideAds() {
 +        load();
 +        return noAds;
++    }
++
++    public static boolean freeTranslateEnabled() {
++        if (ApplicationLoader.applicationContext == null) return false;
++        load();
++        return freeTranslate;
++    }
++
++    public static boolean freeVoiceEnabled() {
++        if (ApplicationLoader.applicationContext == null) return false;
++        load();
++        return freeVoice;
 +    }
 +
 +    public static boolean snowEnabled() {
@@ -1838,7 +1870,7 @@ index 0000000..84f1b6e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 0000000..f29a64e
+index 0000000..9b53a53
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,206 @@
@@ -1899,7 +1931,7 @@ index 0000000..f29a64e
 +        }
 +    }
 +
-+    public static final String VERSION = "5.0";
++    public static final String VERSION = "5.1";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -2793,11 +2825,108 @@ index 0000000..ebc8f3e
 +        return MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0);
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyTranslate.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyTranslate.java
+new file mode 100644
+index 0000000..810be3c
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyTranslate.java
+@@ -0,0 +1,74 @@
++package org.telegram.messenger;
++
++import com.google.mlkit.common.model.DownloadConditions;
++import com.google.mlkit.nl.translate.TranslateLanguage;
++import com.google.mlkit.nl.translate.Translation;
++import com.google.mlkit.nl.translate.Translator;
++import com.google.mlkit.nl.translate.TranslatorOptions;
++
++import org.telegram.ui.Components.TranslateAlert2;
++
++import java.util.HashMap;
++
++/**
++ * SladkiyGram: перевод без Premium. Сначала на телефоне (ML Kit, модель языка скачивается один раз),
++ * если язык не поддерживается или модель не скачалась — через бесплатный онлайн-переводчик.
++ */
++public class SladkiyTranslate {
++
++    private static final HashMap<String, Translator> translators = new HashMap<>();
++
++    public static void translate(String text, String toLang, Utilities.Callback<String> done) {
++        if (text == null || text.isEmpty()) {
++            done.run(text);
++            return;
++        }
++        LanguageDetector.detectLanguage(text, from -> translate(text, from, toLang, done), e -> translate(text, "und", toLang, done));
++    }
++
++    private static String norm(String lng) {
++        if (lng == null) return null;
++        int i = lng.indexOf('-');
++        if (i > 0) lng = lng.substring(0, i);
++        i = lng.indexOf('_');
++        if (i > 0) lng = lng.substring(0, i);
++        return lng.toLowerCase();
++    }
++
++    private static void translate(String text, String fromLang, String toLang, Utilities.Callback<String> done) {
++        final String from = norm(fromLang), to = norm(toLang);
++        if (from != null && from.equals(to)) {
++            done.run(text);
++            return;
++        }
++        final String src = from == null ? null : TranslateLanguage.fromLanguageTag(from);
++        final String dst = to == null ? null : TranslateLanguage.fromLanguageTag(to);
++        if (src == null || dst == null) {
++            online(text, from, to, done);
++            return;
++        }
++        final String key = src + ">" + dst;
++        Translator t;
++        synchronized (translators) {
++            t = translators.get(key);
++            if (t == null) {
++                t = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build());
++                translators.put(key, t);
++            }
++        }
++        final Translator translator = t;
++        try {
++            translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
++                    .addOnSuccessListener(v -> translator.translate(text)
++                            .addOnSuccessListener(done::run)
++                            .addOnFailureListener(e -> online(text, from, to, done)))
++                    .addOnFailureListener(e -> online(text, from, to, done));
++        } catch (Throwable e) {
++            online(text, from, to, done);
++        }
++    }
++
++    private static void online(String text, String from, String to, Utilities.Callback<String> done) {
++        TranslateAlert2.alternativeTranslate(text, from == null || "und".equals(from) ? null : from, to, (result, rateLimit) -> done.run(result));
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
-index 6e43132..00ea3c6 100644
+index 6e43132..73e9cd5 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
-@@ -123,7 +123,7 @@ public class TranslateController extends BaseController {
+@@ -91,7 +91,7 @@ public class TranslateController extends BaseController {
+     }
+ 
+     public boolean isFeatureAvailable() {
+-        return isChatTranslateEnabled() && UserConfig.getInstance(currentAccount).isPremium();
++        return isChatTranslateEnabled() && (UserConfig.getInstance(currentAccount).isPremium() || SladkiyConfig.freeTranslateEnabled());
+     }
+ 
+     public boolean isFeatureAvailable(long dialogId) {
+@@ -101,6 +101,7 @@ public class TranslateController extends BaseController {
+         final TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+         return (
+             UserConfig.getInstance(currentAccount).isPremium() ||
++            SladkiyConfig.freeTranslateEnabled() ||
+             chat != null && chat.autotranslation
+         );
+     }
+@@ -123,7 +124,7 @@ public class TranslateController extends BaseController {
              return false;
          }
          if (contextTranslateEnabled == null) {
@@ -2806,6 +2935,44 @@ index 6e43132..00ea3c6 100644
          }
          return contextTranslateEnabled;
      }
+@@ -284,7 +285,7 @@ public class TranslateController extends BaseController {
+             newsTranslations.put(dialogId + "_" + m.id, t);
+         }
+         android.util.Log.d("NEWSTR", "premium=" + getUserConfig().isPremium() + " chatTr=" + isChatTranslateEnabled() + " avail=" + isFeatureAvailable(dialogId) + " hasSetting=" + translatingDialogs.indexOfKey(dialogId) + " hidden=" + isTranslateDialogHidden(dialogId) + " restricted=" + isLanguageRestricted(from) + " chatTo=" + getDialogTranslateTo(dialogId));
+-        if (!getUserConfig().isPremium() || !isChatTranslateEnabled() || !isFeatureAvailable(dialogId)) return;
++        if (!(getUserConfig().isPremium() || SladkiyConfig.freeTranslateEnabled()) || !isChatTranslateEnabled() || !isFeatureAvailable(dialogId)) return;
+         if (translatingDialogs.indexOfKey(dialogId) >= 0 || isTranslateDialogHidden(dialogId) || isLanguageRestricted(from)) return;
+         synchronized (this) {
+             translatableDialogs.add(dialogId);
+@@ -1199,6 +1200,28 @@ public class TranslateController extends BaseController {
+                     }
+                 }
+ 
++                // SladkiyGram: перевод чатов без Premium — на телефоне или через бесплатный переводчик
++                if (!getUserConfig().isPremium() && SladkiyConfig.freeTranslateEnabled()) {
++                    final String sgTo = pendingTranslation1.language;
++                    for (int i = 0; i < pendingTranslation1.messageIds.size(); ++i) {
++                        final int id = pendingTranslation1.messageIds.get(i);
++                        final Utilities.Callback4<Boolean, Integer, TLRPC.TL_textWithEntities, String> sgCallback = pendingTranslation1.callbacks.get(i);
++                        final String sgText = pendingTranslation1.messageTexts.get(i).text;
++                        SladkiyTranslate.translate(sgText, sgTo, result -> AndroidUtilities.runOnUIThread(() -> {
++                            TLRPC.TL_textWithEntities res = null;
++                            if (result != null) {
++                                res = new TLRPC.TL_textWithEntities();
++                                res.text = result;
++                            }
++                            sgCallback.run(isTranscription, id, res, sgTo);
++                            synchronized (TranslateController.this) {
++                                loadingTranslations.remove(id);
++                            }
++                        }));
++                    }
++                    return;
++                }
++
+                 final String method = getMessagesController().config.translationsAutoEnabled.get();
+                 if ("alternative".equals(method) || "system".equals(method)) {
+                     final String toLanguage = pendingTranslation1.language;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java
 index 1514086..db80cc3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java
@@ -3567,10 +3734,10 @@ index 0000000..10b413c
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 0000000..2b7434e
+index 0000000..115ced3
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,345 @@
+@@ -0,0 +1,358 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
@@ -3623,6 +3790,8 @@ index 0000000..2b7434e
 +    private static final int ID_EXPORT = 27;
 +    private static final int ID_IMPORT = 28;
 +    private static final int REQ_IMPORT = 7731;
++    private static final int ID_FREE_TRANSLATE = 29;
++    private static final int ID_FREE_VOICE = 30;
 +    private static final int ID_THEME = 500;
 +
 +    @Override
@@ -3645,6 +3814,11 @@ index 0000000..2b7434e
 +            items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
 +        }
 +        items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
++
++        items.add(UItem.asHeader("Без Premium 💎"));
++        items.add(UItem.asCheck(ID_FREE_TRANSLATE, "Перевод чатов в пузырях").setChecked(SladkiyConfig.freeTranslate));
++        items.add(UItem.asCheck(ID_FREE_VOICE, "Расшифровка голосовых в текст").setChecked(SladkiyConfig.freeVoice));
++        items.add(UItem.asShadow("Перевод: в чате на другом языке сверху появится «Перевести на русский», и сообщения переведутся прямо в пузырях. Перевод идёт на телефоне (модель языка ~30 МБ скачивается один раз), а если язык не поддерживается — через бесплатный онлайн-переводчик. Расшифровка: кнопка под голосовым, распознавание на телефоне; при первом нажатии скачается модель речи."));
 +
 +        items.add(UItem.asHeader("Оформление чатов 💬"));
 +        items.add(UItem.asButton(ID_PARTICLES, R.drawable.msg_customize, "Живой фон", org.telegram.messenger.SladkiyParticles.NAMES[Math.max(0, Math.min(4, org.telegram.messenger.SladkiyParticles.kind()))]));
@@ -3767,6 +3941,12 @@ index 0000000..2b7434e
 +            case ID_RESTART:
 +                restartApp();
 +                return;
++            case ID_FREE_TRANSLATE:
++                SladkiyConfig.freeTranslate = !SladkiyConfig.freeTranslate;
++                break;
++            case ID_FREE_VOICE:
++                SladkiyConfig.freeVoice = !SladkiyConfig.freeVoice;
++                break;
 +            case ID_BADGES:
 +                org.telegram.messenger.SladkiyBackup.setBadgesEnabled(!org.telegram.messenger.SladkiyBackup.badgesEnabled());
 +                break;

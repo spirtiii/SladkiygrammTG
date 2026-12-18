@@ -91,7 +91,7 @@ public class TranslateController extends BaseController {
     }
 
     public boolean isFeatureAvailable() {
-        return isChatTranslateEnabled() && UserConfig.getInstance(currentAccount).isPremium();
+        return isChatTranslateEnabled() && (UserConfig.getInstance(currentAccount).isPremium() || SladkiyConfig.freeTranslateEnabled());
     }
 
     public boolean isFeatureAvailable(long dialogId) {
@@ -101,6 +101,7 @@ public class TranslateController extends BaseController {
         final TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
         return (
             UserConfig.getInstance(currentAccount).isPremium() ||
+            SladkiyConfig.freeTranslateEnabled() ||
             chat != null && chat.autotranslation
         );
     }
@@ -284,7 +285,7 @@ public class TranslateController extends BaseController {
             newsTranslations.put(dialogId + "_" + m.id, t);
         }
         android.util.Log.d("NEWSTR", "premium=" + getUserConfig().isPremium() + " chatTr=" + isChatTranslateEnabled() + " avail=" + isFeatureAvailable(dialogId) + " hasSetting=" + translatingDialogs.indexOfKey(dialogId) + " hidden=" + isTranslateDialogHidden(dialogId) + " restricted=" + isLanguageRestricted(from) + " chatTo=" + getDialogTranslateTo(dialogId));
-        if (!getUserConfig().isPremium() || !isChatTranslateEnabled() || !isFeatureAvailable(dialogId)) return;
+        if (!(getUserConfig().isPremium() || SladkiyConfig.freeTranslateEnabled()) || !isChatTranslateEnabled() || !isFeatureAvailable(dialogId)) return;
         if (translatingDialogs.indexOfKey(dialogId) >= 0 || isTranslateDialogHidden(dialogId) || isLanguageRestricted(from)) return;
         synchronized (this) {
             translatableDialogs.add(dialogId);
@@ -1197,6 +1198,28 @@ public class TranslateController extends BaseController {
                             pendingTranslations.remove(dialogId);
                         }
                     }
+                }
+
+                // SladkiyGram: перевод чатов без Premium — на телефоне или через бесплатный переводчик
+                if (!getUserConfig().isPremium() && SladkiyConfig.freeTranslateEnabled()) {
+                    final String sgTo = pendingTranslation1.language;
+                    for (int i = 0; i < pendingTranslation1.messageIds.size(); ++i) {
+                        final int id = pendingTranslation1.messageIds.get(i);
+                        final Utilities.Callback4<Boolean, Integer, TLRPC.TL_textWithEntities, String> sgCallback = pendingTranslation1.callbacks.get(i);
+                        final String sgText = pendingTranslation1.messageTexts.get(i).text;
+                        SladkiyTranslate.translate(sgText, sgTo, result -> AndroidUtilities.runOnUIThread(() -> {
+                            TLRPC.TL_textWithEntities res = null;
+                            if (result != null) {
+                                res = new TLRPC.TL_textWithEntities();
+                                res.text = result;
+                            }
+                            sgCallback.run(isTranscription, id, res, sgTo);
+                            synchronized (TranslateController.this) {
+                                loadingTranslations.remove(id);
+                            }
+                        }));
+                    }
+                    return;
                 }
 
                 final String method = getMessagesController().config.translationsAutoEnabled.get();

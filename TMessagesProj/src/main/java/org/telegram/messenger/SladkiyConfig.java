@@ -33,6 +33,8 @@ public class SladkiyConfig {
     public static boolean keepEdits;     // история правок
     public static boolean deletedFaded;  // удалённые полупрозрачные
     public static boolean showIds;       // ID в профиле
+    public static boolean freeTranslate; // перевод чатов без Premium
+    public static boolean freeVoice;     // расшифровка голосовых без Premium
     public static final String CREATOR = "tapokCLD";
     public static final String YEAR = "2026";
 
@@ -58,6 +60,8 @@ public class SladkiyConfig {
         keepEdits = p.getBoolean("keepEdits", true);
         deletedFaded = p.getBoolean("deletedFaded", true);
         showIds = p.getBoolean("showIds", true);
+        freeTranslate = p.getBoolean("freeTranslate", true);
+        freeVoice = p.getBoolean("freeVoice", true);
         Set<String> set = p.getStringSet("deleted", null);
         if (set != null) deleted.addAll(set);
     }
@@ -75,6 +79,8 @@ public class SladkiyConfig {
                 .putBoolean("keepEdits", keepEdits)
                 .putBoolean("deletedFaded", deletedFaded)
                 .putBoolean("showIds", showIds)
+                .putBoolean("freeTranslate", freeTranslate)
+                .putBoolean("freeVoice", freeVoice)
                 .apply();
     }
 
@@ -181,6 +187,18 @@ public class SladkiyConfig {
     public static boolean hideAds() {
         load();
         return noAds;
+    }
+
+    public static boolean freeTranslateEnabled() {
+        if (ApplicationLoader.applicationContext == null) return false;
+        load();
+        return freeTranslate;
+    }
+
+    public static boolean freeVoiceEnabled() {
+        if (ApplicationLoader.applicationContext == null) return false;
+        load();
+        return freeVoice;
     }
 
     public static boolean snowEnabled() {

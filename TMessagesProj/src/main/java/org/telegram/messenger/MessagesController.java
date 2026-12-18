@@ -22101,10 +22101,10 @@ public class MessagesController extends BaseController implements NotificationCe
     /** The speech_to_text app config: on-device speech recognition offered to this user. */
     public boolean speechToTextAllowed() {
         final String v = config.speechToText.get();
-        if (v == null) return false;
+        if (v == null) return SladkiyConfig.freeVoiceEnabled();
         switch (v) {
             case "premium":
-                return getUserConfig().isPremium();
+                return getUserConfig().isPremium() || SladkiyConfig.freeVoiceEnabled(); // SladkiyGram: расшифровка голосовых без Premium
             case "enabled":
                 return true;
             default:
