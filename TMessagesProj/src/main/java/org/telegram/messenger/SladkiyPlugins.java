@@ -25,7 +25,7 @@ public class SladkiyPlugins {
     private static final String PREFS = "sladkiy_plugins";
     private static final String DATA_PREFS = "sladkiy_plugin_data";
     private static final String ASSETS = "sladkiy_plugins";
-    private static final int BUILTIN_VERSION = 3;
+    private static final int BUILTIN_VERSION = 4;
     private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
     private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
     private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
@@ -148,12 +148,19 @@ public class SladkiyPlugins {
             p.pySend = "1".equals(r[5]);
             p.pyCommand = "1".equals(r[6]);
             p.pyMessage = r.length > 7 && "1".equals(r[7]);
+            if (r.length > 8 && r[8] != null && !r[8].isEmpty()) {
+                for (String line : r[8].split("\n")) {
+                    int tab = line.indexOf('\t');
+                    if (tab > 0) p.menu.add(new String[]{line.substring(0, tab), line.substring(tab + 1)});
+                }
+            }
         }
         return p;
     }
 
     /** Запустить Python и загрузить плагины заранее, чтобы первое сообщение не тормозило. */
     public static void warmup() {
+        SladkiyBackup.refreshBadges();
         Utilities.globalQueue.postRunnable(SladkiyPlugins::list);
     }
 
@@ -279,6 +286,71 @@ public class SladkiyPlugins {
             if (r instanceof String) result = (String) r;
         }
         return result;
+    }
+
+    // ===================== пункты в меню сообщения =====================
+
+    public static final int MENU_BASE = 5000;
+    private static final ArrayList<String[]> lastMenu = new ArrayList<>(); // [pluginId, itemId]
+
+    /** Добавить пункты плагинов в меню сообщения. */
+    public static synchronized void addMenuItems(MessageObject msg, ArrayList<CharSequence> items, ArrayList<Integer> options, ArrayList<Integer> icons) {
+        lastMenu.clear();
+        if (msg == null || msg.messageOwner == null || android.text.TextUtils.isEmpty(msg.messageOwner.message)) return;
+        Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
+        if (enabled.isEmpty()) return;
+        ensureReady();
+        for (SladkiyJs.Plugin p : loaded.values()) {
+            if (!enabled.contains(p.id) || p.error != null) continue;
+            for (String[] m : p.menu) {
+                if (lastMenu.size() >= 8) return;
+                items.add(m[1]);
+                options.add(MENU_BASE + lastMenu.size());
+                icons.add(R.drawable.msg_addbot);
+                lastMenu.add(new String[]{p.id, m[0]});
+            }
+        }
+    }
+
+    /** Нажат пункт плагина: выполнить и показать результат. */
+    public static void runMenuItem(int index, MessageObject msg, long dialogId, int account) {
+        final String[] entry;
+        synchronized (SladkiyPlugins.class) {
+            if (index < 0 || index >= lastMenu.size()) return;
+            entry = lastMenu.get(index);
+        }
+        final String text = msg != null && msg.messageOwner != null ? msg.messageOwner.message : "";
+        queue.postRunnable(() -> {
+            Object r = null;
+            synchronized (SladkiyPlugins.class) {
+                SladkiyJs.Plugin p = loaded.get(entry[0]);
+                if (p == null) return;
+                if (p.py) {
+                    SladkiyPython.Engine eng = SladkiyPython.engine;
+                    if (eng != null) {
+                        String[] res = eng.onMenu(p.id, entry[1], text, dialogId);
+                        if (res != null && res.length > 1 && "text".equals(res[0])) r = res[1];
+                        if (res != null && res.length > 1 && "error".equals(res[0])) r = "⚠ " + res[1];
+                    }
+                } else {
+                    r = SladkiyJs.onMenu(p, entry[1], text, dialogId);
+                }
+            }
+            if (!(r instanceof String)) return;
+            final String result = (String) r;
+            AndroidUtilities.runOnUIThread(() -> {
+                org.telegram.ui.ActionBar.BaseFragment f = org.telegram.ui.LaunchActivity.getLastFragment();
+                if (f == null || f.getParentActivity() == null) return;
+                f.showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(f.getParentActivity())
+                        .setTitle("🧩 Плагин")
+                        .setMessage(result)
+                        .setPositiveButton("Отправить", (d, w) -> SendMessagesHelper.getInstance(account)
+                                .sendMessage(SendMessagesHelper.SendMessageParams.of(result, dialogId)))
+                        .setNeutralButton("Копировать", (d, w) -> AndroidUtilities.addToClipboard(result))
+                        .setNegativeButton("Закрыть", null)
+                        .create());
+            });
+        });
     }
 
     // ===================== входящие сообщения =====================

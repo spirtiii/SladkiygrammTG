@@ -671,6 +671,9 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             }
             snowflakesEffect.onDraw(backgroundView, canvas);
         }
+        if (backgroundView != null) {
+            org.telegram.messenger.SladkiyParticles.draw(backgroundView, canvas); // SladkiyGram: живой фон
+        }
     }
 
     protected boolean useRootView() {

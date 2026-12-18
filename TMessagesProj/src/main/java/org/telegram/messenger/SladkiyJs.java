@@ -35,6 +35,8 @@ public class SladkiyJs {
         public String version = "";
         public String error;
         public boolean py, pySend, pyCommand, pyMessage;
+        /** Пункты меню сообщения: [id, название] */
+        public final java.util.ArrayList<String[]> menu = new java.util.ArrayList<>();
         Scriptable scope;
 
         public boolean hasOnSend() {
@@ -53,7 +55,7 @@ public class SladkiyJs {
         }
     }
 
-    public static final String VERSION = "4.0";
+    public static final String VERSION = "5.0";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 
@@ -94,6 +96,14 @@ public class SladkiyJs {
             ScriptableObject.putProperty(scope, "SG", makeApi(cx, scope, id, host));
             cx.evaluateString(scope, code, id, 1, null);
             p.scope = scope;
+            Object menu = scope.get("menu", scope);
+            if (menu instanceof org.mozilla.javascript.NativeArray) {
+                for (Object o : (org.mozilla.javascript.NativeArray) menu) {
+                    if (o instanceof NativeObject) {
+                        p.menu.add(new String[]{str(((NativeObject) o).get("id"), ""), str(((NativeObject) o).get("title"), "")});
+                    }
+                }
+            }
             Object meta = scope.get("meta", scope);
             if (meta instanceof NativeObject) {
                 NativeObject m = (NativeObject) meta;
@@ -123,6 +133,10 @@ public class SladkiyJs {
     /** Входящее сообщение. @return текст ответа или null */
     public static Object onMessage(Plugin p, String text, long chatId, long senderId) {
         return call(p, "onMessage", text, (double) chatId, (double) senderId);
+    }
+
+    public static Object onMenu(Plugin p, String item, String text, long chatId) {
+        return call(p, "onMenu", item, text, (double) chatId);
     }
 
     private static Object call(Plugin p, String fn, Object... args) {

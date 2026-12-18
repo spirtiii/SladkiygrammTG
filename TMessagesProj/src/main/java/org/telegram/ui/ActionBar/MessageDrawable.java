@@ -586,8 +586,23 @@ public class MessageDrawable extends Drawable {
         }
     }
 
+    private boolean sladkiyInLayer;
+
     public void draw(Canvas canvas, Paint paintToUse) {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
+            return;
+        }
+        // SladkiyGram: прозрачность пузырей
+        final int sgAlpha = org.telegram.messenger.SladkiyExtras.bubbleAlpha();
+        if (sgAlpha < 255 && paintToUse == null && !sladkiyInLayer && !getBounds().isEmpty()) {
+            sladkiyInLayer = true;
+            int count = canvas.saveLayerAlpha(getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, sgAlpha);
+            try {
+                draw(canvas, null);
+            } finally {
+                canvas.restoreToCount(count);
+                sladkiyInLayer = false;
+            }
             return;
         }
         Rect bounds = getBounds();

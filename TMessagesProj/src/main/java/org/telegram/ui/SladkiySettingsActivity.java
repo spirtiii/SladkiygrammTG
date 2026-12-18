@@ -43,6 +43,13 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_SOUND = 20;
     private static final int ID_ICON = 21;
     private static final int ID_RESTART = 22;
+    private static final int ID_PARTICLES = 23;
+    private static final int ID_BUBBLE_ALPHA = 24;
+    private static final int ID_RADIUS = 25;
+    private static final int ID_BADGES = 26;
+    private static final int ID_EXPORT = 27;
+    private static final int ID_IMPORT = 28;
+    private static final int REQ_IMPORT = 7731;
     private static final int ID_THEME = 500;
 
     @Override
@@ -65,6 +72,13 @@ public class SladkiySettingsActivity extends UniversalFragment {
             items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
         }
         items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
+
+        items.add(UItem.asHeader("Оформление чатов 💬"));
+        items.add(UItem.asButton(ID_PARTICLES, R.drawable.msg_customize, "Живой фон", org.telegram.messenger.SladkiyParticles.NAMES[Math.max(0, Math.min(4, org.telegram.messenger.SladkiyParticles.kind()))]));
+        items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_photo_settings, "Прозрачность пузырей", SladkiyExtras.BUBBLE_ALPHA_NAMES[Math.max(0, Math.min(4, SladkiyExtras.bubbleAlphaIndex()))]));
+        items.add(UItem.asButton(ID_RADIUS, R.drawable.msg_photo_settings, "Скругление пузырей", SladkiyExtras.radiusName()));
+        items.add(UItem.asCheck(ID_BADGES, "Значки 🍬 у пользователей SladkiyGram").setChecked(org.telegram.messenger.SladkiyBackup.badgesEnabled()));
+        items.add(UItem.asShadow("Живой фон — плавающие конфеты, сердечки, звёзды или пузырьки за сообщениями. Значок 🍬 появляется у тебя и у тех, кто есть в списке пользователей SladkiyGram. Перевод сообщений — пункт «Перевести» в меню сообщения, он теперь включён сразу."));
 
         items.add(UItem.asHeader("Только в SladkiyGram ⭐"));
         items.add(UItem.asButton(ID_HIDDEN, R.drawable.msg_secret, "Скрытые чаты", SladkiyExtras.unlocked ? "открыт" : "🔒"));
@@ -106,6 +120,11 @@ public class SladkiySettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
         items.add(UItem.asButton(ID_RESTART, R.drawable.msg_retry, "Перезапустить и применить"));
         items.add(UItem.asShadow("Размытие и жидкое стекло включаются после перезапуска приложения — нажми кнопку выше. Снег идёт в шапке списка чатов и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
+
+        items.add(UItem.asHeader("Резервная копия 💾"));
+        items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить настройки в файл"));
+        items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
+        items.add(UItem.asShadow("В файл попадают все настройки мода, темы, плагины и сохранённые удалённые/изменённые сообщения. Отправь его себе в «Избранное», а после переустановки восстанови."));
 
         items.add(UItem.asHeader("Реклама 🚫"));
         items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
@@ -175,6 +194,50 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_RESTART:
                 restartApp();
                 return;
+            case ID_BADGES:
+                org.telegram.messenger.SladkiyBackup.setBadgesEnabled(!org.telegram.messenger.SladkiyBackup.badgesEnabled());
+                break;
+            case ID_PARTICLES:
+                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                        .setTitle("Живой фон")
+                        .setItems(org.telegram.messenger.SladkiyParticles.NAMES, (d, which) -> {
+                            org.telegram.messenger.SladkiyParticles.setKind(which);
+                            listView.adapter.update(true);
+                        })
+                        .create());
+                return;
+            case ID_BUBBLE_ALPHA:
+                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                        .setTitle("Прозрачность пузырей")
+                        .setItems(SladkiyExtras.BUBBLE_ALPHA_NAMES, (d, which) -> {
+                            SladkiyExtras.setBubbleAlpha(which);
+                            listView.adapter.update(true);
+                        })
+                        .create());
+                return;
+            case ID_RADIUS:
+                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                        .setTitle("Скругление пузырей")
+                        .setItems(SladkiyExtras.RADIUS_NAMES, (d, which) -> {
+                            SladkiyExtras.setRadius(which);
+                            listView.adapter.update(true);
+                        })
+                        .create());
+                return;
+            case ID_EXPORT:
+                exportBackup();
+                return;
+            case ID_IMPORT: {
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                try {
+                    startActivityForResult(intent, REQ_IMPORT);
+                } catch (Exception e) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть выбор файла").show();
+                }
+                return;
+            }
             case ID_STORE:
                 presentFragment(new SladkiyStoreActivity());
                 return;
@@ -224,6 +287,36 @@ public class SladkiySettingsActivity extends UniversalFragment {
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(false);
         }
+    }
+
+    private void exportBackup() {
+        java.io.File file = org.telegram.messenger.SladkiyBackup.export();
+        if (file == null || getParentActivity() == null) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось сохранить").show();
+            return;
+        }
+        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_SEND);
+        intent.setType("application/json");
+        try {
+            intent.putExtra(android.content.Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(getParentActivity(), org.telegram.messenger.ApplicationLoader.getApplicationId() + ".provider", file));
+            intent.setFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivityForResult(android.content.Intent.createChooser(intent, "Сохранить копию SladkiyGram"), 500);
+        } catch (Exception e) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось поделиться файлом").show();
+        }
+    }
+
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (requestCode != REQ_IMPORT || resultCode != android.app.Activity.RESULT_OK || data == null || data.getData() == null) return;
+        String err = org.telegram.messenger.SladkiyBackup.restore(data.getData());
+        if (err != null) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, err).show();
+            return;
+        }
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Восстановлено! Перезапускаю…").show();
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(this::restartApp, 1200);
     }
 
     private void restartApp() {

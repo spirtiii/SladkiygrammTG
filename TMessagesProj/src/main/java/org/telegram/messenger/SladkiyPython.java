@@ -20,6 +20,9 @@ public class SladkiyPython {
 
         /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
         String[] onMessage(String id, String text, long chatId, long senderId);
+
+        /** @return ["text", результат] / ["none"] / ["error", сообщение] */
+        String[] onMenu(String id, String item, String text, long chatId);
     }
 
     public static volatile Engine engine;

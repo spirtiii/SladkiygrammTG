@@ -18,3 +18,13 @@ def on_command(cmd, args, chat_id):
         else:
             out.append(c)
     return "".join(out)
+
+
+# Пункт в меню сообщения
+menu = [("zb", "🦓 ЗаБоРчИкОм")]
+
+
+def on_menu(item, text, chat_id):
+    if item == "zb":
+        return on_command("zb", text, chat_id)
+    return None

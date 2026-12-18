@@ -323,62 +323,63 @@ index b296445..db8e8e8 100644
 +-keep class org.telegram.messenger.SladkiyJs** { *; }
 diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/commands.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/commands.cpython-313.pyc
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e55402413b130f26ca20ef1f752086a3a2eb57f
+index 0000000000000000000000000000000000000000..2a23c6db9202f38d3e072b8543f9835869e508dc
 GIT binary patch
-literal 4791
-zcmbVQT~t$77T!1a=7%J3kpK#cTmj2Zg`kK`owlnMMcRVeT+^XVrmkypiP0oCb8n)^
-zU>E9x*mg>+w1$o|;EZbtqiaN4m+=qmYFFp=+~xu1l&9&FZ%pmOJj}zabHhzg)2^A>
-z56M1f@3YT7`<(slojfiqv;qM9exdFN;l3vWol2IO$KO%_p8yX$^#;h9Z%U@Lu|YOy
-z-?U8g2A<{_-pHF;7@6VCve64JyKXE;UdmOJ8|mZ)SFz6L$V<6&FIJEjT%{|9%jBh8
-z<vO1uFSyp^Mml*ZSEbJ9$P2D@xsgs@%C%nSbL0gVmmBHirCc>SpCd20>T)BUyp-!X
-zozIaMTn)LAPF~8@r1LrQf@@Q5q?4C&wdj0~S_|YgyrmN43cjEc<jMfmXnjP)d*W39
-zfG(kXXa;?O?xGaB#i6@s7TrfP=mGjd{UF{204;~aP?T%&2_YZXA`1~e*U}#fM!A+)
-zFf4K{Au+=JV|a{1b10>bpcIGZ)M0fL-AA(=y2+_$(2RNt-NKfb5S5N}_Us&_x3si2
-zGMI@7VG-N>qT-W-(O6K5V3QD!9g<{hJ}SyeP>RI2Q2<L5zq`hv&sO@y@gc!~BzSzc
-zEQGgPGp=oUeoNDqj3;-|47#U&i0-PV(LHrkJ%wh~VQa?s&D`eJR!vPkiSDVViGS!0
-zdVprpE#hp7Oru$A=8W3GX4PT!9J<G$6uO5}oH~qdsUu_)YbFFlNj<4WPTN&GIMG7)
-z(Jk}<rL0<zNEFar^`v?#WA+PT4Lv|JD<s6`;K3CW8PyAD2AxB*Xi`0clIX6rB_=<u
-zqn=WS$+c<jr_@tED)$7y2mmwyJpPm>3GK<s+~6_jdM-xia@4*o)nBGi2H-L4ayPgv
-zI-jHVW$Sf6wT}ioPtr5{Y=$RR=YtbZ7EC-@0NHAI#*!U~pLyWuC;iI<JkMCY3g9Wz
-z&)|l90HnvklZByQ0)X(*QxVJqN7<DtBb^7JbiL??l{cEtmle012hyH7T_u2LL-uqA
-zeIK6MJ_aDz06ew2l+Q{<DtFTVHa6s8)<9p0?!iyqNgf#0*JR(O>;Jx!c35#s|C{em
-z+)*A_*JG!D*R6~lt<Q>7BeUm`9{}P6*q4)-fXpnq&!HP=mOzU-f@aiFjz9>yh2{vj
-zs2|2x5fpzwuzOA&MkxY1>TqKzwg#18M2QIzpNMHeiDB!mfv7Ah1X!{00Ks$29F+XW
-zv87Ye6l2(UR0zdIOa}?yACiO^Hoh8+?2Te3c04L#gA~QgfxY{9%!I`L7&gkmz@ZqX
-z_esYvEgV#^^(|sxmn;($cSi*I_}(ZsOHq*&jz$_Y5y>ygs{ueJX`v8Q;y4cXI1fo-
-z(di2balhz{1r*um+}|rIiVzT$eX?}eNoK-AFya&xMT{v<B~t<pL__gFFrqkpQaCI`
-z{7OsoxLio=lMnLPm9-SWFf5u^CF(BH6Gh`i^X7WhT))VcCiY)=``p`Uwi;Qgb-8`q
-zK5yQrnm1l+n%RH*og43bUHf(X;kx;zJ!;dQ1=cY-cy<t3Ds=UN@q&4CjcTsB9GlvC
-zefRY4KcBeIr0ZW?EMJ@4Iq}-~Yw7amt{JEN*AGu0PB*+TA}-p>68;N;bAgM>#If;X
-z^R{}`R)4K?#(4Ghlq0?A#l@0!sOpV$Ne{C3EV7QVoypRP)#Izr_kPRPOm0oHPGoWF
-zo7={1^X59$Tz9Q>%6~mD9k^O`zb@VQ^3&@sw@;N`UpKujUAryKb|6c~qO}y2HKeVL
-zh-rLGQrSl?LMH+{TDdr^l?yjX{5}A|1mMwippMKNwE4>bZpyXN!ZMM*P*2mmawBj0
-zS-F|F{H(lyx9ai;y&gOSPc-tFbS__sssT66+j#p6S@4Q59`ar^ax=NoqFc{`%yR%9
-zl5xwLe37mZVcd+zk(21Dtwo4HW*%9D;aN9T1bnfZDS|dei|HzDMM8^dw#4M9eVKK@
-zTSmp;1jXQh?lu6)?ILOQ6!9gxAFhh0L;zV^`sw@zfZm2Dd^PIp_ZfQI0c^lQ#1t`l
-z*6P;WCS8MfY(EAdSOMH7-ockT4b1@LS3?;CdriE<ZQ{$x1#LCN4FJ)Bz5%VA7y$at
-zM9=W6J=qeMuSnHE-+&(LB4{&cv09_WY7M}OwRyVp8sIDVN@w=AwY6)twG{yTI#0HD
-z&sS(_fUnZeNKT}!UazfY0r=__v7mIlBH+0;x())c0X*4;#|#1uz(F+x3j5(Dx*GZ^
-z#lV4Lh#32!al;<WkY*b*8aPv%FxB!S>A=3afT^YocN<eqOuaj3XllZYcvJ{AQkV%#
-zelbo8_R_?azjEjgS}{Pg=z%&)`qmY7;SupAPHsU{9i+LJILr`m##Hko(z(e60Pu+H
-zDwB_8-H&c^m?3R{oTSOp#9zia^v6tJ9A~pLlX_>28S>*`dF>}3bA!f>-P<?zVmc&7
-zmS@k8a$4ykturZFH%W~{v*>1{12f&bdiG(nEJj0uPt3r%4FIq)D#(h63w90oMC~Vo
-zOwJ>djtv`SDIW35BssBBiH3qPYziqcIT*#}pyCe(f-!k35t_(xr7$*=Z&K+@zC%*b
-zC(3O^YEfcxKk>e?0Mov(A2Wg+P_Wr|NQfN>`Y|I8L}g6Lm>R%LBpy~UC1C2HLc+%B
-zBv%ttRw;5|xh%=A189#&`An-u3ufy`|LGHptYgHs%#+$Obap7&Iq68V8|T?(m2IB#
-z&vd5QU(B<wsO&2bOCKs}_KkU#S6LqI{}p=s*J<|M5oXCi7j!HZmyP)@1V0W=GE>{s
-z@-6A&wvin_n!sM35H6O@+p1Mt^<r^ZLP(aJw~y>tV2j5(lhpaH4}QB?x|%QvYGGA*
-zB9`b+c1}`B1+lfrQmebh)m^b(vR<~Q+3r8tlbdf_Zdg)|&kN^Ucd4zr=3954H;vJW
-z9iN&m*+&?}b}u$OKeh8}!OWXiixNzdO132i&asmvlN(gFF7@U^=HZ)Pno~VznGtHi
-zX8)jl!BIN$n}t>7V@EH%_wjp^LVES{sC*M*n~|kC8>q6;6Yrl$O33*Ns@joeUqzNz
-zb??~ni=`7)pH)pBOIJ8mtwIu!czTE!RgzoJA5R=X8@3>}4O!Y2Z0x^&tcT)?$3PWy
-z{N1r_iKYrV{{2HS6u(9(q+|H9e0>)OU$OOFt;|>3*{)XR8_wF*On<Y9>T0GN*Jj?L
-zMeAx}k}SVO-k|n)n6MZVWCGEc-r@ISS|A^M{2->4_(9C{#zQeohvOkk?+hNr=9nB8
-z{lTM{?v?zQ4oiNSpfskV(lKo53Q3Yo)GYmkBYKQmvlS5om~m?xL?uNg|9)hWguJq8
-zkO>54o}lH$u;h=2#Fym*06_9v`JALHO;ObMVEqo*@1XEIuq~OOaMOarvrx2Vfi3-K
-zfze_ZW|oS~mil34sT7QsGrLdj9_btPp7kc%COXDDCcCfnT<V#rz1?u5A=N$CbEjv4
-zF=v$K3#-(^s-)K5Oj)kmr|mPo+kqQ_)WF=(ogt#ubFwGVFke!umefx2SNbmXO$}Th
-knjT8=bA5OE9uE9%=*yucGecbXp~y}(Jzif)6>Eq34^F6YGynhq
+literal 4882
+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
 
 literal 0
 HcmV?d00001
@@ -404,55 +405,61 @@ HcmV?d00001
 
 diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/translit.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/translit.cpython-313.pyc
 new file mode 100644
-index 0000000000000000000000000000000000000000..9dddefcc98a8926db7c013eb68a5419623ebf8cf
+index 0000000000000000000000000000000000000000..b84b8e1ee4264a1c362950cca93c17ee576e0dbe
 GIT binary patch
-literal 1923
-zcmaLW-ES0C6aesZW@dLwyX^wYHv$V(VfpA5S}0&G!WJt?vFYg&1ob-Zj@zZ(4`*f}
-ztv)QExD}<XjiHGzjV7kP7(~%kMEc0%Y)s7N>I2clgtu+_515%dT?q#7%l)0R_nvby
-zGrQ2(SPua3S*3aCYZ>4#J6K#E7Yly_z^6b!ND|4Uv?w~X0(r>GkbG3fkd{zALuw#D
-zLu#ZZh7_Qs3~3oHXGlR>!H`zcDu%S0)-a^Cw2mRIr>7Xw2HMDwHc^NnZKf>@X)84|
-zq^Ic_hOI!`Xgfm+(+-BTlXfwr-PFR6BGk%|_RwC2)JE+LX&>!pNF8*5AswVc4Cz_w
-zWJu3B-MSnfcIJAXjxeO76lHh}b)@cfpi9YP;TQ5t0l@maT(E9hcgvToJ65TDIlmqN
-zT1-7;-76QYl6A|vUA`Rp^Xey|oSwR%nY_+abJ?Nj$?j2kZ%b=f;YvnLYrG+$8F4+8
-zGgH|N_o{hwFspOl1x+_n*-T!tJKf}{3Vp-zO`%&HF9?0hF)8#N$Ar*rj+&$LB$r0A
-zBKbX+Mh69d;5aH&;+PWpk>iNaPaKDY?r<Cy`k7-|=q^Whu3tF1rSEafIlq<*9Ce{f
-z91Wq%98IAs9P>i&aePbYeU4(P@>MRG?v)R?6nC>lE*UPzxNIz@Kja|pUlZF$V*6NZ
-z*SR#}b{gl>h#Hp{zgPh90e~GZB+&k7V?cQ5B7lkjNr*s3j$sg9oCL@y=W5sbAFbf7
-zn9{%a2Y6)dbG;7*GM<<x9t4QV{dVWaR!mtu7lPhSfHU3ySJRnu4?xVb-L0eUcw%J_
-zN%naCOCD<pP@6I4A(=pd-FD8MHw3+fC)a%B)D%Dign*R(hW~bm$%`kOA?!KDB~yQB
-zpL%F_(YF9V*vsYKBYj*>Y9{v#XD@0x_o}&^mPv3=K9|#UuAI-NGWNN6I>8lHPa518
-zA5=}2N^m)wH#x@jbpT*^0U+coeljwcO>2?(u$oV35i@D%@yI~0W*BNxGy3%G`G}oK
-ztEo&xH4M!(BF3<q7)p(>+;Bdb$`}z-S2M<N%52Gv@cL|q#k1+Onn~#Piw)S_iU3f6
-zim$$yxbjXV5UkYu3(?;jmlg33e_*_4tY_lLjh@M#spG%;Hx{wd;2%3!@dw6FjGdTx
-z`+9GsvFXOP$!$~NYp;Kawfyw5N%O|&<mlA9GwLkPN;6t{_0He?yB_>|aXtV|%d1Pl
-z-!$Ga)-lm`t<zFgFW3+DR9NOpS~FEWY(HIl(62z>Z@V1;cwJ{Yo5&AqUHU-)u-}03
-z1p-uMM67zDaZ@GOT4`ES39Oi3;;EAgO0`M$oyLM$q$=2&Xr7jZrUz!)gl3i5xX{h^
-zQc$Rrn2QSCUvb|QvSP1T=a_3%vy$h9E53#zRb{(;W%;UU+2w}KGi@%n@0yLfZ0jfm
-zU3MLvi@H4Cd*5(5aK<|O+PtX7;+8fj@(-LQ9=pi{r-`7`M9^s>=rj@RIy%?w^28~t
-zZ@~5Gv(~F`2v@yO=P$;pKD&0+3oF-7Z>a^Fw$4Or!H$+$y%w||C<SZ5;V8~^*P@s3
-UWwiPR=ADWKdBN|;HO@=?2YkftvH$=8
+literal 2163
+zcmaKs-*XdH6vxlm-6W+=8)*1ZKqNr<5eiMAg#y+hv{*ojot}n4P_JvUrh(>%yBn~T
+zhfow#QA$CFzS(gcr@kSIRuSQm$IUR~WUf3g`ovqH|A4c5w-IpgzU=3mJ@@-PbNAex
+zt*xyF0LZtkJ(*Vk{<ed;<#A#5F#voC1cW4!OiHt&Lkp0HybQ@lRSan!RWqa-@-w7b
+zs$)n2n$M6HP(4Em(n5x`h!!)XCDg!>meMkYw47dGNGs??hP0AG3~3duW=LzOks+<6
+zbqrg8*3$-t6sC;~sfji*q|MaKkRsH=khaiPhSW-J3~3u}XGra|gCXstT@2|Z>R?DO
+zJ8qp0?{@lnh4wI{z0}2UAL>Zm%RrZCUj%iTUR?&dlIRKV&&>w_>+53Px@O%fp0#dT
+zGsV%|asX&H^^kSDn73xE>(-6pXy~u=mqS@Sc}g>Rm8oVkC%X=HkH}k_Tfz!g(rQZM
+zHF3>|>B+2_%%r(j&6$H4o%>E{x{=JJbCT_JjiV~)dyel4y3X;GpdUCU1pUY{F6ahF
+z&7tB1mxePU`4g8$1_l1iaYWDz$E2WNI1UT?mE%c4H#rUo`i)~s&@GN`U%zv7rEhc0
+zI&X`4j=G?;91TIE98E#zIOYU>#PK~rA9EC470+|YbhmuMrI?#7aLI6SjLXJc`cn>K
+z{{`{*OgugpkBeLycAdt#G_1ztx#<M}9{||#Y#i+YjsoGX(*P<0Bp?E5If_BpKLL<d
+zj#swzKdIoZsM0@o8J<|%T;7HP(w?X%76gdO{kHQnE2_-Zg`l?s;Ar>%X*zvw0f>4w
+zxH{^_=PG+hvfJyQ_lzY#rN^j;WC8^?+c~%25cKAsulYpP6@VHD0V(}8|8<DUbCrz{
+z_8jJtsXw%<9@;MYY5)j(x!k*_kIM<o<es6-X-(%|HJjDaaqh`wvzpG86PaY%u8XDO
+zTv7Fe!F{no)nv&ymoqt&V@zKL0EQO;LeAocB7>Qf7Ksh1xwsZF6NVm(4D@P-p(Zq=
+zPtTl)*qM}?Oh;71&`cv@45{&x$zhfq$|aI%BVy`m+89cj&DmjIok_D;CY4gtaozr~
+z0o$!${~Dp>t1iUPeOL+vOV$2-*Ppcu3V7ci81EVDxwPkM&qU9a1NZzd7O+&~AKO{-
+z2gVPM9lZ4Z#okhF-PQFI>#u|_y!|a!@{<cD%&Q|4BUjE$sna+uO=-m?O@H_|J@|Ly
+zqX5*^m*<1OZoGZ0{Zi|N4og`wYaeP@($@h%t^okbUw!dS$hsUVjz0Z^dg=<;bKzV8
+zdyL#Ga1=oG0~~k90D$ml{Wf>(8zBK<>9AuHM&~HPGFOtOmg0)3ePHTa?31ypL!pq~
+z1_0cbNwbue&gr`V!2aUKQup9$3g)>p_XA5O8>f_efo7|!xl|L-w*$c8u!k!t%~bWU
+zJty{&+p#P19XLfozN#aYiRXs2PQ4QV?5>UL2vC+0vFwG~m8D=ysji_ESomn3r%K8z
+z<vQ7S1oLKr%3#x_#z|Sw<iJ#`plM|~Cg@t*Oi<8F{7#pky9@7{f~@Ep)^X;ts#%E>
+zf=j-d0+nT3zEr<>Qg(60s;O2NH*A`Yx!Br16Lhh2@0~6e5A@zOTpT!R9eeAMP-8Jm
+z8x;8mj)})MdEl4`bW8*~CITH3ft`Erbh~))u+=x<@{wcKo9_rNd!fo-h?ae}cG(My
+zmQJp&1S{7}byb3m&C_}%XxlLptOUEe@J@FndJSJkt8d_uqnMW;`~BEZ4#B)8%h!}w
+LX1y}bcfRRA9yumH
 
 literal 0
 HcmV?d00001
 
 diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/zabor.cpython-313.pyc b/TMessagesProj/src/main/assets/sladkiy_plugins/__pycache__/zabor.cpython-313.pyc
 new file mode 100644
-index 0000000000000000000000000000000000000000..14ca4ba8de18e6f7e694997a969a9109c6ef56b6
+index 0000000000000000000000000000000000000000..c312024e1afd1fa70f27725e47957032ad2d00e4
 GIT binary patch
-literal 887
-zcmZ`%O-~b16g|_KX$uru`3@VpU}0mz7z`4GXap04STr3Pm*mkI+kwsp^I-#S022jG
-zq!<hajWH}#;zC^z4GVt5YvN+^+!*}>kp2NvY^58|=Dz#xx#ynT_sY%9jR5e<?^_55
-zfZvs*2C;f5cLR6<88RmaWL_5f1sk&11DneR6Cp1KfbP)Gbc-I*x24DQB|Y>80Q4`<
-z#Y=1SfF71sOKb68kDkZr9zCGDrB%8Yr(bE2exYwlEA&16MtA8Eea*ryvCM_>TQ`>Z
-zf&PmLfe8lDRo0}aPR7<OS2GP3B%YfyZ5Fz(+Ky%#8NTKiI5l0#%k5mnbQ&^ur2r5P
-z$U=e~u*TC|8*b(RLrjY)uCBL=!D>8TjpQ1T=2P`ksz?j}I58kCrfMszLrv{=G%cn=
-zb%iQw^}(u>c%AA67((*yf2WIQJ;`~X3314Ls-dQQhBRMe_8}omv%vD)3`0U>A<ZFq
-zD@Rz6Se9xiO!O>EwV9YV3#!e8c~dhILB?lvg$cyYIxLjQ5qDNo7;kzm3wRdeGENXc
-z{1j|b%9*+<W%9&RRLRXcc1D^>s*Xdls&mIS=cUSxPBcRzj-$Gc<m8F6pe@Z>c`vIO
-zj<ihXOuOG&VvVLTn=y5r7>eBqpz>3ldjMA8hZ@(FhY$Q{o8J;E_N}-6Xg;^j`Aw0{
-z;f>+Vk&O{Q65X8In0hx>T-+&a6}Fc?T>mt&Kk;$$d*rg;(Y4+AWbEf(N^$X7@}vnZ
-zt;Z2WS~iC^hKiS-j#8nkT-o1rBESS)b;+rNeb`+9><$1dJgS?DmshXaJpd}N=kx+N
-h<~fc#4x+i&Z=3L2y8USTNrM;;tO(^;BiDT@@CUXo+(!Ta
+literal 1128
+zcmZ`&U2has7=F%t>~6c;?$QDUG+{2*#EE3bpp_s*BbZc(t!9UfBwjS9JLB%OJ0F~x
+zv9@|qAkkJ6yC?=i3=%Ft;)QxaG{o>5&PFdL2QQ5Nf#UuFGs`S&j6TW9`FP*=c|Y=;
+z{=~#M0BpSY%*q1^_$$2(p=O7E6~I?8VG>g^WmBms45oSjjF>rtFv-jx0Fzq<eJrj3
+z;8*w${1U&<Z}dLlSNXm8Fo4?nlGeMx@A7-S^Suk&pC5mr@tgcEzt%g?Z)*G}-sL~?
+z>%9$roBzzO@%#L1QHW^Zubh1I^>z7h?Ri}hibq{r6fHY!GAD=}-xE0+M{S>p{QEWw
+z9p7up!|H)S1L?iLo1_giV3L<t0ZM=t446`IvO%WtMjP<dhFT{hu^DEw{n>1%uL2FZ
+zKAI&%LwW2|0UBz3IKB}K+1@HQ)OvozkYQ+_%_`AGSf7KZ%)j%$+0`d8^UFXH8cex9
+zHe`N+hCKAFLRS`qw7zskKvzZH327&2Q<0-VV0)HO;~=n^P&@vr&4jY-JD#2sa?`bh
+zLRl*m`DU9&i;g8^KaPYH2ZA)i8~|+qamr}>u5C0sG`4IbYK5$6oSC=7khbjbZRRf<
+z>5EGp&!AywN1+jRsI}s(Ee4&q<#?g7PM3UE3)aNA?=3cc*QK7t_5w&%8@`t+7fF76
+z)4KR!Ql3sGE8Xhm)Psp#n<OcgwvTQd-9EN;EGd<@Pj8*Rb)tLj%Ic-n%WL1h_Wj(Q
+zx$jQ>R(dJfGjn<Grzie+<kCI&`TWBoCZ~2vC{1o3**emF;j`mhndztV(<N2_5bp=D
+z^UbX<wSNnpU+2I4w*XUVWCA=3&=T<OW3id!?9^-~s47~}rG-HroeVnFWuZ8c?FuEb
+zKZw|_wDHti(=@gRfXMsaqHB9GdkR3h!nDA2F2&90;zz%i_g}5vP<}1fc%haQ%WMX~
+zLi(FrJEDUW=`oAHgMs}KbK$t_TXDyJg&hQt797^n-ep3_P7V_Xlj*r+a$i#3{cubz
+bNE^!Em2t9f=V^=`;`u`xN<Sx)%7E`5pNJIn
 
 literal 0
 HcmV?d00001
@@ -557,10 +564,10 @@ index 0000000..63fe54f
 +    return text + " 🍬"
 diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py
 new file mode 100644
-index 0000000..ee12fc0
+index 0000000..2f57f05
 --- /dev/null
 +++ b/TMessagesProj/src/main/assets/sladkiy_plugins/translit.py
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,37 @@
 +# Транслит — встроенный плагин SladkiyGram
 +meta = {
 +    "name": "Транслит",
@@ -588,12 +595,22 @@ index 0000000..ee12fc0
 +        else:
 +            out.append(t)
 +    return "".join(out)
++
++
++# Пункт в меню сообщения
++menu = [("tr", "🔤 В транслит")]
++
++
++def on_menu(item, text, chat_id):
++    if item == "tr":
++        return on_command("tr", text, chat_id)
++    return None
 diff --git a/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py
 new file mode 100644
-index 0000000..d6a33c1
+index 0000000..893bf96
 --- /dev/null
 +++ b/TMessagesProj/src/main/assets/sladkiy_plugins/zabor.py
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,30 @@
 +# ЗаБоРчИк — встроенный плагин SladkiyGram
 +meta = {
 +    "name": "ЗаБоРчИк",
@@ -614,6 +631,16 @@ index 0000000..d6a33c1
 +        else:
 +            out.append(c)
 +    return "".join(out)
++
++
++# Пункт в меню сообщения
++menu = [("zb", "🦓 ЗаБоРчИкОм")]
++
++
++def on_menu(item, text, chat_id):
++    if item == "zb":
++        return on_command("zb", text, chat_id)
++    return None
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 index c4a3632..6f08731 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
@@ -818,6 +845,223 @@ index d667d9c..6de5f9c 100644
          final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                  sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
          String message = sendMessageParams.message;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java
+new file mode 100644
+index 0000000..c95e045
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java
+@@ -0,0 +1,211 @@
++package org.telegram.messenger;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.net.Uri;
++import android.util.Base64;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.ByteArrayOutputStream;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.net.HttpURLConnection;
++import java.net.URL;
++import java.nio.charset.StandardCharsets;
++import java.util.HashSet;
++import java.util.Iterator;
++import java.util.Map;
++import java.util.Set;
++
++/** SladkiyGram: резервная копия настроек мода и значки 🍬 для пользователей SladkiyGram. */
++public class SladkiyBackup {
++
++    private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits"};
++
++    // ===================== резервная копия =====================
++
++    /** Сохранить все настройки, темы и плагины в файл. @return файл или null */
++    public static File export() {
++        try {
++            Context ctx = ApplicationLoader.applicationContext;
++            JSONObject root = new JSONObject();
++            root.put("app", "SladkiyGram");
++            root.put("version", SladkiyJs.VERSION);
++            root.put("time", System.currentTimeMillis());
++            JSONObject prefs = new JSONObject();
++            for (String name : PREFS) {
++                JSONObject one = new JSONObject();
++                for (Map.Entry<String, ?> e : ctx.getSharedPreferences(name, Context.MODE_PRIVATE).getAll().entrySet()) {
++                    Object v = e.getValue();
++                    JSONObject item = new JSONObject();
++                    if (v instanceof Boolean) item.put("t", "b").put("v", v);
++                    else if (v instanceof Integer) item.put("t", "i").put("v", v);
++                    else if (v instanceof Long) item.put("t", "l").put("v", v);
++                    else if (v instanceof Float) item.put("t", "f").put("v", ((Float) v).doubleValue());
++                    else if (v instanceof String) item.put("t", "s").put("v", v);
++                    else if (v instanceof Set) item.put("t", "set").put("v", new JSONArray((Set<?>) v));
++                    else continue;
++                    one.put(e.getKey(), item);
++                }
++                prefs.put(name, one);
++            }
++            root.put("prefs", prefs);
++            root.put("theme", MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0));
++            root.put("bubbleRadius", SharedConfig.bubbleRadius);
++            JSONObject plugins = new JSONObject();
++            File[] files = SladkiyPlugins.dir().listFiles();
++            if (files != null) {
++                for (File f : files) {
++                    plugins.put(f.getName(), Base64.encodeToString(read(new FileInputStream(f)), Base64.NO_WRAP));
++                }
++            }
++            root.put("plugins", plugins);
++            File out = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), "SladkiyGram-backup.json");
++            try (FileOutputStream fos = new FileOutputStream(out)) {
++                fos.write(root.toString(1).getBytes(StandardCharsets.UTF_8));
++            }
++            return out;
++        } catch (Exception e) {
++            FileLog.e(e);
++            return null;
++        }
++    }
++
++    /** Восстановить из файла. @return null — успех, иначе текст ошибки */
++    public static String restore(Uri uri) {
++        try {
++            Context ctx = ApplicationLoader.applicationContext;
++            InputStream in = ctx.getContentResolver().openInputStream(uri);
++            JSONObject root = new JSONObject(new String(read(in), StandardCharsets.UTF_8));
++            if (!"SladkiyGram".equals(root.optString("app"))) return "Это не копия SladkiyGram";
++            JSONObject prefs = root.getJSONObject("prefs");
++            for (String name : PREFS) {
++                JSONObject one = prefs.optJSONObject(name);
++                if (one == null) continue;
++                SharedPreferences.Editor ed = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear();
++                Iterator<String> keys = one.keys();
++                while (keys.hasNext()) {
++                    String k = keys.next();
++                    JSONObject item = one.getJSONObject(k);
++                    switch (item.getString("t")) {
++                        case "b": ed.putBoolean(k, item.getBoolean("v")); break;
++                        case "i": ed.putInt(k, item.getInt("v")); break;
++                        case "l": ed.putLong(k, item.getLong("v")); break;
++                        case "f": ed.putFloat(k, (float) item.getDouble("v")); break;
++                        case "s": ed.putString(k, item.getString("v")); break;
++                        case "set": {
++                            JSONArray arr = item.getJSONArray("v");
++                            HashSet<String> set = new HashSet<>();
++                            for (int i = 0; i < arr.length(); i++) set.add(arr.getString(i));
++                            ed.putStringSet(k, set);
++                            break;
++                        }
++                    }
++                }
++                ed.commit();
++            }
++            MessagesController.getGlobalMainSettings().edit()
++                    .putInt("sladkiy_theme", root.optInt("theme", 0))
++                    .putInt("bubbleRadius", root.optInt("bubbleRadius", SharedConfig.bubbleRadius))
++                    .commit();
++            JSONObject plugins = root.optJSONObject("plugins");
++            if (plugins != null) {
++                Iterator<String> keys = plugins.keys();
++                while (keys.hasNext()) {
++                    String name = keys.next();
++                    if (!name.matches("[A-Za-z0-9_.-]+")) continue;
++                    try (FileOutputStream fos = new FileOutputStream(new File(SladkiyPlugins.dir(), name))) {
++                        fos.write(Base64.decode(plugins.getString(name), Base64.NO_WRAP));
++                    }
++                }
++            }
++            return null;
++        } catch (Exception e) {
++            FileLog.e(e);
++            return "Не удалось прочитать файл";
++        }
++    }
++
++    private static byte[] read(InputStream in) throws java.io.IOException {
++        try (InputStream is = in) {
++            ByteArrayOutputStream out = new ByteArrayOutputStream();
++            byte[] buf = new byte[8192];
++            int n;
++            while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
++            return out.toByteArray();
++        }
++    }
++
++    // ===================== значки 🍬 =====================
++
++    public static final String BADGES_URL = "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/sg_users.json";
++    private static volatile HashSet<Long> badges;
++    private static Boolean badgesOn;
++
++    private static SharedPreferences extras() {
++        return ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", Context.MODE_PRIVATE);
++    }
++
++    public static boolean badgesEnabled() {
++        if (badgesOn == null) {
++            if (ApplicationLoader.applicationContext == null) return false;
++            badgesOn = extras().getBoolean("badges", true);
++        }
++        return badgesOn;
++    }
++
++    public static void setBadgesEnabled(boolean on) {
++        badgesOn = on;
++        extras().edit().putBoolean("badges", on).apply();
++    }
++
++    private static HashSet<Long> badges() {
++        if (badges == null) {
++            HashSet<Long> set = new HashSet<>();
++            for (String s : extras().getStringSet("badge_ids", new HashSet<>())) {
++                try {
++                    set.add(Long.parseLong(s));
++                } catch (Exception ignore) {
++                }
++            }
++            badges = set;
++        }
++        return badges;
++    }
++
++    /** Имя с 🍬 для тех, кто есть в списке пользователей SladkiyGram (и для тебя самого). */
++    public static String decorateName(long userId, String name) {
++        if (name == null || userId == 0 || !badgesEnabled()) return name;
++        boolean self = false;
++        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
++            if (UserConfig.getInstance(a).isClientActivated() && UserConfig.getInstance(a).getClientUserId() == userId) {
++                self = true;
++                break;
++            }
++        }
++        if (self || badges().contains(userId)) return name + " 🍬";
++        return name;
++    }
++
++    /** Скачать список пользователей SladkiyGram (раз в 6 часов). */
++    public static void refreshBadges() {
++        if (System.currentTimeMillis() - extras().getLong("badge_time", 0) < 6 * 3600_000L) return;
++        Utilities.globalQueue.postRunnable(() -> {
++            try {
++                HttpURLConnection c = (HttpURLConnection) new URL(BADGES_URL).openConnection();
++                c.setConnectTimeout(10000);
++                c.setReadTimeout(10000);
++                JSONArray arr = new JSONObject(new String(read(c.getInputStream()), StandardCharsets.UTF_8)).getJSONArray("users");
++                HashSet<String> ids = new HashSet<>();
++                for (int i = 0; i < arr.length(); i++) ids.add(String.valueOf(arr.getLong(i)));
++                extras().edit().putStringSet("badge_ids", ids).putLong("badge_time", System.currentTimeMillis()).apply();
++                badges = null;
++            } catch (Exception ignore) {
++            }
++        });
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
 new file mode 100644
 index 0000000..32d7960
@@ -1243,10 +1487,10 @@ index 0000000..64a7b66
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyExtras.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyExtras.java
 new file mode 100644
-index 0000000..7e49c7e
+index 0000000..84f1b6e
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyExtras.java
-@@ -0,0 +1,310 @@
+@@ -0,0 +1,345 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -1534,6 +1778,41 @@ index 0000000..7e49c7e
 +        }
 +    }
 +
++    // ===================== пузыри =====================
++
++    public static final String[] BUBBLE_ALPHA_NAMES = {"100%", "90%", "80%", "70%", "60%"};
++    private static final int[] BUBBLE_ALPHAS = {255, 230, 204, 178, 153};
++    public static final String[] RADIUS_NAMES = {"Квадратные (4)", "Чуть скруглённые (10)", "Обычные (17)", "Круглые (24)", "Очень круглые (30)"};
++    private static final int[] RADII = {4, 10, 17, 24, 30};
++    private static int bubbleAlphaCache = -1;
++
++    public static int bubbleAlpha() {
++        if (bubbleAlphaCache < 0) {
++            if (ApplicationLoader.applicationContext == null) return 255;
++            bubbleAlphaCache = BUBBLE_ALPHAS[Math.max(0, Math.min(BUBBLE_ALPHAS.length - 1, prefs().getInt("bubbleAlpha", 0)))];
++        }
++        return bubbleAlphaCache;
++    }
++
++    public static int bubbleAlphaIndex() {
++        return prefs().getInt("bubbleAlpha", 0);
++    }
++
++    public static void setBubbleAlpha(int index) {
++        prefs().edit().putInt("bubbleAlpha", index).apply();
++        bubbleAlphaCache = -1;
++    }
++
++    public static String radiusName() {
++        for (int i = 0; i < RADII.length; i++) if (RADII[i] == SharedConfig.bubbleRadius) return RADIUS_NAMES[i];
++        return SharedConfig.bubbleRadius + "";
++    }
++
++    public static void setRadius(int index) {
++        SharedConfig.bubbleRadius = RADII[index];
++        MessagesController.getGlobalMainSettings().edit().putInt("bubbleRadius", SharedConfig.bubbleRadius).apply();
++    }
++
 +    // ===================== шрифт сообщений =====================
 +
 +    public static final String[] FONT_NAMES = {"Стандартный", "Узкий", "С засечками", "Моноширинный", "Рукописный", "Комикс"};
@@ -1559,10 +1838,10 @@ index 0000000..7e49c7e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 0000000..2f748fb
+index 0000000..f29a64e
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,206 @@
 +package org.telegram.messenger;
 +
 +import org.mozilla.javascript.BaseFunction;
@@ -1600,6 +1879,8 @@ index 0000000..2f748fb
 +        public String version = "";
 +        public String error;
 +        public boolean py, pySend, pyCommand, pyMessage;
++        /** Пункты меню сообщения: [id, название] */
++        public final java.util.ArrayList<String[]> menu = new java.util.ArrayList<>();
 +        Scriptable scope;
 +
 +        public boolean hasOnSend() {
@@ -1618,7 +1899,7 @@ index 0000000..2f748fb
 +        }
 +    }
 +
-+    public static final String VERSION = "4.0";
++    public static final String VERSION = "5.0";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -1659,6 +1940,14 @@ index 0000000..2f748fb
 +            ScriptableObject.putProperty(scope, "SG", makeApi(cx, scope, id, host));
 +            cx.evaluateString(scope, code, id, 1, null);
 +            p.scope = scope;
++            Object menu = scope.get("menu", scope);
++            if (menu instanceof org.mozilla.javascript.NativeArray) {
++                for (Object o : (org.mozilla.javascript.NativeArray) menu) {
++                    if (o instanceof NativeObject) {
++                        p.menu.add(new String[]{str(((NativeObject) o).get("id"), ""), str(((NativeObject) o).get("title"), "")});
++                    }
++                }
++            }
 +            Object meta = scope.get("meta", scope);
 +            if (meta instanceof NativeObject) {
 +                NativeObject m = (NativeObject) meta;
@@ -1688,6 +1977,10 @@ index 0000000..2f748fb
 +    /** Входящее сообщение. @return текст ответа или null */
 +    public static Object onMessage(Plugin p, String text, long chatId, long senderId) {
 +        return call(p, "onMessage", text, (double) chatId, (double) senderId);
++    }
++
++    public static Object onMenu(Plugin p, String item, String text, long chatId) {
++        return call(p, "onMenu", item, text, (double) chatId);
 +    }
 +
 +    private static Object call(Plugin p, String fn, Object... args) {
@@ -1814,12 +2107,114 @@ index 0000000..46b707e
 +        return PixelFormat.TRANSLUCENT;
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyParticles.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyParticles.java
+new file mode 100644
+index 0000000..26d38fd
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyParticles.java
+@@ -0,0 +1,96 @@
++package org.telegram.messenger;
++
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.os.SystemClock;
++import android.text.TextPaint;
++import android.view.View;
++
++import java.util.ArrayList;
++import java.util.Random;
++
++/** SladkiyGram: живой фон чата — плавающие конфеты, сердечки, звёзды или пузырьки. */
++public class SladkiyParticles {
++
++    public static final String[] NAMES = {"Выключен", "🍬 Конфеты", "💜 Сердечки", "✨ Звёзды", "🫧 Пузырьки"};
++    private static final String[][] EMOJI = {
++            {},
++            {"🍬", "🍭", "🍫", "🧁", "🍩"},
++            {"💜", "💖", "💗", "🩷", "💕"},
++            {"✨", "⭐", "🌟", "💫"},
++            {},
++    };
++    private static final int COUNT = 18;
++
++    private static class P {
++        float x, y, speed, size, phase, sway;
++        String emoji;
++    }
++
++    private static final ArrayList<P> particles = new ArrayList<>();
++    private static final Random random = new Random();
++    private static final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
++    private static final Paint bubblePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private static int currentKind = -1;
++    private static long lastTime;
++
++    public static int kind() {
++        return ApplicationLoader.applicationContext == null ? 0 :
++                ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", 0).getInt("particles", 0);
++    }
++
++    public static void setKind(int k) {
++        ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", 0).edit().putInt("particles", k).apply();
++    }
++
++    private static void spawn(P p, int w, int h, boolean anywhere) {
++        String[] set = EMOJI[currentKind];
++        p.emoji = set.length == 0 ? null : set[random.nextInt(set.length)];
++        p.size = AndroidUtilities.dp(14 + random.nextInt(14));
++        p.x = random.nextFloat() * w;
++        p.y = anywhere ? random.nextFloat() * h : h + p.size;
++        p.speed = AndroidUtilities.dp(18 + random.nextInt(26));
++        p.phase = random.nextFloat() * 6.28f;
++        p.sway = AndroidUtilities.dp(6 + random.nextInt(14));
++    }
++
++    public static void draw(View parent, Canvas canvas) {
++        int k = kind();
++        if (k <= 0 || k >= NAMES.length || parent == null) return;
++        int w = parent.getMeasuredWidth(), h = parent.getMeasuredHeight();
++        if (w <= 0 || h <= 0) return;
++        long now = SystemClock.elapsedRealtime();
++        if (k != currentKind) {
++            currentKind = k;
++            particles.clear();
++            for (int i = 0; i < COUNT; i++) {
++                P p = new P();
++                spawn(p, w, h, true);
++                particles.add(p);
++            }
++            lastTime = now;
++        }
++        float dt = Math.min(0.05f, (now - lastTime) / 1000f);
++        lastTime = now;
++        float t = now / 1000f;
++        for (P p : particles) {
++            p.y -= p.speed * dt;
++            if (p.y < -p.size * 2) spawn(p, w, h, false);
++            float x = p.x + (float) Math.sin(t * 0.8f + p.phase) * p.sway;
++            if (p.emoji != null) {
++                textPaint.setTextSize(p.size);
++                textPaint.setAlpha(150);
++                canvas.drawText(p.emoji, x, p.y, textPaint);
++            } else {
++                bubblePaint.setStyle(Paint.Style.STROKE);
++                bubblePaint.setStrokeWidth(AndroidUtilities.dp(1.5f));
++                bubblePaint.setColor(0x66FFFFFF);
++                canvas.drawCircle(x, p.y, p.size / 2.5f, bubblePaint);
++                bubblePaint.setStyle(Paint.Style.FILL);
++                bubblePaint.setColor(0x22FFFFFF);
++                canvas.drawCircle(x, p.y, p.size / 2.5f, bubblePaint);
++            }
++        }
++        parent.invalidate();
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
 new file mode 100644
-index 0000000..a9babc2
+index 0000000..95379ce
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
-@@ -0,0 +1,349 @@
+@@ -0,0 +1,421 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -1847,7 +2242,7 @@ index 0000000..a9babc2
 +    private static final String PREFS = "sladkiy_plugins";
 +    private static final String DATA_PREFS = "sladkiy_plugin_data";
 +    private static final String ASSETS = "sladkiy_plugins";
-+    private static final int BUILTIN_VERSION = 3;
++    private static final int BUILTIN_VERSION = 4;
 +    private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
 +    private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
 +    private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
@@ -1970,12 +2365,19 @@ index 0000000..a9babc2
 +            p.pySend = "1".equals(r[5]);
 +            p.pyCommand = "1".equals(r[6]);
 +            p.pyMessage = r.length > 7 && "1".equals(r[7]);
++            if (r.length > 8 && r[8] != null && !r[8].isEmpty()) {
++                for (String line : r[8].split("\n")) {
++                    int tab = line.indexOf('\t');
++                    if (tab > 0) p.menu.add(new String[]{line.substring(0, tab), line.substring(tab + 1)});
++                }
++            }
 +        }
 +        return p;
 +    }
 +
 +    /** Запустить Python и загрузить плагины заранее, чтобы первое сообщение не тормозило. */
 +    public static void warmup() {
++        SladkiyBackup.refreshBadges();
 +        Utilities.globalQueue.postRunnable(SladkiyPlugins::list);
 +    }
 +
@@ -2103,6 +2505,71 @@ index 0000000..a9babc2
 +        return result;
 +    }
 +
++    // ===================== пункты в меню сообщения =====================
++
++    public static final int MENU_BASE = 5000;
++    private static final ArrayList<String[]> lastMenu = new ArrayList<>(); // [pluginId, itemId]
++
++    /** Добавить пункты плагинов в меню сообщения. */
++    public static synchronized void addMenuItems(MessageObject msg, ArrayList<CharSequence> items, ArrayList<Integer> options, ArrayList<Integer> icons) {
++        lastMenu.clear();
++        if (msg == null || msg.messageOwner == null || android.text.TextUtils.isEmpty(msg.messageOwner.message)) return;
++        Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
++        if (enabled.isEmpty()) return;
++        ensureReady();
++        for (SladkiyJs.Plugin p : loaded.values()) {
++            if (!enabled.contains(p.id) || p.error != null) continue;
++            for (String[] m : p.menu) {
++                if (lastMenu.size() >= 8) return;
++                items.add(m[1]);
++                options.add(MENU_BASE + lastMenu.size());
++                icons.add(R.drawable.msg_addbot);
++                lastMenu.add(new String[]{p.id, m[0]});
++            }
++        }
++    }
++
++    /** Нажат пункт плагина: выполнить и показать результат. */
++    public static void runMenuItem(int index, MessageObject msg, long dialogId, int account) {
++        final String[] entry;
++        synchronized (SladkiyPlugins.class) {
++            if (index < 0 || index >= lastMenu.size()) return;
++            entry = lastMenu.get(index);
++        }
++        final String text = msg != null && msg.messageOwner != null ? msg.messageOwner.message : "";
++        queue.postRunnable(() -> {
++            Object r = null;
++            synchronized (SladkiyPlugins.class) {
++                SladkiyJs.Plugin p = loaded.get(entry[0]);
++                if (p == null) return;
++                if (p.py) {
++                    SladkiyPython.Engine eng = SladkiyPython.engine;
++                    if (eng != null) {
++                        String[] res = eng.onMenu(p.id, entry[1], text, dialogId);
++                        if (res != null && res.length > 1 && "text".equals(res[0])) r = res[1];
++                        if (res != null && res.length > 1 && "error".equals(res[0])) r = "⚠ " + res[1];
++                    }
++                } else {
++                    r = SladkiyJs.onMenu(p, entry[1], text, dialogId);
++                }
++            }
++            if (!(r instanceof String)) return;
++            final String result = (String) r;
++            AndroidUtilities.runOnUIThread(() -> {
++                org.telegram.ui.ActionBar.BaseFragment f = org.telegram.ui.LaunchActivity.getLastFragment();
++                if (f == null || f.getParentActivity() == null) return;
++                f.showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(f.getParentActivity())
++                        .setTitle("🧩 Плагин")
++                        .setMessage(result)
++                        .setPositiveButton("Отправить", (d, w) -> SendMessagesHelper.getInstance(account)
++                                .sendMessage(SendMessagesHelper.SendMessageParams.of(result, dialogId)))
++                        .setNeutralButton("Копировать", (d, w) -> AndroidUtilities.addToClipboard(result))
++                        .setNegativeButton("Закрыть", null)
++                        .create());
++            });
++        });
++    }
++
 +    // ===================== входящие сообщения =====================
 +
 +    private static final DispatchQueue queue = new DispatchQueue("sladkiyPlugins");
@@ -2171,10 +2638,10 @@ index 0000000..a9babc2
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
 new file mode 100644
-index 0000000..bd645f7
+index 0000000..20471f3
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPython.java
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,55 @@
 +package org.telegram.messenger;
 +
 +/**
@@ -2197,6 +2664,9 @@ index 0000000..bd645f7
 +
 +        /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
 +        String[] onMessage(String id, String text, long chatId, long senderId);
++
++        /** @return ["text", результат] / ["none"] / ["error", сообщение] */
++        String[] onMenu(String id, String item, String text, long chatId);
 +    }
 +
 +    public static volatile Engine engine;
@@ -2323,6 +2793,33 @@ index 0000000..ebc8f3e
 +        return MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0);
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+index 6e43132..00ea3c6 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/TranslateController.java
+@@ -123,7 +123,7 @@ public class TranslateController extends BaseController {
+             return false;
+         }
+         if (contextTranslateEnabled == null) {
+-            contextTranslateEnabled = messagesController.getMainSettings().getBoolean("translate_button", MessagesController.getGlobalMainSettings().getBoolean("translate_button", false));
++            contextTranslateEnabled = messagesController.getMainSettings().getBoolean("translate_button", MessagesController.getGlobalMainSettings().getBoolean("translate_button", true)); // SladkiyGram: «Перевести» включено по умолчанию
+         }
+         return contextTranslateEnabled;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java
+index 1514086..db80cc3 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/UserObject.java
+@@ -80,7 +80,8 @@ public class UserObject {
+             return LocaleController.getString(R.string.HiddenName);
+         }
+         String name = AndroidUtilities.removeRTL(AndroidUtilities.removeDiacritics(ContactsController.formatName(user.first_name, user.last_name)));
+-        return name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format("+" + user.phone);
++        String result = name.length() != 0 || TextUtils.isEmpty(user.phone) ? name : PhoneFormat.getInstance().format("+" + user.phone);
++        return SladkiyBackup.decorateName(user.id, result); // SladkiyGram: значок 🍬
+     }
+ 
+     public static String getPublicUsername(TLRPC.User user, boolean editable) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java b/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
 index 56b762c..a6a6d38 100644
 --- a/TMessagesProj/src/main/java/org/telegram/tgnet/ConnectionsManager.java
@@ -2337,6 +2834,36 @@ index 56b762c..a6a6d38 100644
          if (BuildVars.LOGS_ENABLED) {
              FileLog.d("send request " + object + " with token = " + requestToken);
          }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
+index c4580d2..59334c2 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/MessageDrawable.java
+@@ -586,10 +586,25 @@ public class MessageDrawable extends Drawable {
+         }
+     }
+ 
++    private boolean sladkiyInLayer;
++
+     public void draw(Canvas canvas, Paint paintToUse) {
+         if (!isOut && isCompact() && !renderingBackgroundCache) {
+             return;
+         }
++        // SladkiyGram: прозрачность пузырей
++        final int sgAlpha = org.telegram.messenger.SladkiyExtras.bubbleAlpha();
++        if (sgAlpha < 255 && paintToUse == null && !sladkiyInLayer && !getBounds().isEmpty()) {
++            sladkiyInLayer = true;
++            int count = canvas.saveLayerAlpha(getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, sgAlpha);
++            try {
++                draw(canvas, null);
++            } finally {
++                canvas.restoreToCount(count);
++                sladkiyInLayer = false;
++            }
++            return;
++        }
+         Rect bounds = getBounds();
+         if (paintToUse == null && paint.getStyle() == Paint.Style.FILL && gradientShader == null && overrideRoundRadius == 0 && overrideRounding <= 0) {
+             Drawable background = getBackgroundDrawable();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
 index 9a79225..0c8c210 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/Theme.java
@@ -2444,7 +2971,7 @@ index a96c7d9..f36b931 100644
          if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
              timeWidth -= dp(8);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 64cc01d..e86bf83 100644
+index 64cc01d..048d72c 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -23337,6 +23337,9 @@ public class ChatActivity extends BaseFragment implements
@@ -2457,6 +2984,51 @@ index 64cc01d..e86bf83 100644
                  boolean scheduled = (Boolean) args[2];
                  int mode = (Integer) args[3];
                  if (mode != chatMode && chatMode != MODE_SAVED && chatMode != MODE_SUGGESTIONS) {
+@@ -34991,6 +34994,14 @@ public class ChatActivity extends BaseFragment implements
+         if (selectedObject == null || getParentActivity() == null) {
+             return;
+         }
++        if (option >= org.telegram.messenger.SladkiyPlugins.MENU_BASE && option < org.telegram.messenger.SladkiyPlugins.MENU_BASE + 100) {
++            org.telegram.messenger.SladkiyPlugins.runMenuItem(option - org.telegram.messenger.SladkiyPlugins.MENU_BASE, selectedObject, getDialogId(), currentAccount);
++            selectedObject = null;
++            selectedObjectGroup = null;
++            selectedObjectToEditCaption = null;
++            closeMenu(true);
++            return;
++        }
+         boolean preserveDim = false;
+         switch (option) {
+             case OPTION_RETRY: {
+@@ -47365,6 +47376,7 @@ public class ChatActivity extends BaseFragment implements
+                     options.add(OPTION_TRANSLATE);
+                     icons.add(R.drawable.msg_translate);
+                 }
++                org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
+                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
+                     items.add(LocaleController.getString(R.string.Edit));
+                     options.add(OPTION_EDIT);
+@@ -47730,6 +47742,7 @@ public class ChatActivity extends BaseFragment implements
+                     options.add(OPTION_TRANSLATE);
+                     icons.add(R.drawable.msg_translate);
+                 }
++                org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
+                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
+                     items.add(LocaleController.getString(R.string.Edit));
+                     options.add(OPTION_EDIT);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java
+index 4090239..2cd4460 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java
+@@ -671,6 +671,9 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
+             }
+             snowflakesEffect.onDraw(backgroundView, canvas);
+         }
++        if (backgroundView != null) {
++            org.telegram.messenger.SladkiyParticles.draw(backgroundView, canvas); // SladkiyGram: живой фон
++        }
+     }
+ 
+     protected boolean useRootView() {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 index c986ae7..cd6d482 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
@@ -2995,10 +3567,10 @@ index 0000000..10b413c
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 0000000..17884c3
+index 0000000..2b7434e
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,252 @@
+@@ -0,0 +1,345 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
@@ -3044,6 +3616,13 @@ index 0000000..17884c3
 +    private static final int ID_SOUND = 20;
 +    private static final int ID_ICON = 21;
 +    private static final int ID_RESTART = 22;
++    private static final int ID_PARTICLES = 23;
++    private static final int ID_BUBBLE_ALPHA = 24;
++    private static final int ID_RADIUS = 25;
++    private static final int ID_BADGES = 26;
++    private static final int ID_EXPORT = 27;
++    private static final int ID_IMPORT = 28;
++    private static final int REQ_IMPORT = 7731;
 +    private static final int ID_THEME = 500;
 +
 +    @Override
@@ -3066,6 +3645,13 @@ index 0000000..17884c3
 +            items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
 +        }
 +        items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
++
++        items.add(UItem.asHeader("Оформление чатов 💬"));
++        items.add(UItem.asButton(ID_PARTICLES, R.drawable.msg_customize, "Живой фон", org.telegram.messenger.SladkiyParticles.NAMES[Math.max(0, Math.min(4, org.telegram.messenger.SladkiyParticles.kind()))]));
++        items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_photo_settings, "Прозрачность пузырей", SladkiyExtras.BUBBLE_ALPHA_NAMES[Math.max(0, Math.min(4, SladkiyExtras.bubbleAlphaIndex()))]));
++        items.add(UItem.asButton(ID_RADIUS, R.drawable.msg_photo_settings, "Скругление пузырей", SladkiyExtras.radiusName()));
++        items.add(UItem.asCheck(ID_BADGES, "Значки 🍬 у пользователей SladkiyGram").setChecked(org.telegram.messenger.SladkiyBackup.badgesEnabled()));
++        items.add(UItem.asShadow("Живой фон — плавающие конфеты, сердечки, звёзды или пузырьки за сообщениями. Значок 🍬 появляется у тебя и у тех, кто есть в списке пользователей SladkiyGram. Перевод сообщений — пункт «Перевести» в меню сообщения, он теперь включён сразу."));
 +
 +        items.add(UItem.asHeader("Только в SladkiyGram ⭐"));
 +        items.add(UItem.asButton(ID_HIDDEN, R.drawable.msg_secret, "Скрытые чаты", SladkiyExtras.unlocked ? "открыт" : "🔒"));
@@ -3107,6 +3693,11 @@ index 0000000..17884c3
 +        items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
 +        items.add(UItem.asButton(ID_RESTART, R.drawable.msg_retry, "Перезапустить и применить"));
 +        items.add(UItem.asShadow("Размытие и жидкое стекло включаются после перезапуска приложения — нажми кнопку выше. Снег идёт в шапке списка чатов и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
++
++        items.add(UItem.asHeader("Резервная копия 💾"));
++        items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить настройки в файл"));
++        items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
++        items.add(UItem.asShadow("В файл попадают все настройки мода, темы, плагины и сохранённые удалённые/изменённые сообщения. Отправь его себе в «Избранное», а после переустановки восстанови."));
 +
 +        items.add(UItem.asHeader("Реклама 🚫"));
 +        items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
@@ -3176,6 +3767,50 @@ index 0000000..17884c3
 +            case ID_RESTART:
 +                restartApp();
 +                return;
++            case ID_BADGES:
++                org.telegram.messenger.SladkiyBackup.setBadgesEnabled(!org.telegram.messenger.SladkiyBackup.badgesEnabled());
++                break;
++            case ID_PARTICLES:
++                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
++                        .setTitle("Живой фон")
++                        .setItems(org.telegram.messenger.SladkiyParticles.NAMES, (d, which) -> {
++                            org.telegram.messenger.SladkiyParticles.setKind(which);
++                            listView.adapter.update(true);
++                        })
++                        .create());
++                return;
++            case ID_BUBBLE_ALPHA:
++                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
++                        .setTitle("Прозрачность пузырей")
++                        .setItems(SladkiyExtras.BUBBLE_ALPHA_NAMES, (d, which) -> {
++                            SladkiyExtras.setBubbleAlpha(which);
++                            listView.adapter.update(true);
++                        })
++                        .create());
++                return;
++            case ID_RADIUS:
++                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
++                        .setTitle("Скругление пузырей")
++                        .setItems(SladkiyExtras.RADIUS_NAMES, (d, which) -> {
++                            SladkiyExtras.setRadius(which);
++                            listView.adapter.update(true);
++                        })
++                        .create());
++                return;
++            case ID_EXPORT:
++                exportBackup();
++                return;
++            case ID_IMPORT: {
++                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
++                intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
++                intent.setType("*/*");
++                try {
++                    startActivityForResult(intent, REQ_IMPORT);
++                } catch (Exception e) {
++                    BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть выбор файла").show();
++                }
++                return;
++            }
 +            case ID_STORE:
 +                presentFragment(new SladkiyStoreActivity());
 +                return;
@@ -3225,6 +3860,36 @@ index 0000000..17884c3
 +        if (listView != null && listView.adapter != null) {
 +            listView.adapter.update(false);
 +        }
++    }
++
++    private void exportBackup() {
++        java.io.File file = org.telegram.messenger.SladkiyBackup.export();
++        if (file == null || getParentActivity() == null) {
++            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось сохранить").show();
++            return;
++        }
++        android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_SEND);
++        intent.setType("application/json");
++        try {
++            intent.putExtra(android.content.Intent.EXTRA_STREAM, androidx.core.content.FileProvider.getUriForFile(getParentActivity(), org.telegram.messenger.ApplicationLoader.getApplicationId() + ".provider", file));
++            intent.setFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
++            startActivityForResult(android.content.Intent.createChooser(intent, "Сохранить копию SladkiyGram"), 500);
++        } catch (Exception e) {
++            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось поделиться файлом").show();
++        }
++    }
++
++    @Override
++    public void onActivityResultFragment(int requestCode, int resultCode, android.content.Intent data) {
++        super.onActivityResultFragment(requestCode, resultCode, data);
++        if (requestCode != REQ_IMPORT || resultCode != android.app.Activity.RESULT_OK || data == null || data.getData() == null) return;
++        String err = org.telegram.messenger.SladkiyBackup.restore(data.getData());
++        if (err != null) {
++            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, err).show();
++            return;
++        }
++        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Восстановлено! Перезапускаю…").show();
++        org.telegram.messenger.AndroidUtilities.runOnUIThread(this::restartApp, 1200);
 +    }
 +
 +    private void restartApp() {
@@ -10546,10 +11211,10 @@ index 1fa994a..1fa7ca5 100644
  
 diff --git a/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
 new file mode 100644
-index 0000000..539a51b
+index 0000000..6d7115e
 --- /dev/null
 +++ b/TMessagesProj_AppStandalone/src/main/java/org/telegram/messenger/SladkiyPythonImpl.java
-@@ -0,0 +1,78 @@
+@@ -0,0 +1,87 @@
 +package org.telegram.messenger;
 +
 +import com.chaquo.python.PyObject;
@@ -10621,6 +11286,15 @@ index 0000000..539a51b
 +    }
 +
 +    @Override
++    public String[] onMenu(String id, String item, String text, long chatId) {
++        try {
++            return toArray(host().callAttr("on_menu", id, item, text, chatId));
++        } catch (Throwable e) {
++            return new String[]{"error", String.valueOf(e.getMessage())};
++        }
++    }
++
++    @Override
 +    public void unload(String id) {
 +        try {
 +            host().callAttr("unload", id);
@@ -10630,82 +11304,93 @@ index 0000000..539a51b
 +}
 diff --git a/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc b/TMessagesProj_AppStandalone/src/main/python/__pycache__/sladkiy_host.cpython-313.pyc
 new file mode 100644
-index 0000000000000000000000000000000000000000..946dcfa4ade6c0376217f6236fd25b5b0cbb9b9b
+index 0000000000000000000000000000000000000000..c38a6ec9ebd4dd1b282a8b91f02266bc931fd3d0
 GIT binary patch
-literal 6268
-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
-T@Eg9p@F%&~A$%-xy$<0&OX6Nh
+literal 7628
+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
+a=Kaj92Y?@X2RV4i$%BgU(8CQX!v6r)T1?0Q
 
 literal 0
 HcmV?d00001
 
 diff --git a/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
 new file mode 100644
-index 0000000..7824ba8
+index 0000000..a0465f0
 --- /dev/null
 +++ b/TMessagesProj_AppStandalone/src/main/python/sladkiy_host.py
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,147 @@
 +# SladkiyGram: загрузчик Python-плагинов.
 +# Плагин — файл .py. В нём можно определить:
 +#   meta = {"name": "...", "description": "...", "author": "...", "version": "1.0"}
 +#   def on_command(cmd, args, chat_id): return "ответ", None (не моя команда) или False (выполнено, не отправлять)
 +#   def on_send(text, chat_id): return новый текст, None (не менять) или False (не отправлять)
 +#   def on_message(text, chat_id, sender_id): входящее сообщение; return текст ответа или None
++#   menu = [("id", "Название")]  +  def on_menu(item_id, text, chat_id): пункт в меню сообщения; return результат
 +# Внутри плагина доступен объект sg: sg.toast(t), sg.log(t), sg.get(k, default), sg.set(k, v), sg.version, sg.author
 +import importlib.util
 +import re
@@ -10765,10 +11450,37 @@ index 0000000..7824ba8
 +                str(meta.get("version", "")),
 +                "1" if callable(getattr(mod, "on_send", None)) else "0",
 +                "1" if callable(getattr(mod, "on_command", None)) else "0",
-+                "1" if callable(getattr(mod, "on_message", None)) else "0"]
++                "1" if callable(getattr(mod, "on_message", None)) else "0",
++                _menu(mod)]
 +    except Exception as e:
 +        _plugins.pop(pid, None)
 +        return [_err(e)]
++
++
++def _menu(mod):
++    items = getattr(mod, "menu", None) or []
++    out = []
++    for it in items:
++        try:
++            iid, title = it[0], it[1]
++            out.append(str(iid).replace("\t", " ") + "\t" + str(title).replace("\n", " "))
++        except Exception:
++            pass
++    return "\n".join(out)
++
++
++def on_menu(pid, item, text, chat_id):
++    mod = _plugins.get(pid)
++    fn = getattr(mod, "on_menu", None) if mod else None
++    if not callable(fn):
++        return ["none"]
++    try:
++        r = fn(str(item), str(text), int(chat_id))
++    except Exception as e:
++        return ["error", _err(e)]
++    if r is None or r is False or r is True:
++        return ["none"]
++    return ["text", str(r)]
 +
 +
 +def unload(pid):
@@ -23008,6 +23720,13 @@ index 0000000..2d74f6f
 +    if cmd == "rev":
 +        return args[::-1]
 +    return None
+diff --git a/plugins/sg_users.json b/plugins/sg_users.json
+new file mode 100644
+index 0000000..9043b57
+--- /dev/null
++++ b/plugins/sg_users.json
+@@ -0,0 +1 @@
++{"users": []}
 diff --git a/plugins/shrug.py b/plugins/shrug.py
 new file mode 100644
 index 0000000..96cd9c4

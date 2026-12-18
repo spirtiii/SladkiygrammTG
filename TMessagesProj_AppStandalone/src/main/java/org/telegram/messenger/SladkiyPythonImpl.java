@@ -69,6 +69,15 @@ public class SladkiyPythonImpl implements SladkiyPython.Engine {
     }
 
     @Override
+    public String[] onMenu(String id, String item, String text, long chatId) {
+        try {
+            return toArray(host().callAttr("on_menu", id, item, text, chatId));
+        } catch (Throwable e) {
+            return new String[]{"error", String.valueOf(e.getMessage())};
+        }
+    }
+
+    @Override
     public void unload(String id) {
         try {
             host().callAttr("unload", id);

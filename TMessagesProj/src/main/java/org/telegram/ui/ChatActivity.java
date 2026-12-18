@@ -34994,6 +34994,14 @@ public class ChatActivity extends BaseFragment implements
         if (selectedObject == null || getParentActivity() == null) {
             return;
         }
+        if (option >= org.telegram.messenger.SladkiyPlugins.MENU_BASE && option < org.telegram.messenger.SladkiyPlugins.MENU_BASE + 100) {
+            org.telegram.messenger.SladkiyPlugins.runMenuItem(option - org.telegram.messenger.SladkiyPlugins.MENU_BASE, selectedObject, getDialogId(), currentAccount);
+            selectedObject = null;
+            selectedObjectGroup = null;
+            selectedObjectToEditCaption = null;
+            closeMenu(true);
+            return;
+        }
         boolean preserveDim = false;
         switch (option) {
             case OPTION_RETRY: {
@@ -47368,6 +47376,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
@@ -47733,6 +47742,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
