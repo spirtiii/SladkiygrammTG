@@ -42,6 +42,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_FONT = 19;
     private static final int ID_SOUND = 20;
     private static final int ID_ICON = 21;
+    private static final int ID_RESTART = 22;
     private static final int ID_THEME = 500;
 
     @Override
@@ -103,7 +104,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
         }
         items.add(UItem.asCheck(ID_SNOW, "Снегопад").setChecked(SladkiyConfig.snow));
         items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
-        items.add(UItem.asShadow("Размытие делает шапку, меню и панели полупрозрачными. Снег идёт в шапке и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
+        items.add(UItem.asButton(ID_RESTART, R.drawable.msg_retry, "Перезапустить и применить"));
+        items.add(UItem.asShadow("Размытие и жидкое стекло включаются после перезапуска приложения — нажми кнопку выше. Снег идёт в шапке списка чатов и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
 
         items.add(UItem.asHeader("Реклама 🚫"));
         items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
@@ -170,6 +172,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_PLUGINS:
                 presentFragment(new SladkiyPluginsActivity());
                 return;
+            case ID_RESTART:
+                restartApp();
+                return;
             case ID_STORE:
                 presentFragment(new SladkiyStoreActivity());
                 return;
@@ -219,6 +224,17 @@ public class SladkiySettingsActivity extends UniversalFragment {
         if (listView != null && listView.adapter != null) {
             listView.adapter.update(false);
         }
+    }
+
+    private void restartApp() {
+        SladkiyConfig.save();
+        LiteMode.savePreference();
+        android.app.Activity activity = getParentActivity();
+        if (activity == null) return;
+        android.content.Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
+        if (launch == null) return;
+        activity.startActivity(android.content.Intent.makeRestartActivityTask(launch.getComponent()));
+        org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> Runtime.getRuntime().exit(0), 300);
     }
 
     private static int countEnabledPlugins() {

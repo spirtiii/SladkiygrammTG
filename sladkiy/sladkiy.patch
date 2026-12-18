@@ -1755,6 +1755,65 @@ index 0000000..2f748fb
 +        return m.length() > 200 ? m.substring(0, 200) : m;
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyLogoDrawable.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyLogoDrawable.java
+new file mode 100644
+index 0000000..46b707e
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyLogoDrawable.java
+@@ -0,0 +1,53 @@
++package org.telegram.messenger;
++
++import android.graphics.Canvas;
++import android.graphics.ColorFilter;
++import android.graphics.PixelFormat;
++import android.graphics.Rect;
++import android.graphics.drawable.Drawable;
++import android.text.TextPaint;
++
++/** SladkiyGram: надпись «SladkiyGram» вместо картинки-логотипа Telegram. */
++public class SladkiyLogoDrawable extends Drawable {
++
++    private static final String TEXT = "SladkiyGram";
++    private final TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
++
++    public SladkiyLogoDrawable() {
++        paint.setTypeface(AndroidUtilities.bold());
++        paint.setTextSize(AndroidUtilities.dp(20));
++        paint.setColor(0xFFFFFFFF);
++    }
++
++    @Override
++    public void draw(Canvas canvas) {
++        Rect b = getBounds();
++        float y = b.exactCenterY() - (paint.descent() + paint.ascent()) / 2f;
++        canvas.drawText(TEXT, b.left, y, paint);
++    }
++
++    @Override
++    public int getIntrinsicWidth() {
++        return (int) Math.ceil(paint.measureText(TEXT));
++    }
++
++    @Override
++    public int getIntrinsicHeight() {
++        return AndroidUtilities.dp(22);
++    }
++
++    @Override
++    public void setAlpha(int alpha) {
++        paint.setAlpha(alpha);
++    }
++
++    @Override
++    public void setColorFilter(ColorFilter colorFilter) {
++        paint.setColorFilter(colorFilter);
++    }
++
++    @Override
++    public int getOpacity() {
++        return PixelFormat.TRANSLUCENT;
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyPlugins.java
 new file mode 100644
 index 0000000..a9babc2
@@ -2936,10 +2995,10 @@ index 0000000..10b413c
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 0000000..c65d24f
+index 0000000..17884c3
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,252 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
@@ -2984,6 +3043,7 @@ index 0000000..c65d24f
 +    private static final int ID_FONT = 19;
 +    private static final int ID_SOUND = 20;
 +    private static final int ID_ICON = 21;
++    private static final int ID_RESTART = 22;
 +    private static final int ID_THEME = 500;
 +
 +    @Override
@@ -3045,7 +3105,8 @@ index 0000000..c65d24f
 +        }
 +        items.add(UItem.asCheck(ID_SNOW, "Снегопад").setChecked(SladkiyConfig.snow));
 +        items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
-+        items.add(UItem.asShadow("Размытие делает шапку, меню и панели полупрозрачными. Снег идёт в шапке и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
++        items.add(UItem.asButton(ID_RESTART, R.drawable.msg_retry, "Перезапустить и применить"));
++        items.add(UItem.asShadow("Размытие и жидкое стекло включаются после перезапуска приложения — нажми кнопку выше. Снег идёт в шапке списка чатов и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
 +
 +        items.add(UItem.asHeader("Реклама 🚫"));
 +        items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
@@ -3112,6 +3173,9 @@ index 0000000..c65d24f
 +            case ID_PLUGINS:
 +                presentFragment(new SladkiyPluginsActivity());
 +                return;
++            case ID_RESTART:
++                restartApp();
++                return;
 +            case ID_STORE:
 +                presentFragment(new SladkiyStoreActivity());
 +                return;
@@ -3161,6 +3225,17 @@ index 0000000..c65d24f
 +        if (listView != null && listView.adapter != null) {
 +            listView.adapter.update(false);
 +        }
++    }
++
++    private void restartApp() {
++        SladkiyConfig.save();
++        LiteMode.savePreference();
++        android.app.Activity activity = getParentActivity();
++        if (activity == null) return;
++        android.content.Intent launch = activity.getPackageManager().getLaunchIntentForPackage(activity.getPackageName());
++        if (launch == null) return;
++        activity.startActivity(android.content.Intent.makeRestartActivityTask(launch.getComponent()));
++        org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> Runtime.getRuntime().exit(0), 300);
 +    }
 +
 +    private static int countEnabledPlugins() {
@@ -3330,6 +3405,44 @@ index 0000000..6f54a17
 +        return false;
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
+index 81ccaa5..115629e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Stories/DialogStoriesCell.java
+@@ -336,11 +336,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+         telegramLogoView = new ImageView(context);
+         telegramLogoView.setContentDescription(getString(R.string.AppName));
+         telegramLogoView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+-        telegramLogoView.setImageResource(R.drawable.telegram_logo_2);
++        telegramLogoView.setImageDrawable(new org.telegram.messenger.SladkiyLogoDrawable()); // SladkiyGram
+         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
+         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+         telegramLogoView.setFocusableInTouchMode(true);
+-        addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
++        addView(telegramLogoView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 22));
+ 
+         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
+         statusDrawable.center = true;
+@@ -983,8 +983,19 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
+         }
+ 
+         canvas.restore();
++        // SladkiyGram: снег в шапке списка чатов
++        if (org.telegram.messenger.SladkiyConfig.snowEnabled()) {
++            if (sladkiySnow == null) {
++                sladkiySnow = new org.telegram.ui.Components.SnowflakesEffect(0);
++            }
++            sladkiySnow.onDraw(this, canvas);
++        } else {
++            sladkiySnow = null;
++        }
+     }
+ 
++    private org.telegram.ui.Components.SnowflakesEffect sladkiySnow;
++
+     private LinearGradient ellipsizeGradient;
+     private Matrix ellipsizeGradientMatrix;
+     private Paint ellipsizePaint;
 diff --git a/TMessagesProj/src/main/res/mipmap-hdpi/sg_icon_bg_0.png b/TMessagesProj/src/main/res/mipmap-hdpi/sg_icon_bg_0.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..c65512036ab05b610d3ac392404f336937f368e4
