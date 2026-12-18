@@ -1,8 +1,9 @@
 # SladkiyGram: загрузчик Python-плагинов.
 # Плагин — файл .py. В нём можно определить:
 #   meta = {"name": "...", "description": "...", "author": "...", "version": "1.0"}
-#   def on_command(cmd, args, chat_id): return "ответ" или None
+#   def on_command(cmd, args, chat_id): return "ответ", None (не моя команда) или False (выполнено, не отправлять)
 #   def on_send(text, chat_id): return новый текст, None (не менять) или False (не отправлять)
+#   def on_message(text, chat_id, sender_id): входящее сообщение; return текст ответа или None
 # Внутри плагина доступен объект sg: sg.toast(t), sg.log(t), sg.get(k, default), sg.set(k, v), sg.version, sg.author
 import importlib.util
 import re
@@ -61,7 +62,8 @@ def load(pid, path):
                 str(meta.get("author", "")),
                 str(meta.get("version", "")),
                 "1" if callable(getattr(mod, "on_send", None)) else "0",
-                "1" if callable(getattr(mod, "on_command", None)) else "0"]
+                "1" if callable(getattr(mod, "on_command", None)) else "0",
+                "1" if callable(getattr(mod, "on_message", None)) else "0"]
     except Exception as e:
         _plugins.pop(pid, None)
         return [_err(e)]
@@ -87,6 +89,20 @@ def on_send(pid, text, chat_id):
     return ["text", str(r)]
 
 
+def on_message(pid, text, chat_id, sender_id):
+    mod = _plugins.get(pid)
+    fn = getattr(mod, "on_message", None) if mod else None
+    if not callable(fn):
+        return ["none"]
+    try:
+        r = fn(str(text), int(chat_id), int(sender_id))
+    except Exception as e:
+        return ["error", _err(e)]
+    if r is None or r is False or r is True:
+        return ["none"]
+    return ["text", str(r)]
+
+
 def on_command(pid, cmd, args, chat_id):
     mod = _plugins.get(pid)
     fn = getattr(mod, "on_command", None) if mod else None
@@ -96,6 +112,8 @@ def on_command(pid, cmd, args, chat_id):
         r = fn(str(cmd), str(args), int(chat_id))
     except Exception as e:
         return ["error", _err(e)]
-    if r is None or r is False or r is True:
+    if r is False:
+        return ["cancel"]  # команда выполнена, сообщение не отправлять
+    if r is None or r is True:
         return ["none"]
     return ["text", str(r)]

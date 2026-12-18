@@ -9017,6 +9017,9 @@ public class MessageObject {
             return;
         }
         boolean hasUrls = applyEntities();
+        if (type == TYPE_TEXT) {
+            messageText = SladkiyEdits.decorate(this, messageText); // SladkiyGram: старый текст под сообщением
+        }
         boolean noforwards = messageOwner != null && messageOwner.noforwards;
         if (!noforwards) {
             final long dialogId = getDialogId();

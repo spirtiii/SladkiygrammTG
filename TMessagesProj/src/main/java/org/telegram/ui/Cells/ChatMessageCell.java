@@ -15639,7 +15639,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return LocaleController.formatSmallDateChat(current.realDate) + ", " + LocaleController.getInstance().getFormatterDay().format((long) (current.realDate) * 1000);
         } else if (current.isRepostPreview) {
             return LocaleController.formatSmallDateChat(message.messageOwner.date) + ", " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
-        } else if (edited) {
+        } else if (edited && !org.telegram.messenger.SladkiyEdits.hideEditedLabel(current)) {
             if (AppGlobalConfig.getInstance(current.currentAccount).messagePrimaryEditedDate.get()) {
                 if (editDate == 0 && current.isEditing()) {
                     editDate = ConnectionsManager.getInstance(current.currentAccount).getCurrentTime();
@@ -15769,8 +15769,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
         }
-        if (org.telegram.messenger.SladkiyConfig.isDeleted(currentAccount, currentMessageObject)) {
+        final boolean sgDeleted = org.telegram.messenger.SladkiyConfig.isDeleted(currentAccount, currentMessageObject);
+        if (sgDeleted) {
             currentTimeString = TextUtils.concat("удалено ", currentTimeString); // SladkiyGram
+        }
+        if (sgDeleted && org.telegram.messenger.SladkiyConfig.deletedFaded) {
+            setAlpha(0.5f); // SladkiyGram: удалённые полупрозрачные
+        } else if (getAlpha() == 0.5f) {
+            setAlpha(1f);
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {

@@ -1,0 +1,60 @@
+{
+  "plugins": [
+    {
+      "file": "afk.py",
+      "name": "Автоответчик",
+      "description": ".afk текст — включить, .afk off — выключить. Отвечает в личке, пока ты офлайн",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/afk.py"
+    },
+    {
+      "file": "upside.py",
+      "name": "Перевёртыш",
+      "description": ".ud text → ʇxǝʇ вверх ногами (латиница)",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/upside.py"
+    },
+    {
+      "file": "reverse.py",
+      "name": "Наоборот",
+      "description": ".rev привет → тевирп",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/reverse.py"
+    },
+    {
+      "file": "shrug.py",
+      "name": "Пожимашки",
+      "description": "Заменяет /shrug, /tableflip, /lenny на смайлы из символов",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/shrug.py"
+    },
+    {
+      "file": "counter.py",
+      "name": "Счётчик сообщений",
+      "description": "Считает, сколько ты отправил сообщений. .count — показать",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/counter.py"
+    },
+    {
+      "file": "newyear.py",
+      "name": "До Нового года",
+      "description": ".ny — сколько осталось до Нового года 🎄",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/newyear.py"
+    },
+    {
+      "file": "hearts.py",
+      "name": "Сердечки",
+      "description": ".love — радуга из сердечек, .love имя — признание",
+      "author": "tapokCLD",
+      "version": "1.0",
+      "url": "https://raw.githubusercontent.com/spirtiii/SladkiygrammTG/main/plugins/hearts.py"
+    }
+  ]
+}

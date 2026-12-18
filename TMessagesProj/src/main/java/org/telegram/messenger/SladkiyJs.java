@@ -34,7 +34,7 @@ public class SladkiyJs {
         public String author = "";
         public String version = "";
         public String error;
-        public boolean py, pySend, pyCommand;
+        public boolean py, pySend, pyCommand, pyMessage;
         Scriptable scope;
 
         public boolean hasOnSend() {
@@ -46,9 +46,14 @@ public class SladkiyJs {
             if (py) return pyCommand && error == null;
             return scope != null && scope.get("onCommand", scope) instanceof Function;
         }
+
+        public boolean hasOnMessage() {
+            if (py) return pyMessage && error == null;
+            return scope != null && scope.get("onMessage", scope) instanceof Function;
+        }
     }
 
-    public static final String VERSION = "2.0";
+    public static final String VERSION = "3.0";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 
@@ -113,6 +118,11 @@ public class SladkiyJs {
     /** @return текст ответа или null, если плагин не знает команду */
     public static Object onCommand(Plugin p, String cmd, String args, long chatId) {
         return call(p, "onCommand", cmd, args, (double) chatId);
+    }
+
+    /** Входящее сообщение. @return текст ответа или null */
+    public static Object onMessage(Plugin p, String text, long chatId, long senderId) {
+        return call(p, "onMessage", text, (double) chatId, (double) senderId);
     }
 
     private static Object call(Plugin p, String fn, Object... args) {

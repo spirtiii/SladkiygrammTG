@@ -7,7 +7,7 @@ package org.telegram.messenger;
 public class SladkiyPython {
 
     public interface Engine {
-        /** @return [ошибка или "", имя, описание, автор, версия, есть on_send "1"/"0", есть on_command "1"/"0"] */
+        /** @return [ошибка или "", имя, описание, автор, версия, on_send "1"/"0", on_command "1"/"0", on_message "1"/"0"] */
         String[] load(String id, String path);
 
         /** @return ["text", новый текст] / ["none"] / ["cancel"] / ["error", сообщение] */
@@ -17,6 +17,9 @@ public class SladkiyPython {
         String[] onCommand(String id, String cmd, String args, long chatId);
 
         void unload(String id);
+
+        /** @return ["text", ответ] / ["none"] / ["error", сообщение] */
+        String[] onMessage(String id, String text, long chatId, long senderId);
     }
 
     public static volatile Engine engine;

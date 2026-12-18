@@ -147,6 +147,7 @@ public class SladkiyPlugins {
             p.version = r[4];
             p.pySend = "1".equals(r[5]);
             p.pyCommand = "1".equals(r[6]);
+            p.pyMessage = r.length > 7 && "1".equals(r[7]);
         }
         return p;
     }
@@ -174,6 +175,7 @@ public class SladkiyPlugins {
         if (eng == null) return null;
         String[] r = eng.onCommand(p.id, cmd, args, chatId);
         if (r == null || r.length == 0) return null;
+        if ("cancel".equals(r[0])) return Boolean.FALSE;
         if ("text".equals(r[0]) && r.length > 1) return r[1];
         if ("error".equals(r[0]) && r.length > 1) p.error = r[1];
         return null;
@@ -262,6 +264,7 @@ public class SladkiyPlugins {
             for (SladkiyJs.Plugin p : loaded.values()) {
                 if (!enabled.contains(p.id) || !p.hasOnCommand()) continue;
                 Object r = callCommand(p, cmd, args, chatId);
+                if (r == Boolean.FALSE) return null;
                 if (r instanceof String) {
                     result = (String) r;
                     break;
@@ -275,6 +278,56 @@ public class SladkiyPlugins {
             if (r instanceof String) result = (String) r;
         }
         return result;
+    }
+
+    // ===================== входящие сообщения =====================
+
+    private static final DispatchQueue queue = new DispatchQueue("sladkiyPlugins");
+    private static final java.util.HashMap<Long, Long> lastReply = new java.util.HashMap<>();
+
+    /** Новое входящее сообщение: отдать плагинам с on_message, их ответ отправить в тот же чат. */
+    public static void onIncoming(int account, org.telegram.tgnet.TLRPC.Message m) {
+        if (m == null || m.out || m.post || m.id <= 0 || m.message == null || m.message.isEmpty()) return;
+        // только свежие сообщения: не отвечаем на то, что догрузилось после долгого офлайна
+        if (Math.abs(org.telegram.tgnet.ConnectionsManager.getInstance(account).getCurrentTime() - m.date) > 120) return;
+        if (prefs().getStringSet("enabled", new HashSet<>()).isEmpty()) return;
+        final long dialogId = MessageObject.getDialogId(m);
+        final long senderId = MessageObject.getFromChatId(m);
+        final String text = m.message;
+        queue.postRunnable(() -> {
+            String reply = null;
+            synchronized (SladkiyPlugins.class) {
+                ensureReady();
+                Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
+                for (SladkiyJs.Plugin p : loaded.values()) {
+                    if (!enabled.contains(p.id) || !p.hasOnMessage()) continue;
+                    Object r;
+                    if (p.py) {
+                        SladkiyPython.Engine eng = SladkiyPython.engine;
+                        if (eng == null) continue;
+                        String[] res = eng.onMessage(p.id, text, dialogId, senderId);
+                        r = res != null && res.length > 1 && "text".equals(res[0]) ? res[1] : null;
+                        if (res != null && res.length > 1 && "error".equals(res[0])) p.error = res[1];
+                    } else {
+                        r = SladkiyJs.onMessage(p, text, dialogId, senderId);
+                    }
+                    if (r instanceof String && !((String) r).isEmpty()) {
+                        reply = (String) r;
+                        break;
+                    }
+                }
+            }
+            if (reply == null) return;
+            long now = System.currentTimeMillis();
+            synchronized (lastReply) {
+                Long prev = lastReply.get(dialogId);
+                if (prev != null && now - prev < 10_000) return; // не чаще раза в 10 секунд на чат
+                lastReply.put(dialogId, now);
+            }
+            final String out = reply;
+            AndroidUtilities.runOnUIThread(() ->
+                    SendMessagesHelper.getInstance(account).sendMessage(SendMessagesHelper.SendMessageParams.of(out, dialogId)));
+        });
     }
 
     private static byte[] readAll(InputStream in) throws java.io.IOException {

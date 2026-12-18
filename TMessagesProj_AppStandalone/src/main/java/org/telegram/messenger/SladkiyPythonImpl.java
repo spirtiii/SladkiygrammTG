@@ -60,6 +60,15 @@ public class SladkiyPythonImpl implements SladkiyPython.Engine {
     }
 
     @Override
+    public String[] onMessage(String id, String text, long chatId, long senderId) {
+        try {
+            return toArray(host().callAttr("on_message", id, text, chatId, senderId));
+        } catch (Throwable e) {
+            return new String[]{"error", String.valueOf(e.getMessage())};
+        }
+    }
+
+    @Override
     public void unload(String id) {
         try {
             host().callAttr("unload", id);

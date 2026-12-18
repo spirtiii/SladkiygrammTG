@@ -3,7 +3,13 @@ package org.telegram.ui;
 import android.view.View;
 
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
+import org.telegram.messenger.SladkiyEdits;
+import org.telegram.messenger.SladkiyJs;
+import org.telegram.messenger.SladkiyPlugins;
+import org.telegram.messenger.SladkiyThemes;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -27,6 +33,11 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_BLUR = 11;
     private static final int ID_GLASS = 12;
     private static final int ID_SNOW = 13;
+    private static final int ID_STORE = 14;
+    private static final int ID_FADED = 15;
+    private static final int ID_EDITS = 16;
+    private static final int ID_IDS = 17;
+    private static final int ID_THEME = 500;
 
     @Override
     public boolean onFragmentCreate() {
@@ -41,9 +52,18 @@ public class SladkiySettingsActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        items.add(UItem.asHeader("Сладкие темы 🎨"));
+        int current = SladkiyThemes.currentId();
+        for (int i = 0; i < SladkiyThemes.ALL.length; i++) {
+            SladkiyThemes.Sweet s = SladkiyThemes.ALL[i];
+            items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
+        }
+        items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
+
         items.add(UItem.asHeader("Плагины 🧩"));
-        items.add(UItem.asButton(ID_PLUGINS, org.telegram.messenger.R.drawable.msg_addbot, "Плагины", String.valueOf(countEnabledPlugins())));
-        items.add(UItem.asShadow("Плагины на Python: команды прямо в чате (.help, .calc, .zb, .tr) и свои плагины по ссылке."));
+        items.add(UItem.asButton(ID_PLUGINS, R.drawable.msg_addbot, "Мои плагины", String.valueOf(countEnabledPlugins())));
+        items.add(UItem.asButton(ID_STORE, R.drawable.msg_add, "Магазин плагинов"));
+        items.add(UItem.asShadow("Плагины на Python: команды прямо в чате (.help, .calc, .zb, .tr), автоответчик и многое другое."));
 
         items.add(UItem.asHeader("Режим призрака 👻"));
         items.add(UItem.asCheck(ID_GHOST_ALL, "Включить всё сразу").setChecked(SladkiyConfig.isGhostFull()));
@@ -53,14 +73,16 @@ public class SladkiySettingsActivity extends UniversalFragment {
         items.add(UItem.asCheck(ID_STORIES, "Смотреть истории незаметно").setChecked(SladkiyConfig.ghostStories));
         items.add(UItem.asShadow("Собеседники не увидят, что ты в сети, печатаешь или прочитал. Если ответишь в чате, Telegram всё равно отметит его прочитанным."));
 
-        items.add(UItem.asHeader("Удалённые сообщения 🗑"));
+        items.add(UItem.asHeader("Удалённые и изменённые 🗑"));
         items.add(UItem.asCheck(ID_DELETED, "Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
-        items.add(UItem.asButton(ID_CLEAR_DELETED, "Забыть пометки", String.valueOf(SladkiyConfig.deletedCount())));
-        items.add(UItem.asShadow("Если собеседник удалит сообщение, оно останется у тебя с пометкой «удалено». Работает для сообщений, которые уже успели загрузиться."));
+        items.add(UItem.asCheck(ID_FADED, "Удалённые полупрозрачные").setChecked(SladkiyConfig.deletedFaded));
+        items.add(UItem.asCheck(ID_EDITS, "Показывать, что было до правки").setChecked(SladkiyConfig.keepEdits));
+        items.add(UItem.asButton(ID_CLEAR_DELETED, "Забыть сохранённое", String.valueOf(SladkiyConfig.deletedCount() + SladkiyEdits.count())));
+        items.add(UItem.asShadow("Удалённое сообщение остаётся с пометкой «удалено». У изменённого вместо «изменено» снизу мелким шрифтом виден старый текст. Работает для сообщений, которые SladkiyGram успел увидеть до удаления или правки."));
 
-        items.add(UItem.asHeader("Реклама 🚫"));
-        items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
-        items.add(UItem.asShadow("Скрывает рекламу в каналах и пункты Premium и Business в настройках."));
+        items.add(UItem.asHeader("Профиль 🪪"));
+        items.add(UItem.asCheck(ID_IDS, "Показывать ID и год регистрации").setChecked(SladkiyConfig.showIds));
+        items.add(UItem.asShadow("В профиле человека появится его ID (нажми, чтобы скопировать) и примерный год регистрации — он считается по ID, поэтому неточный."));
 
         items.add(UItem.asHeader("Эффекты ✨"));
         if (LiteMode.isBlurSupported()) {
@@ -69,13 +91,22 @@ public class SladkiySettingsActivity extends UniversalFragment {
         }
         items.add(UItem.asCheck(ID_SNOW, "Снегопад").setChecked(SladkiyConfig.snow));
         items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь").setChecked(SladkiyConfig.candyRain));
-        items.add(UItem.asShadow("Размытие делает шапку, меню и панели полупрозрачными. Снег идёт в шапке и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭. Конфетный дождь есть только в SladkiyGram."));
+        items.add(UItem.asShadow("Размытие делает шапку, меню и панели полупрозрачными. Снег идёт в шапке и на фоне чатов. Конфетный дождь — когда в чате пишут 🍬 или 🍭."));
 
-        items.add(UItem.asCenterShadow("SladkiyGram " + org.telegram.messenger.SladkiyJs.VERSION + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
+        items.add(UItem.asHeader("Реклама 🚫"));
+        items.add(UItem.asCheck(ID_ADS, "Убрать рекламу").setChecked(SladkiyConfig.noAds));
+        items.add(UItem.asShadow("Скрывает рекламу в каналах и пункты Premium и Business в настройках."));
+
+        items.add(UItem.asCenterShadow("SladkiyGram " + SladkiyJs.VERSION + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
     }
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id >= ID_THEME && item.id - ID_THEME < SladkiyThemes.ALL.length) {
+            SladkiyThemes.apply(SladkiyThemes.ALL[item.id - ID_THEME], view);
+            listView.adapter.update(true);
+            return;
+        }
         switch (item.id) {
             case ID_GHOST_ALL:
                 SladkiyConfig.setGhostFull(!SladkiyConfig.isGhostFull());
@@ -95,9 +126,19 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_DELETED:
                 SladkiyConfig.keepDeleted = !SladkiyConfig.keepDeleted;
                 break;
+            case ID_FADED:
+                SladkiyConfig.deletedFaded = !SladkiyConfig.deletedFaded;
+                break;
+            case ID_EDITS:
+                SladkiyConfig.keepEdits = !SladkiyConfig.keepEdits;
+                break;
+            case ID_IDS:
+                SladkiyConfig.showIds = !SladkiyConfig.showIds;
+                break;
             case ID_CLEAR_DELETED:
                 SladkiyConfig.clearDeleted();
-                BulletinFactory.of(this).createSimpleBulletin(org.telegram.messenger.R.raw.done, "Пометки очищены").show();
+                SladkiyEdits.clear();
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Сохранённое очищено").show();
                 break;
             case ID_ADS:
                 SladkiyConfig.noAds = !SladkiyConfig.noAds;
@@ -117,6 +158,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_PLUGINS:
                 presentFragment(new SladkiyPluginsActivity());
                 return;
+            case ID_STORE:
+                presentFragment(new SladkiyStoreActivity());
+                return;
             default:
                 return;
         }
@@ -128,7 +172,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         LiteMode.savePreference();
-        org.telegram.ui.ActionBar.Theme.reloadWallpaper(true);
+        Theme.reloadWallpaper(true);
     }
 
     @Override
@@ -141,8 +185,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
 
     private static int countEnabledPlugins() {
         int n = 0;
-        for (org.telegram.messenger.SladkiyJs.Plugin p : org.telegram.messenger.SladkiyPlugins.list()) {
-            if (org.telegram.messenger.SladkiyPlugins.isEnabled(p.id)) n++;
+        for (SladkiyJs.Plugin p : SladkiyPlugins.list()) {
+            if (SladkiyPlugins.isEnabled(p.id)) n++;
         }
         return n;
     }

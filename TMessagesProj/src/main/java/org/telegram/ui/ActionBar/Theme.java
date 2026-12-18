@@ -1513,6 +1513,30 @@ public class Theme {
             accentBaseColor = themeAccentsMap.get(0).accentColor;
         }
 
+        /** SladkiyGram: добавить встроенный акцент (тему) с градиентами. */
+        public ThemeAccent addSladkiyAccent(int id, int accent, int out1, int out2, int out3, int out4,
+                                            int bg, int bg1, int bg2, int bg3) {
+            ThemeAccent a = new ThemeAccent();
+            a.id = id;
+            a.isDefault = true;
+            a.parentTheme = this;
+            a.accentColor = accent;
+            a.myMessagesAccentColor = out1;
+            a.myMessagesGradientAccentColor1 = out2;
+            a.myMessagesGradientAccentColor2 = out3;
+            a.myMessagesGradientAccentColor3 = out4;
+            a.backgroundOverrideColor = bg;
+            a.backgroundGradientOverrideColor1 = bg1;
+            a.backgroundGradientOverrideColor2 = bg2;
+            a.backgroundGradientOverrideColor3 = bg3;
+            a.backgroundRotation = 45;
+            a.patternIntensity = 0.5f;
+            themeAccentsMap.put(id, a);
+            themeAccents.add(a);
+            defaultAccentCount++;
+            return a;
+        }
+
         @UiThread
         private void loadThemeDocument() {
             loaded = false;
@@ -3783,6 +3807,7 @@ public class Theme {
                 new int[]    {          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0 },
                 new int[]    {          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0,          0 }
                 );
+        org.telegram.messenger.SladkiyThemes.addTo(themeInfo); // SladkiyGram: сладкие темы
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Day", themeInfo);
@@ -3807,6 +3832,7 @@ public class Theme {
                 new int[]    {                            45,                           135,                             0,                           180,                             0,                             0,                             0,                             0,                             0,                             0,                             0,                             0,                             0,                             0 },
                 new int[]    {                            34,                            47,                            52,                            48,                            54,                            50,                            37,                            56,                            48,                            49,                            40,                            64,                            38,                            48 }
                 );
+        org.telegram.messenger.SladkiyThemes.addTo(themeInfo); // SladkiyGram: сладкие темы
         sortAccents(themeInfo);
         themes.add(themeInfo);
         themesDict.put("Night", themeInfo);

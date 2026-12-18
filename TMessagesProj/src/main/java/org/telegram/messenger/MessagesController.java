@@ -16719,6 +16719,10 @@ public class MessagesController extends BaseController implements NotificationCe
                         message.out = true;
                     }
                 }
+                SladkiyEdits.seen(currentAccount, message); // SladkiyGram
+                if (!(baseUpdate instanceof TL_update.TL_updateNewScheduledMessage)) {
+                    SladkiyPlugins.onIncoming(currentAccount, message); // SladkiyGram: плагины видят входящие
+                }
                 if (message instanceof TLRPC.TL_messageEmpty) {
                     continue;
                 }
@@ -17663,6 +17667,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         message.out = true;
                     }
                 }
+                SladkiyEdits.onEdit(currentAccount, message); // SladkiyGram: история правок
                 if (!message.out) {
                     long from_id = DialogObject.getPeerDialogId(message.from_id);
                     if (from_id == clientUserId) {

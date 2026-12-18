@@ -28,6 +28,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
     private static final int ID_ADD = 1;
     private static final int ID_HOWTO = 2;
     private static final int ID_RELOAD = 3;
+    private static final int ID_STORE = 4;
     private static final int ID_PLUGIN = 1000;
 
     private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
@@ -49,6 +50,9 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             "def on_send(text, chat_id):\n" +
             "    return text.replace(\"лол\", \"😂\")\n" +
             "    # None — не менять, False — не отправлять\n\n" +
+            "# входящее сообщение (автоответчик и т.п.)\n" +
+            "def on_message(text, chat_id, sender_id):\n" +
+            "    return None  # или текст ответа\n\n" +
             "Ещё есть: sg.toast(текст), sg.get(ключ), sg.set(ключ, значение).\n" +
             "Старые плагины на JavaScript (.js) тоже работают.\n\n" +
             "Залей файл на GitHub и добавь его по ссылке.";
@@ -57,6 +61,14 @@ public class SladkiyPluginsActivity extends UniversalFragment {
     public boolean onFragmentCreate() {
         plugins.addAll(SladkiyPlugins.list());
         return super.onFragmentCreate();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (listView != null && listView.adapter != null) {
+            refresh();
+        }
     }
 
     @Override
@@ -83,6 +95,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         } else {
             items.add(UItem.asShadow("Нажми, чтобы включить или выключить. Удерживай, чтобы удалить."));
         }
+        items.add(UItem.asButton(ID_STORE, R.drawable.msg_addbot, "Магазин плагинов"));
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
         items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
         items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
@@ -100,6 +113,9 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         switch (item.id) {
             case ID_ADD:
                 showAddDialog();
+                break;
+            case ID_STORE:
+                presentFragment(new SladkiyStoreActivity());
                 break;
             case ID_HOWTO:
                 showDialog(new AlertDialog.Builder(getParentActivity())

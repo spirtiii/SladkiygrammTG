@@ -30,6 +30,9 @@ public class SladkiyConfig {
     public static boolean noAds;         // без рекламы
     public static boolean candyRain;     // конфетный дождь на 🍬
     public static boolean snow;          // снегопад в чатах и шапке
+    public static boolean keepEdits;     // история правок
+    public static boolean deletedFaded;  // удалённые полупрозрачные
+    public static boolean showIds;       // ID в профиле
     public static final String CREATOR = "tapokCLD";
     public static final String YEAR = "2026";
 
@@ -52,6 +55,9 @@ public class SladkiyConfig {
         noAds = p.getBoolean("noAds", true);
         candyRain = p.getBoolean("candyRain", true);
         snow = p.getBoolean("snow", true);
+        keepEdits = p.getBoolean("keepEdits", true);
+        deletedFaded = p.getBoolean("deletedFaded", true);
+        showIds = p.getBoolean("showIds", true);
         Set<String> set = p.getStringSet("deleted", null);
         if (set != null) deleted.addAll(set);
     }
@@ -66,6 +72,9 @@ public class SladkiyConfig {
                 .putBoolean("noAds", noAds)
                 .putBoolean("candyRain", candyRain)
                 .putBoolean("snow", snow)
+                .putBoolean("keepEdits", keepEdits)
+                .putBoolean("deletedFaded", deletedFaded)
+                .putBoolean("showIds", showIds)
                 .apply();
     }
 
@@ -178,6 +187,42 @@ public class SladkiyConfig {
         if (ApplicationLoader.applicationContext == null) return false;
         load();
         return snow;
+    }
+
+    // ===================== ID и дата регистрации =====================
+
+    public static boolean showIdsEnabled() {
+        load();
+        return showIds;
+    }
+
+    // Опорные точки «ID → месяц регистрации» (приблизительно, по открытой статистике)
+    private static final long[] REG_IDS = {0L, 100_000_000L, 200_000_000L, 300_000_000L, 400_000_000L, 600_000_000L,
+            800_000_000L, 1_000_000_000L, 1_500_000_000L, 2_000_000_000L, 5_000_000_000L, 5_500_000_000L,
+            6_000_000_000L, 6_500_000_000L, 7_000_000_000L, 7_500_000_000L, 8_000_000_000L, 8_500_000_000L};
+    private static final int[] REG_MONTHS = {2013 * 12 + 7, 2015 * 12 + 2, 2017 * 12 + 7, 2018 * 12 + 6, 2019 * 12 + 4,
+            2020 * 12 + 2, 2020 * 12 + 11, 2021 * 12 + 3, 2021 * 12 + 9, 2022 * 12 + 1, 2022 * 12, 2022 * 12 + 7,
+            2023 * 12 + 1, 2023 * 12 + 7, 2024 * 12 + 2, 2024 * 12 + 8, 2025 * 12 + 2, 2025 * 12 + 9};
+
+    public static String idSubtitle(long userId) {
+        if (userId <= 0) return "ID";
+        int i = REG_IDS.length - 1;
+        for (int k = 0; k < REG_IDS.length - 1; k++) {
+            if (userId < REG_IDS[k + 1]) {
+                i = k;
+                break;
+            }
+        }
+        int month;
+        if (i >= REG_IDS.length - 1) {
+            month = REG_MONTHS[REG_MONTHS.length - 1];
+        } else {
+            double f = (double) (userId - REG_IDS[i]) / (REG_IDS[i + 1] - REG_IDS[i]);
+            month = (int) Math.round(REG_MONTHS[i] + f * (REG_MONTHS[i + 1] - REG_MONTHS[i]));
+        }
+        int year = month / 12;
+        if (i >= REG_IDS.length - 1) return "ID · регистрация ≈ " + year + " или позже · нажми, чтобы скопировать";
+        return "ID · регистрация ≈ " + year + " г. (примерно) · нажми, чтобы скопировать";
     }
 
     // ===================== конфетный дождь =====================
