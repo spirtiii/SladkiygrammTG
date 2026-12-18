@@ -6,6 +6,7 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
 import org.telegram.messenger.SladkiyEdits;
+import org.telegram.messenger.SladkiyExtras;
 import org.telegram.messenger.SladkiyJs;
 import org.telegram.messenger.SladkiyPlugins;
 import org.telegram.messenger.SladkiyThemes;
@@ -37,6 +38,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_FADED = 15;
     private static final int ID_EDITS = 16;
     private static final int ID_IDS = 17;
+    private static final int ID_HIDDEN = 18;
+    private static final int ID_FONT = 19;
+    private static final int ID_SOUND = 20;
+    private static final int ID_ICON = 21;
     private static final int ID_THEME = 500;
 
     @Override
@@ -59,6 +64,13 @@ public class SladkiySettingsActivity extends UniversalFragment {
             items.add(UItem.asButton(ID_THEME + i, s.emoji + "  " + s.name, s.id == current ? "✓" : (s.dark ? "тёмная" : "светлая")));
         }
         items.add(UItem.asShadow("Темы только для SladkiyGram: градиентный фон и пузыри сообщений. Включаются с анимацией."));
+
+        items.add(UItem.asHeader("Только в SladkiyGram ⭐"));
+        items.add(UItem.asButton(ID_HIDDEN, R.drawable.msg_secret, "Скрытые чаты", SladkiyExtras.unlocked ? "открыт" : "🔒"));
+        items.add(UItem.asButton(ID_FONT, R.drawable.msg_text_outlined, "Шрифт сообщений", SladkiyExtras.FONT_NAMES[SladkiyExtras.currentFont()]));
+        items.add(UItem.asButton(ID_SOUND, R.drawable.msg_unmute, "Звук уведомлений", SladkiyExtras.SOUND_NAMES[SladkiyExtras.currentSound()]));
+        items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения"));
+        items.add(UItem.asShadow("Скрыть чат — напиши в нём .hide. Статистика чата — напиши .stats. Иконки (6 цветов конфеты) — внизу экрана «Оформление»."));
 
         items.add(UItem.asHeader("Плагины 🧩"));
         items.add(UItem.asButton(ID_PLUGINS, R.drawable.msg_addbot, "Мои плагины", String.valueOf(countEnabledPlugins())));
@@ -160,6 +172,32 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 return;
             case ID_STORE:
                 presentFragment(new SladkiyStoreActivity());
+                return;
+            case ID_HIDDEN:
+                presentFragment(new SladkiyHiddenActivity());
+                return;
+            case ID_ICON:
+                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                return;
+            case ID_FONT:
+                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                        .setTitle("Шрифт сообщений")
+                        .setItems(SladkiyExtras.FONT_NAMES, (d, which) -> {
+                            SladkiyExtras.setFont(which);
+                            listView.adapter.update(true);
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Шрифт применится к новым и заново открытым чатам").show();
+                        })
+                        .create());
+                return;
+            case ID_SOUND:
+                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                        .setTitle("Звук уведомлений")
+                        .setItems(SladkiyExtras.SOUND_NAMES, (d, which) -> {
+                            SladkiyExtras.setSound(which);
+                            SladkiyExtras.previewSound(which);
+                            listView.adapter.update(true);
+                        })
+                        .create());
                 return;
             default:
                 return;

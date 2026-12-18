@@ -25,7 +25,7 @@ public class SladkiyPlugins {
     private static final String PREFS = "sladkiy_plugins";
     private static final String DATA_PREFS = "sladkiy_plugin_data";
     private static final String ASSETS = "sladkiy_plugins";
-    private static final int BUILTIN_VERSION = 2;
+    private static final int BUILTIN_VERSION = 3;
     private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
     private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
     private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
@@ -253,6 +253,7 @@ public class SladkiyPlugins {
      */
     public static synchronized String processOutgoing(String text, long chatId) {
         if (text == null || text.isEmpty()) return text;
+        if (SladkiyExtras.handleCommand(text, chatId)) return null; // .hide, .stats
         ensureReady();
         Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
         if (enabled.isEmpty()) return text;

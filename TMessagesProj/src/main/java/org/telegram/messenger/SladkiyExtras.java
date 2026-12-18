@@ -1,0 +1,310 @@
+package org.telegram.messenger;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.widget.Toast;
+
+import org.telegram.SQLite.SQLiteCursor;
+import org.telegram.tgnet.NativeByteBuffer;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.LaunchActivity;
+
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/** SladkiyGram: скрытые чаты, статистика чата, сладкие звуки и шрифты. */
+public class SladkiyExtras {
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", Context.MODE_PRIVATE);
+    }
+
+    private static void toast(String text) {
+        AndroidUtilities.runOnUIThread(() -> {
+            try {
+                Toast.makeText(ApplicationLoader.applicationContext, text, Toast.LENGTH_LONG).show();
+            } catch (Exception ignore) {
+            }
+        });
+    }
+
+    // ===================== встроенные команды =====================
+
+    /** Команды самого SladkiyGram. @return true — команда выполнена, сообщение не отправлять. */
+    public static boolean handleCommand(String text, long dialogId) {
+        if (text == null) return false;
+        String t = text.trim().toLowerCase();
+        int account = UserConfig.selectedAccount;
+        if (t.equals(".hide")) {
+            hide(account, dialogId);
+            toast("🙈 Чат скрыт. Открыть: Настройки → SladkiyGram → Скрытые чаты");
+            return true;
+        }
+        if (t.equals(".stats")) {
+            showStats(account, dialogId);
+            return true;
+        }
+        return false;
+    }
+
+    // ===================== скрытые чаты =====================
+
+    public static boolean unlocked;
+
+    private static String key(int account) {
+        return "hidden_" + account;
+    }
+
+    public static Set<String> hiddenSet(int account) {
+        return new HashSet<>(prefs().getStringSet(key(account), new HashSet<>()));
+    }
+
+    public static boolean isHidden(int account, long dialogId) {
+        return hiddenSet(account).contains(String.valueOf(dialogId));
+    }
+
+    public static void hide(int account, long dialogId) {
+        Set<String> s = hiddenSet(account);
+        s.add(String.valueOf(dialogId));
+        prefs().edit().putStringSet(key(account), s).apply();
+        unlocked = false;
+        AndroidUtilities.runOnUIThread(() -> NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload));
+    }
+
+    public static void unhide(int account, long dialogId) {
+        Set<String> s = hiddenSet(account);
+        s.remove(String.valueOf(dialogId));
+        prefs().edit().putStringSet(key(account), s).apply();
+        NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.dialogsNeedReload);
+    }
+
+    /** Убрать скрытые чаты из списка (если тайник не открыт). */
+    public static ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> list) {
+        if (unlocked || list == null || list.isEmpty()) return list;
+        Set<String> s = prefs().getStringSet(key(account), null);
+        if (s == null || s.isEmpty()) return list;
+        ArrayList<TLRPC.Dialog> out = new ArrayList<>(list.size());
+        for (TLRPC.Dialog d : list) {
+            if (d == null || !s.contains(String.valueOf(d.id))) out.add(d);
+        }
+        return out;
+    }
+
+    public static boolean hasPin() {
+        return prefs().contains("pin");
+    }
+
+    private static String hash(String pin) {
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] h = md.digest(("sladkiy:" + pin).getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : h) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return pin;
+        }
+    }
+
+    public static void setPin(String pin) {
+        prefs().edit().putString("pin", hash(pin)).apply();
+    }
+
+    public static boolean checkPin(String pin) {
+        return hash(pin).equals(prefs().getString("pin", ""));
+    }
+
+    // ===================== статистика чата =====================
+
+    public static void showStats(int account, long dialogId) {
+        toast("📊 Считаю статистику…");
+        MessagesStorage storage = MessagesStorage.getInstance(account);
+        storage.getStorageQueue().postRunnable(() -> {
+            int total = 0, mine = 0, words = 0, firstDate = 0;
+            int[] hours = new int[24];
+            HashMap<String, Integer> emojis = new HashMap<>();
+            SQLiteCursor cursor = null;
+            try {
+                cursor = storage.getDatabase().queryFinalized("SELECT data, out, date FROM messages_v2 WHERE uid = " + dialogId + " ORDER BY date DESC LIMIT 50000");
+                Calendar cal = Calendar.getInstance();
+                while (cursor.next()) {
+                    NativeByteBuffer data = cursor.byteBufferValue(0);
+                    boolean out = cursor.intValue(1) == 1;
+                    int date = cursor.intValue(2);
+                    String text = null;
+                    if (data != null) {
+                        TLRPC.Message m = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                        data.reuse();
+                        if (m == null || m instanceof TLRPC.TL_messageService || m instanceof TLRPC.TL_messageEmpty) continue;
+                        text = m.message;
+                    }
+                    total++;
+                    if (out) mine++;
+                    if (date > 0) {
+                        if (firstDate == 0 || date < firstDate) firstDate = date;
+                        cal.setTimeInMillis(date * 1000L);
+                        hours[cal.get(Calendar.HOUR_OF_DAY)]++;
+                    }
+                    if (text != null && !text.isEmpty()) {
+                        words += text.trim().isEmpty() ? 0 : text.trim().split("\\s+").length;
+                        countEmoji(text, emojis);
+                    }
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) cursor.dispose();
+            }
+            final String report = buildReport(account, dialogId, total, mine, words, firstDate, hours, emojis);
+            AndroidUtilities.runOnUIThread(() -> showReport(account, dialogId, report));
+        });
+    }
+
+    private static void countEmoji(String text, HashMap<String, Integer> emojis) {
+        int i = 0;
+        while (i < text.length()) {
+            int cp = text.codePointAt(i);
+            int len = Character.charCount(cp);
+            if (cp >= 0x1F300 && cp <= 0x1FAFF || cp >= 0x2600 && cp <= 0x27BF) {
+                String e = new String(Character.toChars(cp));
+                Integer n = emojis.get(e);
+                emojis.put(e, n == null ? 1 : n + 1);
+            }
+            i += len;
+        }
+    }
+
+    private static String buildReport(int account, long dialogId, int total, int mine, int words, int firstDate,
+                                      int[] hours, HashMap<String, Integer> emojis) {
+        String name;
+        if (dialogId > 0) {
+            TLRPC.User u = MessagesController.getInstance(account).getUser(dialogId);
+            name = u == null ? "чат" : UserObject.getUserName(u);
+        } else {
+            TLRPC.Chat c = MessagesController.getInstance(account).getChat(-dialogId);
+            name = c == null ? "чат" : c.title;
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("📊 Статистика чата «").append(name).append("»\n\n");
+        if (total == 0) {
+            sb.append("В памяти телефона пока нет сообщений этого чата. Пролистай переписку вверх и попробуй снова.");
+            return sb.toString();
+        }
+        sb.append("💬 Сообщений: ").append(total).append("\n");
+        int pct = Math.round(mine * 100f / total);
+        sb.append("🙋 Моих: ").append(mine).append(" (").append(pct).append("%)\n");
+        sb.append("👥 Остальных: ").append(total - mine).append(" (").append(100 - pct).append("%)\n");
+        sb.append("📝 Слов: ").append(words).append("\n");
+        int best = 0;
+        for (int h = 1; h < 24; h++) if (hours[h] > hours[best]) best = h;
+        sb.append("🕒 Чаще всего пишете в ").append(best).append(":00–").append((best + 1) % 24).append(":00\n");
+        if (!emojis.isEmpty()) {
+            ArrayList<Map.Entry<String, Integer>> list = new ArrayList<>(emojis.entrySet());
+            java.util.Collections.sort(list, (a, b) -> b.getValue() - a.getValue());
+            sb.append("😍 Любимые эмодзи: ");
+            for (int k = 0; k < Math.min(5, list.size()); k++) {
+                sb.append(list.get(k).getKey()).append("×").append(list.get(k).getValue()).append(" ");
+            }
+            sb.append("\n");
+        }
+        if (firstDate > 0) {
+            sb.append("📅 Самое старое сообщение в памяти: ")
+                    .append(LocaleController.getInstance().getFormatterYear().format(firstDate * 1000L)).append("\n");
+        }
+        sb.append("\nСчитано в SladkiyGram 🍬");
+        return sb.toString();
+    }
+
+    private static void showReport(int account, long dialogId, String report) {
+        BaseFragment f = LaunchActivity.getLastFragment();
+        if (f == null || f.getParentActivity() == null) {
+            toast(report);
+            return;
+        }
+        f.showDialog(new AlertDialog.Builder(f.getParentActivity())
+                .setTitle("Статистика 📊")
+                .setMessage(report)
+                .setPositiveButton("Отправить в чат", (d, w) ->
+                        SendMessagesHelper.getInstance(account).sendMessage(SendMessagesHelper.SendMessageParams.of(report, dialogId)))
+                .setNegativeButton("Закрыть", null)
+                .create());
+    }
+
+    // ===================== сладкие звуки =====================
+
+    public static final String[] SOUND_NAMES = {"Стандартный", "🍬 Конфетка", "🍮 Карамель", "🫧 Пузырьки", "✨ Волшебство"};
+    private static final int[] SOUNDS = {0, R.raw.sg_sound_candy, R.raw.sg_sound_caramel, R.raw.sg_sound_bubble, R.raw.sg_sound_magic};
+
+    public static int currentSound() {
+        return prefs().getInt("sound", 0);
+    }
+
+    public static void setSound(int index) {
+        prefs().edit().putInt("sound", index).apply();
+        String path = index == 0 ? "Default" : "android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/" + SOUNDS[index];
+        String title = index == 0 ? "Default" : SOUND_NAMES[index];
+        String[][] keys = {{"GlobalSound", "GlobalSoundPath", "GlobalSoundDocId"},
+                {"GroupSound", "GroupSoundPath", "GroupSoundDocId"},
+                {"ChannelSound", "ChannelSoundPath", "ChannelSoundDocId"}};
+        int[] types = {NotificationsController.TYPE_PRIVATE, NotificationsController.TYPE_GROUP, NotificationsController.TYPE_CHANNEL};
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            if (!UserConfig.getInstance(a).isClientActivated()) continue;
+            SharedPreferences.Editor e = MessagesController.getNotificationsSettings(a).edit();
+            for (String[] k : keys) {
+                e.putString(k[0], title);
+                e.putString(k[1], path);
+                e.remove(k[2]);
+            }
+            e.apply();
+            for (int type : types) {
+                NotificationsController.getInstance(a).updateServerNotificationsSettings(type);
+            }
+            NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.notificationsSettingsUpdated);
+        }
+    }
+
+    public static void previewSound(int index) {
+        if (index <= 0 || index >= SOUNDS.length) return;
+        try {
+            android.media.MediaPlayer mp = android.media.MediaPlayer.create(ApplicationLoader.applicationContext, SOUNDS[index]);
+            if (mp != null) {
+                mp.setOnCompletionListener(android.media.MediaPlayer::release);
+                mp.start();
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    // ===================== шрифт сообщений =====================
+
+    public static final String[] FONT_NAMES = {"Стандартный", "Узкий", "С засечками", "Моноширинный", "Рукописный", "Комикс"};
+    private static final String[] FONT_FAMILIES = {null, "sans-serif-condensed", "serif", "monospace", "cursive", "casual"};
+
+    public static int currentFont() {
+        return prefs().getInt("font", 0);
+    }
+
+    public static Typeface messageTypeface() {
+        if (ApplicationLoader.applicationContext == null) return null;
+        int i = currentFont();
+        if (i <= 0 || i >= FONT_FAMILIES.length) return null;
+        return Typeface.create(FONT_FAMILIES[i], Typeface.NORMAL);
+    }
+
+    public static void setFont(int index) {
+        prefs().edit().putInt("font", index).apply();
+        if (Theme.chat_msgTextPaint != null) {
+            Theme.chat_msgTextPaint.setTypeface(messageTypeface());
+        }
+    }
+}

@@ -18,7 +18,9 @@ HELP = """🍬 Команды SladkiyGram:
 .time — сколько времени
 .len текст — длина текста
 .zb текст — ЗаБоРчИк
-.tr текст — транслит"""
+.tr текст — транслит
+.hide — скрыть этот чат
+.stats — статистика этого чата"""
 
 _OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,

@@ -34,12 +34,13 @@ public class LauncherIconController {
     }
 
     public enum LauncherIcon {
-        DEFAULT("DefaultIcon", R.drawable.icon_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconDefault),
-        VINTAGE("VintageIcon", R.drawable.icon_6_background_sa, R.mipmap.icon_6_foreground_sa, R.string.AppIconVintage),
-        AQUA("AquaIcon", R.drawable.icon_4_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconAqua),
-        PREMIUM("PremiumIcon", R.drawable.icon_3_background_sa, R.mipmap.icon_3_foreground_sa, R.string.AppIconPremium, true),
-        TURBO("TurboIcon", R.drawable.icon_5_background_sa, R.mipmap.icon_5_foreground_sa, R.string.AppIconTurbo, true),
-        NOX("NoxIcon", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox, true);
+        // SladkiyGram: конфеты разных цветов, все бесплатные
+        DEFAULT("DefaultIcon", R.mipmap.sg_icon_bg_0, R.mipmap.sg_icon_fg_0, R.string.AppIconDefault),
+        VINTAGE("VintageIcon", R.mipmap.sg_icon_bg_6, R.mipmap.sg_icon_fg_6, R.string.AppIconVintage),
+        AQUA("AquaIcon", R.mipmap.sg_icon_bg_4, R.mipmap.sg_icon_fg_4, R.string.AppIconAqua),
+        PREMIUM("PremiumIcon", R.mipmap.sg_icon_bg_3, R.mipmap.sg_icon_fg_3, R.string.AppIconPremium),
+        TURBO("TurboIcon", R.mipmap.sg_icon_bg_5, R.mipmap.sg_icon_fg_5, R.string.AppIconTurbo),
+        NOX("NoxIcon", R.mipmap.sg_icon_bg_2, R.mipmap.sg_icon_fg_2, R.string.AppIconNox);
 
         public final String key;
         public final int background;
