@@ -10,9 +10,9 @@ import android.view.View;
 public class SladkiyMotion {
 
     public static final String[] BLUR_NAMES = {"Выключено", "Слабое", "Сильное"};
-    private static final float[] BLUR_RADIUS = {0, 10, 24};
+    private static final float[] BLUR_RADIUS = {0, 14, 32}; // в dp
     public static final String[] SPEED_NAMES = {"Медленно", "Обычно", "Быстро"};
-    private static final float[] SPEED_MUL = {1.7f, 1f, 0.7f};
+    private static final float[] SPEED_MUL = {2.4f, 1.5f, 1f};
     public static final String[] STYLE_NAMES = {"Сдвиг (как в Telegram)", "Приближение", "Выезд снизу"};
 
     private static SharedPreferences prefs() {
@@ -49,35 +49,62 @@ public class SladkiyMotion {
         return ApplicationLoader.applicationContext == null ? 1f : SPEED_MUL[speedIndex()];
     }
 
-    /** Каждый кадр перехода: размытие сильнее в середине движения + выбранный стиль. */
-    public static void onFrame(View moving, boolean open, float interpolated) {
-        if (moving == null || ApplicationLoader.applicationContext == null) return;
+    private static final java.util.WeakHashMap<View, Float> applied = new java.util.WeakHashMap<>();
+
+    /** Размыть экран: amount 0 — чётко, 1 — максимально. Ставит эффект только если он заметно изменился. */
+    public static void blur(View v, float amount) {
+        if (v == null || Build.VERSION.SDK_INT < 31 || ApplicationLoader.applicationContext == null) return;
+        float r = AndroidUtilities.dp(BLUR_RADIUS[blurIndex()]) * Math.max(0, Math.min(1, amount));
+        Float last = applied.get(v);
+        float prev = last == null ? 0 : last;
+        if (Math.abs(prev - r) < 0.75f && !(r == 0 && prev != 0)) return;
+        applied.put(v, r);
+        if (r < 0.75f) {
+            v.setRenderEffect(null);
+        } else {
+            v.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
+        }
+    }
+
+    /** Кадр анимации открытия/закрытия экрана. top — экран сверху (новый или закрывающийся), under — тот, что под ним. */
+    public static void onFrame(View top, View under, boolean open, float interpolated) {
+        if (top == null || ApplicationLoader.applicationContext == null) return;
         float t = Math.max(0, Math.min(1, interpolated));
-        if (Build.VERSION.SDK_INT >= 31) {
-            float r = BLUR_RADIUS[blurIndex()] * (float) Math.sin(Math.PI * t);
-            if (r > 0.5f) {
-                moving.setRenderEffect(RenderEffect.createBlurEffect(r, r * 0.15f + 0.01f, Shader.TileMode.CLAMP));
-            } else {
-                moving.setRenderEffect(null);
-            }
+        if (open) {
+            blur(top, 1f - t);          // новый экран въезжает размытым и становится чётким
+            blur(under, t * 0.6f);      // старый уходит в размытие
+        } else {
+            blur(top, t);               // закрывающийся экран размывается
+            blur(under, (1f - t) * 0.6f); // нижний проясняется
         }
         float shown = open ? t : 1f - t;
         switch (styleIndex()) {
             case 1:
-                moving.setScaleX(0.9f + 0.1f * shown);
-                moving.setScaleY(0.9f + 0.1f * shown);
+                top.setScaleX(0.88f + 0.12f * shown);
+                top.setScaleY(0.88f + 0.12f * shown);
                 break;
             case 2:
-                moving.setTranslationX(0);
-                moving.setTranslationY(AndroidUtilities.dp(90) * (1f - shown));
+                top.setTranslationX(0);
+                top.setTranslationY(AndroidUtilities.dp(120) * (1f - shown));
                 break;
+        }
+    }
+
+    /** Свайп «назад»: progress 0..1 — насколько текущий экран уехал. */
+    public static void onSwipe(View top, View under, float progress) {
+        if (progress <= 0.001f) {
+            blur(top, 0);
+            blur(under, 0);
+        } else {
+            blur(top, progress);
+            blur(under, (1f - progress) * 0.6f);
         }
     }
 
     public static void reset(View... views) {
         for (View v : views) {
             if (v == null) continue;
-            if (Build.VERSION.SDK_INT >= 31) v.setRenderEffect(null);
+            blur(v, 0);
             if (styleIndex() != 0) {
                 v.setScaleX(1f);
                 v.setScaleY(1f);

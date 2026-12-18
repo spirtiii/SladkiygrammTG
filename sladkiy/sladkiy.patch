@@ -2049,7 +2049,7 @@ index 0000000..84f1b6e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 0000000..3799415
+index 0000000..3cb97b2
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,206 @@
@@ -2110,7 +2110,7 @@ index 0000000..3799415
 +        }
 +    }
 +
-+    public static final String VERSION = "5.3";
++    public static final String VERSION = "5.3.1";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -2346,10 +2346,10 @@ index 0000000..a91c13e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java
 new file mode 100644
-index 0000000..b5814ba
+index 0000000..44f9a17
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java
-@@ -0,0 +1,88 @@
+@@ -0,0 +1,115 @@
 +package org.telegram.messenger;
 +
 +import android.content.SharedPreferences;
@@ -2362,9 +2362,9 @@ index 0000000..b5814ba
 +public class SladkiyMotion {
 +
 +    public static final String[] BLUR_NAMES = {"Выключено", "Слабое", "Сильное"};
-+    private static final float[] BLUR_RADIUS = {0, 10, 24};
++    private static final float[] BLUR_RADIUS = {0, 14, 32}; // в dp
 +    public static final String[] SPEED_NAMES = {"Медленно", "Обычно", "Быстро"};
-+    private static final float[] SPEED_MUL = {1.7f, 1f, 0.7f};
++    private static final float[] SPEED_MUL = {2.4f, 1.5f, 1f};
 +    public static final String[] STYLE_NAMES = {"Сдвиг (как в Telegram)", "Приближение", "Выезд снизу"};
 +
 +    private static SharedPreferences prefs() {
@@ -2401,35 +2401,62 @@ index 0000000..b5814ba
 +        return ApplicationLoader.applicationContext == null ? 1f : SPEED_MUL[speedIndex()];
 +    }
 +
-+    /** Каждый кадр перехода: размытие сильнее в середине движения + выбранный стиль. */
-+    public static void onFrame(View moving, boolean open, float interpolated) {
-+        if (moving == null || ApplicationLoader.applicationContext == null) return;
++    private static final java.util.WeakHashMap<View, Float> applied = new java.util.WeakHashMap<>();
++
++    /** Размыть экран: amount 0 — чётко, 1 — максимально. Ставит эффект только если он заметно изменился. */
++    public static void blur(View v, float amount) {
++        if (v == null || Build.VERSION.SDK_INT < 31 || ApplicationLoader.applicationContext == null) return;
++        float r = AndroidUtilities.dp(BLUR_RADIUS[blurIndex()]) * Math.max(0, Math.min(1, amount));
++        Float last = applied.get(v);
++        float prev = last == null ? 0 : last;
++        if (Math.abs(prev - r) < 0.75f && !(r == 0 && prev != 0)) return;
++        applied.put(v, r);
++        if (r < 0.75f) {
++            v.setRenderEffect(null);
++        } else {
++            v.setRenderEffect(RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP));
++        }
++    }
++
++    /** Кадр анимации открытия/закрытия экрана. top — экран сверху (новый или закрывающийся), under — тот, что под ним. */
++    public static void onFrame(View top, View under, boolean open, float interpolated) {
++        if (top == null || ApplicationLoader.applicationContext == null) return;
 +        float t = Math.max(0, Math.min(1, interpolated));
-+        if (Build.VERSION.SDK_INT >= 31) {
-+            float r = BLUR_RADIUS[blurIndex()] * (float) Math.sin(Math.PI * t);
-+            if (r > 0.5f) {
-+                moving.setRenderEffect(RenderEffect.createBlurEffect(r, r * 0.15f + 0.01f, Shader.TileMode.CLAMP));
-+            } else {
-+                moving.setRenderEffect(null);
-+            }
++        if (open) {
++            blur(top, 1f - t);          // новый экран въезжает размытым и становится чётким
++            blur(under, t * 0.6f);      // старый уходит в размытие
++        } else {
++            blur(top, t);               // закрывающийся экран размывается
++            blur(under, (1f - t) * 0.6f); // нижний проясняется
 +        }
 +        float shown = open ? t : 1f - t;
 +        switch (styleIndex()) {
 +            case 1:
-+                moving.setScaleX(0.9f + 0.1f * shown);
-+                moving.setScaleY(0.9f + 0.1f * shown);
++                top.setScaleX(0.88f + 0.12f * shown);
++                top.setScaleY(0.88f + 0.12f * shown);
 +                break;
 +            case 2:
-+                moving.setTranslationX(0);
-+                moving.setTranslationY(AndroidUtilities.dp(90) * (1f - shown));
++                top.setTranslationX(0);
++                top.setTranslationY(AndroidUtilities.dp(120) * (1f - shown));
 +                break;
++        }
++    }
++
++    /** Свайп «назад»: progress 0..1 — насколько текущий экран уехал. */
++    public static void onSwipe(View top, View under, float progress) {
++        if (progress <= 0.001f) {
++            blur(top, 0);
++            blur(under, 0);
++        } else {
++            blur(top, progress);
++            blur(under, (1f - progress) * 0.6f);
 +        }
 +    }
 +
 +    public static void reset(View... views) {
 +        for (View v : views) {
 +            if (v == null) continue;
-+            if (Build.VERSION.SDK_INT >= 31) v.setRenderEffect(null);
++            blur(v, 0);
 +            if (styleIndex() != 0) {
 +                v.setScaleX(1f);
 +                v.setScaleY(1f);
@@ -3697,10 +3724,26 @@ index 56b762c..a6a6d38 100644
              FileLog.d("send request " + object + " with token = " + requestToken);
          }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-index 6295e10..4d359a0 100644
+index 6295e10..6c84f36 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-@@ -1945,7 +1945,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1078,6 +1078,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+             }
+             final BaseFragment prevFragment = fragmentsStack.get(fragmentsStack.size() - 2);
+             prevFragment.onSlideProgress(false, progress);
++            org.telegram.messenger.SladkiyMotion.onSwipe(containerView, containerViewBack, progress); // SladkiyGram: размытие при свайпе назад
+             final BaseFragment currFragment = fragmentsStack.get(fragmentsStack.size() - 1);
+             float ratio = MathUtils.clamp(2f * progress, 0f, 1f);
+             if (currFragment.isBeginToShow()) {
+@@ -1464,6 +1465,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+         containerViewBack.setTranslationX(0);
+         containerView.setLayerType(LAYER_TYPE_NONE, null);
+         setInnerTranslationX(0);
++        org.telegram.messenger.SladkiyMotion.reset(containerView, containerViewBack); // SladkiyGram
+     }
+ 
+     private void prepareForMoving() {
+@@ -1945,7 +1947,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                      dt = 18;
                  }
                  lastFrameTime = newTime;
@@ -3709,12 +3752,12 @@ index 6295e10..4d359a0 100644
                  animationProgress += dt / duration;
                  if (animationProgress > 1.0f) {
                      animationProgress = 1.0f;
-@@ -2025,9 +2025,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -2025,9 +2027,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                          containerViewBack.setTranslationX(dp(48) * interpolated);
                      }
                  }
 +                if (!preview) {
-+                    org.telegram.messenger.SladkiyMotion.onFrame(open ? containerView : containerViewBack, open, interpolated); // SladkiyGram: размытие в движении
++                    org.telegram.messenger.SladkiyMotion.onFrame(open ? containerView : containerViewBack, open ? containerViewBack : containerView, open, interpolated); // SladkiyGram: размытие в движении
 +                }
                  if (animationProgress < 1) {
                      startLayoutAnimation(open, false, preview);

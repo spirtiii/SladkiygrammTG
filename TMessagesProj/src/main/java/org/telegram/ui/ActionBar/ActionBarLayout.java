@@ -1078,6 +1078,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             }
             final BaseFragment prevFragment = fragmentsStack.get(fragmentsStack.size() - 2);
             prevFragment.onSlideProgress(false, progress);
+            org.telegram.messenger.SladkiyMotion.onSwipe(containerView, containerViewBack, progress); // SladkiyGram: размытие при свайпе назад
             final BaseFragment currFragment = fragmentsStack.get(fragmentsStack.size() - 1);
             float ratio = MathUtils.clamp(2f * progress, 0f, 1f);
             if (currFragment.isBeginToShow()) {
@@ -1464,6 +1465,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setTranslationX(0);
         containerView.setLayerType(LAYER_TYPE_NONE, null);
         setInnerTranslationX(0);
+        org.telegram.messenger.SladkiyMotion.reset(containerView, containerViewBack); // SladkiyGram
     }
 
     private void prepareForMoving() {
@@ -2026,7 +2028,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     }
                 }
                 if (!preview) {
-                    org.telegram.messenger.SladkiyMotion.onFrame(open ? containerView : containerViewBack, open, interpolated); // SladkiyGram: размытие в движении
+                    org.telegram.messenger.SladkiyMotion.onFrame(open ? containerView : containerViewBack, open ? containerViewBack : containerView, open, interpolated); // SladkiyGram: размытие в движении
                 }
                 if (animationProgress < 1) {
                     startLayoutAnimation(open, false, preview);
