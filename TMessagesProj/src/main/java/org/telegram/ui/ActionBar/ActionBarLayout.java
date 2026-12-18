@@ -1945,7 +1945,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                     dt = 18;
                 }
                 lastFrameTime = newTime;
-                float duration = preview && open ? 190.0f : 150.0f;
+                float duration = (preview && open ? 190.0f : 150.0f) * org.telegram.messenger.SladkiyMotion.durationMul(); // SladkiyGram
                 animationProgress += dt / duration;
                 if (animationProgress > 1.0f) {
                     animationProgress = 1.0f;
@@ -2025,9 +2025,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                         containerViewBack.setTranslationX(dp(48) * interpolated);
                     }
                 }
+                if (!preview) {
+                    org.telegram.messenger.SladkiyMotion.onFrame(open ? containerView : containerViewBack, open, interpolated); // SladkiyGram: размытие в движении
+                }
                 if (animationProgress < 1) {
                     startLayoutAnimation(open, false, preview);
                 } else {
+                    org.telegram.messenger.SladkiyMotion.reset(containerView, containerViewBack);
                     onAnimationEndCheck(false);
                 }
             }

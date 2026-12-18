@@ -103,13 +103,19 @@ public class SladkiyPlugins {
         reload();
     }
 
+    /** .py — наш формат, .plugin — формат exteraGram (тоже Python). */
+    public static boolean isPy(String name) {
+        String l = name.toLowerCase();
+        return l.endsWith(".py") || l.endsWith(".plugin");
+    }
+
     public static synchronized void reload() {
         loaded.clear();
         File[] files = dir().listFiles();
         if (files == null) return;
         Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
         for (File f : files) {
-            if (f.getName().endsWith(".py")) {
+            if (isPy(f.getName())) {
                 loaded.put(f.getName(), loadPython(f));
                 continue;
             }
@@ -205,7 +211,7 @@ public class SladkiyPlugins {
 
     public static synchronized void delete(String id) {
         new File(dir(), id).delete();
-        if (id.endsWith(".py") && SladkiyPython.engine != null) SladkiyPython.engine.unload(id);
+        if (isPy(id) && SladkiyPython.engine != null) SladkiyPython.engine.unload(id);
         setEnabled(id, false);
         loaded.remove(id);
     }
@@ -227,9 +233,9 @@ public class SladkiyPlugins {
                 String name = u.substring(u.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9_.-]", "_");
                 int q = name.indexOf('?');
                 if (q > 0) name = name.substring(0, q);
-                if (!name.endsWith(".js") && !name.endsWith(".py")) name = name + ".py";
+                if (!name.endsWith(".js") && !isPy(name)) name = name + ".py";
                 SladkiyJs.Plugin test;
-                if (name.endsWith(".py")) {
+                if (isPy(name)) {
                     File f = new File(dir(), name);
                     writeFile(f, body);
                     test = loadPython(f);
@@ -294,7 +300,7 @@ public class SladkiyPlugins {
     public static boolean tryOpenFile(File f, String fileName) {
         if (fileName == null || f == null || !f.exists()) return false;
         final String lower = fileName.toLowerCase();
-        final boolean py = lower.endsWith(".py");
+        final boolean py = isPy(lower);
         if (!py && !lower.endsWith(".js")) return false;
         if (f.length() > 512 * 1024) return false;
         final String safeName = fileName.replaceAll("[^A-Za-z0-9_.-]", "_");
@@ -406,7 +412,7 @@ public class SladkiyPlugins {
                 writeFile(target, readAll(new java.io.FileInputStream(f)));
                 synchronized (SladkiyPlugins.class) {
                     ensureReady();
-                    SladkiyJs.Plugin p = safeName.endsWith(".py") ? loadPython(target)
+                    SladkiyJs.Plugin p = isPy(safeName) ? loadPython(target)
                             : SladkiyJs.load(safeName, new String(readAll(new java.io.FileInputStream(target)), StandardCharsets.UTF_8), HOST);
                     loaded.put(safeName, p);
                     if (p.error != null) err = p.error;

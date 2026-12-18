@@ -55,4 +55,13 @@ public class SladkiyPython {
     public static String version() {
         return SladkiyJs.VERSION;
     }
+
+    /** Отправить текст в чат от имени пользователя (client_utils.send_message в плагинах .plugin). */
+    public static void sendText(long chatId, String text) {
+        if (chatId == 0 || text == null || text.isEmpty()) return;
+        AndroidUtilities.runOnUIThread(() -> {
+            int acc = UserConfig.selectedAccount;
+            SendMessagesHelper.getInstance(acc).sendMessage(SendMessagesHelper.SendMessageParams.of(text, chatId));
+        });
+    }
 }

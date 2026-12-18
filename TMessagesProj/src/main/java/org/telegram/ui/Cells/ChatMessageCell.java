@@ -1770,6 +1770,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private final boolean ALPHA_PROPERTY_WORKAROUND = Build.VERSION.SDK_INT == 28;
     private float alphaInternal = 1f;
+    private float sgFadeMul = 1f; // SladkiyGram: удалённые полупрозрачные
 
     public final ChatMessageTransitionParams transitionParams = new ChatMessageTransitionParams(this);
     boolean edited;
@@ -15656,6 +15657,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             return LocaleController.formatSeenDate(date);
         }
+        if (org.telegram.messenger.SladkiyCustom.timeSeconds()) {
+            return org.telegram.messenger.SladkiyCustom.formatTime((long) (message.messageOwner.date) * 1000); // SladkiyGram: время с секундами
+        }
         return LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
     }
 
@@ -15771,13 +15775,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         final boolean sgDeleted = org.telegram.messenger.SladkiyConfig.isDeleted(currentAccount, currentMessageObject);
         if (sgDeleted) {
-            currentTimeString = TextUtils.concat("удалено ", currentTimeString); // SladkiyGram
+            currentTimeString = TextUtils.concat(org.telegram.messenger.SladkiyCustom.deletedLabel(), currentTimeString); // SladkiyGram
         }
-        if (sgDeleted && org.telegram.messenger.SladkiyConfig.deletedFaded) {
-            setAlpha(0.5f); // SladkiyGram: удалённые полупрозрачные
-        } else if (getAlpha() == 0.5f) {
-            setAlpha(1f);
-        }
+        sgFadeMul = sgDeleted && org.telegram.messenger.SladkiyConfig.deletedFaded ? org.telegram.messenger.SladkiyCustom.deletedAlpha() : 1f; // SladkiyGram: удалённые полупрозрачные
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
@@ -17606,7 +17606,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
-        if (alphaInternal != 1.0f) {
+        if (alphaInternal * sgFadeMul != 1.0f) {
             int top = 0;
             int left = 0;
             int bottom = getMeasuredHeight();
@@ -17633,7 +17633,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 bottom = (int) (parentHeight - getY());
             }
             rect.set(left, top, right, bottom);
-            canvas.saveLayerAlpha(rect, (int) (255 * alphaInternal), Canvas.ALL_SAVE_FLAG);
+            canvas.saveLayerAlpha(rect, (int) (255 * alphaInternal * sgFadeMul), Canvas.ALL_SAVE_FLAG);
         }
         boolean clipContent = false;
         if (transitionParams.animateBackgroundBoundsInner && currentBackgroundDrawable != null && (!isRoundVideo || isCompactLayout()) && (currentMessageObject == null || !currentMessageObject.sendPreview)) {
@@ -18144,7 +18144,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         if ((drawBackground || transitionParams.animateDrawBackground) && currentBackgroundDrawable != null && (currentPosition == null || isDrawSelectionBackground() && (currentMessageObject.isMusic() || currentMessageObject.isDocument())) && !(enterTransitionInProgress && !currentMessageObject.isVoice())) {
-            float alphaInternal = this.alphaInternal;
+            float alphaInternal = this.alphaInternal * sgFadeMul;
             if (fromParent) {
                 alphaInternal *= getAlpha();
             }

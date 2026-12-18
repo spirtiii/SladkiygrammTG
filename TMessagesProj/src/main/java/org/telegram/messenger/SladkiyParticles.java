@@ -39,6 +39,9 @@ public class SladkiyParticles {
                 ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", 0).getInt("particles", 0);
     }
 
+    private static int sgVersion = -1, sgCount = COUNT;
+    private static float sgSpeed = 1f;
+
     public static void setKind(int k) {
         ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", 0).edit().putInt("particles", k).apply();
     }
@@ -60,10 +63,13 @@ public class SladkiyParticles {
         int w = parent.getMeasuredWidth(), h = parent.getMeasuredHeight();
         if (w <= 0 || h <= 0) return;
         long now = SystemClock.elapsedRealtime();
-        if (k != currentKind) {
+        if (k != currentKind || sgVersion != SladkiyCustom.cacheVersion) {
             currentKind = k;
+            sgVersion = SladkiyCustom.cacheVersion;
+            sgCount = SladkiyCustom.particleCount();
+            sgSpeed = SladkiyCustom.particleSpeed();
             particles.clear();
-            for (int i = 0; i < COUNT; i++) {
+            for (int i = 0; i < sgCount; i++) {
                 P p = new P();
                 spawn(p, w, h, true);
                 particles.add(p);
@@ -74,7 +80,7 @@ public class SladkiyParticles {
         lastTime = now;
         float t = now / 1000f;
         for (P p : particles) {
-            p.y -= p.speed * dt;
+            p.y -= p.speed * dt * sgSpeed;
             if (p.y < -p.size * 2) spawn(p, w, h, false);
             float x = p.x + (float) Math.sin(t * 0.8f + p.phase) * p.sway;
             if (p.emoji != null) {

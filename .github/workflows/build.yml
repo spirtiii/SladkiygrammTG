@@ -76,6 +76,7 @@ jobs:
 
       - name: Сборка APK (долго, 1–3 часа)
         run: |
+          echo "${{ github.run_number }}" > TMessagesProj/src/main/assets/sladkiy_build.txt
           chmod +x gradlew
           ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx6g -XX:MaxMetaspaceSize=1g" \
             :TMessagesProj_AppStandalone:assembleAfatStandalone $SG_ARGS --stacktrace
@@ -94,7 +95,5 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: SladkiyGram сборка ${{ github.run_number }}
-          body: |
-            Скачай SladkiyGram.apk ниже и установи на телефон.
-            Подпись: tapokCLD (SHA-256 B7:76:BB:AB:BE:C4:48:42:E8:25:39:53:C1:8E:F0:04:C5:8B:59:DF:87:DF:87:1C:BB:AA:AD:73:BA:FC:1B:C9)
+          body_path: sladkiy/release-notes.md
           files: out/SladkiyGram.apk

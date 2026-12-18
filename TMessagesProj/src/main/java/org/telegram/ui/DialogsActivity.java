@@ -3444,7 +3444,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // theme hook only recolors when the color differs from the last one applied
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
                 // SladkiyGram: вместо логотипа Telegram — надпись SladkiyGram
-                SpannableStringBuilder ssb = new SpannableStringBuilder("SladkiyGram");
+                SpannableStringBuilder ssb = new SpannableStringBuilder(org.telegram.messenger.SladkiyCustom.headerTitle());
                 actionBar.setTitle(ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }

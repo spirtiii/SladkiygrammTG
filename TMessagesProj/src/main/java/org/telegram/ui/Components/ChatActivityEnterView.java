@@ -11295,7 +11295,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         } else if (replyingMessageObject != null && replyingMessageObject.messageOwner.reply_markup != null && !TextUtils.isEmpty(replyingMessageObject.messageOwner.reply_markup.placeholder)) {
             messageEditText.setHintText(replyingMessageObject.messageOwner.reply_markup.placeholder, animated);
         } else if (editingMessageObject != null) {
-            messageEditText.setHintText(editingCaption ? getString(R.string.Caption) : getString(R.string.TypeMessage));
+            messageEditText.setHintText(editingCaption ? getString(R.string.Caption) : org.telegram.messenger.SladkiyCustom.inputHint(getString(R.string.TypeMessage)));
         } else if (paidMessagesStarsPrice > 0) {
             messageEditText.setHintText(StarsIntroActivity.replaceStars(LocaleController.formatString(R.string.TypeMessageForStars, LocaleController.formatNumber((int) paidMessagesStarsPrice, ',')), spans));
             if (spans[0] != null) {
@@ -11311,7 +11311,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (topic != null && topic.title != null) {
                     messageEditText.setHintText(LocaleController.formatString(R.string.TypeMessageIn, topic.title), animated);
                 } else {
-                    messageEditText.setHintText(getString(R.string.TypeMessage), animated);
+                    messageEditText.setHintText(org.telegram.messenger.SladkiyCustom.inputHint(getString(R.string.TypeMessage)), animated);
                 }
             }
         } else {
@@ -11342,7 +11342,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                         messageEditText.setHintText(getString("ChannelBroadcast", R.string.ChannelBroadcast), animated);
                     }
                 } else {
-                    messageEditText.setHintText(getString(R.string.TypeMessage));
+                    messageEditText.setHintText(org.telegram.messenger.SladkiyCustom.inputHint(getString(R.string.TypeMessage)));
                 }
             }
         }

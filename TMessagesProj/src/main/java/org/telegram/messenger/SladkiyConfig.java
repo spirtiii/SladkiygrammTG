@@ -150,8 +150,9 @@ public class SladkiyConfig {
             if (deleted.size() > MAX_DELETED) deleted.clear();
             prefs().edit().putStringSet("deleted", new HashSet<>(deleted)).apply();
         }
+        final ArrayList<Integer> copy = new ArrayList<>(ids);
         AndroidUtilities.runOnUIThread(() ->
-                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.updateInterfaces, 0));
+                NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.sladkiyMarkedDeleted, dialogId, copy));
         return true;
     }
 

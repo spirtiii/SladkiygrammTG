@@ -2964,6 +2964,7 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.didLoadSendAsPeers)
             .add(NotificationCenter.closeChatActivity)
             .add(NotificationCenter.messagesDeleted)
+            .add(NotificationCenter.sladkiyMarkedDeleted)
             .add(NotificationCenter.historyCleared)
             .add(NotificationCenter.messageReceivedByServer)
             .add(NotificationCenter.messageReceivedByAck)
@@ -23636,6 +23637,19 @@ public class ChatActivity extends BaseFragment implements
             removeUnreadPlane(true);
             if (updated && chatAdapter != null) {
                 chatAdapter.notifyDataSetChanged(false);
+            }
+        } else if (id == NotificationCenter.sladkiyMarkedDeleted) {
+            // SladkiyGram: сообщение удалили у собеседника — сразу показать пометку и прозрачность
+            final long sgKey = (Long) args[0];
+            if (sgKey == 0 || sgKey == dialog_id) {
+                @SuppressWarnings("unchecked") final ArrayList<Integer> sgIds = (ArrayList<Integer>) args[1];
+                for (Integer mid : sgIds) {
+                    MessageObject mo = messagesDict[0].get(mid);
+                    if (mo != null) {
+                        mo.forceUpdate = true;
+                        updateMessageAnimated(mo, false);
+                    }
+                }
             }
         } else if (id == NotificationCenter.messagesDeleted) {
             boolean scheduled = (Boolean) args[2];

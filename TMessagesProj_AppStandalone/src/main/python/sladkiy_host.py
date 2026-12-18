@@ -51,10 +51,13 @@ def _err(e):
 def load(pid, path):
     try:
         name = "sgplugin_" + re.sub(r"\W", "_", pid)
-        spec = importlib.util.spec_from_file_location(name, path)
+        import importlib.machinery
+        spec = importlib.util.spec_from_file_location(name, path, loader=importlib.machinery.SourceFileLoader(name, path))
         mod = importlib.util.module_from_spec(spec)
         mod.sg = SG(pid)
         spec.loader.exec_module(mod)
+        if pid.lower().endswith(".plugin"):
+            _wrap_extera(pid, mod)
         _plugins[pid] = mod
         meta = getattr(mod, "meta", None) or {}
         return ["",
@@ -69,6 +72,57 @@ def load(pid, path):
     except Exception as e:
         _plugins.pop(pid, None)
         return [_err(e)]
+
+
+def _extera_meta(d, pid):
+    """Метаданные плагина exteraGram: __name__, __description__, __author__, __version__."""
+    name = d.get("__name__")
+    if not isinstance(name, str) or name.startswith("sgplugin_"):
+        name = d.get("__id__") or pid
+    return {"name": str(name), "description": str(d.get("__description__", "")),
+            "author": str(d.get("__author__", "")), "version": str(d.get("__version__", ""))}
+
+
+def _wrap_extera(pid, mod):
+    """Плагин exteraGram: находим класс BasePlugin, запускаем и подключаем к нашим хукам."""
+    import base_plugin as bp
+    mod.meta = _extera_meta(mod.__dict__, pid)
+    cls = None
+    for v in list(mod.__dict__.values()):
+        if isinstance(v, type) and issubclass(v, bp.BasePlugin) and v is not bp.BasePlugin:
+            cls = v
+    if cls is None:
+        raise Exception("в файле нет класса плагина (BasePlugin)")
+    inst = cls()
+    inst.id = str(mod.__dict__.get("__id__", pid))
+    inst._sg = mod.sg
+    inst.on_plugin_load()
+    mod._extera = inst
+
+    def on_send(text, chat_id):
+        if not inst._send_hook:
+            return None
+        params = bp.SendMessageParams(text, chat_id)
+        r = inst.on_send_message_hook(0, params)
+        if r is None or r.strategy == bp.HookStrategy.DEFAULT:
+            return None
+        if r.strategy == bp.HookStrategy.CANCEL:
+            return False
+        p = r.params or params
+        return str(p.message if p.message is not None else text)
+
+    mod.on_send = on_send
+    if inst._menu:
+        mod.menu = [(str(i), m.text) for i, m in enumerate(inst._menu)]
+
+        def on_menu(item_id, text, chat_id):
+            m = inst._menu[int(item_id)]
+            if callable(m.on_click):
+                msg = bp.SendMessageParams(text, chat_id)
+                m.on_click({"message": msg, "text": text, "chat_id": chat_id, "dialog_id": chat_id})
+            return None
+
+        mod.on_menu = on_menu
 
 
 def _menu(mod):
@@ -117,8 +171,26 @@ def inspect(path):
     except Exception as e:
         return [_err(e)]
     meta, hooks, risks = {}, [], []
+    dunders = {}
     for node in tree.body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "meta" for t in node.targets):
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
+                and node.targets[0].id.startswith("__") and node.targets[0].id.endswith("__"):
+            try:
+                dunders[node.targets[0].id] = ast.literal_eval(node.value)
+            except Exception:
+                pass
+    extera = path.lower().endswith(".plugin") or "__name__" in dunders and "__description__" in dunders
+    if extera:
+        meta = _extera_meta(dunders, "")
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef) and node.name == "on_send_message_hook":
+                hooks.append("on_send")
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", None) == "add_menu_item":
+                hooks.append("menu")
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", None) in ("hook_method", "hook_all_methods", "add_hook"):
+                risks.append("%s — перехват кода Telegram (в SladkiyGram не работает)" % node.func.attr)
+    for node in tree.body:
+        if not extera and isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "meta" for t in node.targets):
             try:
                 meta = ast.literal_eval(node.value)
             except Exception:
@@ -140,6 +212,7 @@ def inspect(path):
             risks.append("%s() — %s" % (node.func.id, "выполнение чужого кода" if node.func.id != "open" else "работа с файлами"))
     if not isinstance(meta, dict):
         meta = {}
+    hooks = list(dict.fromkeys(hooks))
     return ["",
             str(meta.get("name", "")), str(meta.get("description", "")), str(meta.get("author", "")),
             str(meta.get("version", "")), ",".join(hooks), "\n".join(sorted(set(risks))),
