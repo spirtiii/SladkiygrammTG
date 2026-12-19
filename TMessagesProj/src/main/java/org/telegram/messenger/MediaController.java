@@ -1280,6 +1280,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 int len = audioRecorder.read(buffer, buffer.capacity());
                 if (len > 0) {
                     buffer.limit(len);
+                    SladkiyVoice.process(buffer, 0, len, sampleRate, 1, SladkiyVoice.SRC_VOICE); // SladkiyGram: войсченджер
                     VoiceLiveTap.feed(buffer, len, sampleRate, VoiceLiveTap.SOURCE_LEGACY); // [VOICE-LIVE] live transcript tap (no-op without a sink)
                     double sum = 0;
                     try {

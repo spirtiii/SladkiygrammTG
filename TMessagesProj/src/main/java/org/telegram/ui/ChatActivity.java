@@ -3818,6 +3818,10 @@ public class ChatActivity extends BaseFragment implements
                     org.telegram.messenger.SladkiyFeatures.toggleChatPin(ChatActivity.this, getDialogId());
                     return;
                 }
+                if (id == org.telegram.messenger.SladkiyFeatures.MENU_VOICE) { // SladkiyGram: 🎙 войсченджер
+                    org.telegram.messenger.SladkiyFeatures.chooseVoice(ChatActivity.this);
+                    return;
+                }
                 if (id == org.telegram.messenger.SladkiyFeatures.MENU_TEXT_STYLE) { // SladkiyGram: ✍️ стиль текста
                     org.telegram.messenger.SladkiyFeatures.chooseTextStyle(ChatActivity.this);
                     return;
@@ -4521,6 +4525,7 @@ public class ChatActivity extends BaseFragment implements
             }
             if (currentEncryptedChat == null && chatMode == MODE_DEFAULT) { // SladkiyGram
                 headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_TEXT_STYLE, R.drawable.msg_photo_text_framed, "Стиль текста");
+                headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_VOICE, R.drawable.msg_voicechat, "Войсченджер");
             }
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));

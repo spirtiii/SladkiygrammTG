@@ -419,6 +419,7 @@ final class RoundVideoCodecRecorder implements RoundVideoGlProcessor.FrameTiming
                     continue;
                 }
                 int framesRead = bytesRead / AUDIO_BYTES_PER_FRAME;
+                org.telegram.messenger.SladkiyVoice.process(buffer, 0, framesRead * AUDIO_BYTES_PER_FRAME, AUDIO_SAMPLE_RATE, 1, org.telegram.messenger.SladkiyVoice.SRC_ROUND); // SladkiyGram: войсченджер
                 if (audioBasePtsUs == Long.MIN_VALUE) {
                     audioBasePtsUs = resolveAudioBasePtsUs(framesRead);
                     diagnostics.log("first audio input: basePtsUs=" + audioBasePtsUs

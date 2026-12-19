@@ -43,6 +43,22 @@ public class SladkiyFeatures {
     public static final int MENU_PLUGINS = 0x5a1001;
     public static final int MENU_CHAT_PIN = 0x5a1002;
     public static final int MENU_TEXT_STYLE = 0x5a1003;
+    public static final int MENU_VOICE = 0x5a1004;
+
+    /** Меню чата: быстро выбрать эффект войсченджера. */
+    public static void chooseVoice(BaseFragment fragment) {
+        if (fragment == null || fragment.getParentActivity() == null) return;
+        CharSequence[] names = new CharSequence[SladkiyVoice.NAMES.length];
+        int cur = SladkiyVoice.effect();
+        for (int i = 0; i < names.length; i++) names[i] = (i == cur ? "✓ " : "") + SladkiyVoice.NAMES[i];
+        fragment.showDialog(new AlertDialog.Builder(fragment.getParentActivity())
+                .setTitle("🎙 Войсченджер")
+                .setItems(names, (d, which) -> {
+                    put(SladkiyVoice.EFFECT, which);
+                    toast(which == 0 ? "Голос обычный" : "Голос: " + SladkiyVoice.NAMES[which]);
+                })
+                .create());
+    }
 
     private static SharedPreferences prefs;
 

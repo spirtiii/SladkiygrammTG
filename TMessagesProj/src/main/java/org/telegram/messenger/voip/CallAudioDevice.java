@@ -60,13 +60,16 @@ public final class CallAudioDevice {
     /** The ADM for a new call of this account. */
     public static int getMode(int account) {
         final String name = getModeName(account);
-        final int mode;
+        int mode; // SladkiyGram: не final — войсченджер может сменить
         if (NAME_OPENSLES.equals(name)) {
             mode = MODE_OPENSLES;
         } else if (NAME_AUTO.equals(name)) {
             mode = hasLowLatencyAudio() ? MODE_OPENSLES : MODE_JAVA;
         } else {
             mode = MODE_JAVA;
+        }
+        if (mode != MODE_JAVA && org.telegram.messenger.SladkiyVoice.forCalls()) {
+            mode = MODE_JAVA; // SladkiyGram: войсченджер работает только с Java-модулем звука
         }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("CallAudioDevice: " + name + " -> " + modeToString(mode));
@@ -162,6 +165,7 @@ public final class CallAudioDevice {
         }
         try {
             final boolean effects = !SharedConfig.disableVoiceAudioEffects;
+            JavaAudioDeviceModule.sgCaptureProcessor = org.telegram.messenger.SladkiyVoice::processCall; // SladkiyGram: войсченджер
             final JavaAudioDeviceModule module = JavaAudioDeviceModule.builder(ApplicationLoader.applicationContext)
                 .setUseHardwareAcousticEchoCanceler(effects && JavaAudioDeviceModule.isBuiltInAcousticEchoCancelerSupported())
                 .setUseHardwareNoiseSuppressor(effects && JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported())

@@ -62,11 +62,12 @@ public class SladkiySettingsActivity extends UniversalFragment {
     // ---- разделы ----
     private static final int PAGE_MAIN = 0, PAGE_LOOK = 1, PAGE_CHATS = 2, PAGE_ANIM = 3, PAGE_PRIVACY = 4,
             PAGE_DELETED = 5, PAGE_PREMIUM = 6, PAGE_PLUGINS = 7, PAGE_UPDATES = 8,
-            PAGE_SECURITY = 9, PAGE_MESSAGES = 10, PAGE_MEDIA = 11, PAGE_FUN = 12, PAGE_THEME_BUILDER = 13;
-    private static final int PAGE_LAST = PAGE_THEME_BUILDER;
+            PAGE_SECURITY = 9, PAGE_MESSAGES = 10, PAGE_MEDIA = 11, PAGE_FUN = 12, PAGE_THEME_BUILDER = 13, PAGE_VOICE = 14;
+    private static final int PAGE_LAST = PAGE_VOICE;
     private static final String[] PAGE_TITLES = {"SladkiyGram", "Внешний вид", "Чаты", "Анимации",
             "Приватность", "Удалённые и изменённые", "Без Premium", "Плагины", "Обновления и копия",
-            "Защита", "Сообщения", "Медиа и профиль", "Весёлое", "Своя тема"};
+            "Защита", "Сообщения", "Медиа и профиль", "Весёлое", "Своя тема", "Войсченджер"};
+    private static final int ID_V_EFFECT = 150, ID_V_PREVIEW = 151, ID_V_CALLS = 152, ID_V_VOICE = 153, ID_V_ROUND = 154;
 
     // ---- новые функции (SladkiyFeatures) ----
     private static final int ID_F_PANIC = 100, ID_F_BLUR_RECENTS = 101, ID_F_IDLE_BLUR = 102, ID_F_CHAT_PIN = 103,
@@ -156,6 +157,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Переписка"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MESSAGES, R.drawable.msg_edit, "Сообщения", SladkiyFeatures.textStyle() == 0 ? "стили, проверка, вибрация" : "стиль включён"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MEDIA, R.drawable.msg_gallery, "Медиа и профиль", "голосовые до " + (SladkiyFeatures.voice3x() ? "3x" : "2x")));
+                items.add(UItem.asButton(ID_PAGE + PAGE_VOICE, R.drawable.msg_voicechat, "Войсченджер", pick(org.telegram.messenger.SladkiyVoice.NAMES, org.telegram.messenger.SladkiyVoice.effect())));
                 items.add(UItem.asButton(ID_PAGE + PAGE_FUN, R.drawable.msg_reactions2, "Весёлое", SladkiyFeatures.pet() ? "питомец с тобой" : "эффекты, питомец"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_translate, "Без Premium", "перевод, голосовые"));
                 items.add(UItem.asShadow(null));
@@ -227,6 +229,18 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_F_PET_KIND, R.drawable.msg_emoji_cat, "Кто", pick(SladkiyPet.KIND_NAMES, SladkiyPet.kind())));
                 items.add(UItem.asShadow("Живёт в углу, радуется новым сообщениям и засыпает, если долго скучает. Погладь его."));
                 restartHint(items);
+                break;
+            }
+            case PAGE_VOICE: {
+                items.add(UItem.asHeader("Голос"));
+                items.add(UItem.asButton(ID_V_EFFECT, R.drawable.msg_voicechat, "Эффект", pick(org.telegram.messenger.SladkiyVoice.NAMES, org.telegram.messenger.SladkiyVoice.effect())));
+                items.add(UItem.asButton(ID_V_PREVIEW, R.drawable.msg_voice_unmuted, "Послушать себя", "3 секунды"));
+                items.add(UItem.asShadow("Нажми «Послушать себя», скажи что-нибудь — и услышишь, как тебя слышат другие."));
+                items.add(UItem.asHeader("Где менять голос"));
+                items.add(UItem.asCheck(ID_V_CALLS, "В звонках").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_CALLS, true)));
+                items.add(UItem.asCheck(ID_V_VOICE, "В голосовых").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_VOICE, true)));
+                items.add(UItem.asCheck(ID_V_ROUND, "В кружках").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_ROUND, true)));
+                items.add(UItem.asShadow("Голос меняется сразу, пока говоришь. В звонке эффект включится со следующего звонка. Быстро сменить — ⋮ в чате → «Войсченджер»."));
                 break;
             }
             case PAGE_THEME_BUILDER: {
@@ -644,6 +658,15 @@ public class SladkiySettingsActivity extends UniversalFragment {
     /** Новые функции. @return true — обработано. */
     private boolean onFeatureClick(UItem item, View view) {
         switch (item.id) {
+            case ID_V_EFFECT: choose("Войсченджер", org.telegram.messenger.SladkiyVoice.NAMES, w -> SladkiyFeatures.put(org.telegram.messenger.SladkiyVoice.EFFECT, w)); return true;
+            case ID_V_PREVIEW: {
+                String err = org.telegram.messenger.SladkiyVoice.preview(getParentActivity(), null);
+                BulletinFactory.of(this).createSimpleBulletin(err == null ? R.raw.voip_record_start : R.raw.error, err == null ? "Говори 3 секунды…" : err).show();
+                return true;
+            }
+            case ID_V_CALLS: toggle(org.telegram.messenger.SladkiyVoice.IN_CALLS, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_CALLS, true)); return true;
+            case ID_V_VOICE: toggle(org.telegram.messenger.SladkiyVoice.IN_VOICE, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_VOICE, true)); return true;
+            case ID_V_ROUND: toggle(org.telegram.messenger.SladkiyVoice.IN_ROUND, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_ROUND, true)); return true;
             case ID_F_PANIC: toggle(SladkiyFeatures.PANIC, SladkiyFeatures.panic()); return true;
             case ID_F_BLUR_RECENTS: toggle(SladkiyFeatures.BLUR_RECENTS, SladkiyFeatures.blurRecents()); return true;
             case ID_F_IDLE_BLUR: choose("Размыть, если не трогать", SladkiyFeatures.IDLE_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.IDLE_BLUR, w)); return true;

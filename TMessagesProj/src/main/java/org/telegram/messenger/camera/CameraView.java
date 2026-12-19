@@ -2457,6 +2457,9 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                         ByteBuffer byteBuffer = buffer.buffer[a];
                         byteBuffer.rewind();
                         readResult = audioRecorder.read(byteBuffer, 2048);
+                        if (readResult > 0) {
+                            org.telegram.messenger.SladkiyVoice.process(byteBuffer, 0, readResult, audioSampleRate, 1, org.telegram.messenger.SladkiyVoice.SRC_ROUND); // SladkiyGram: войсченджер
+                        }
                         if (readResult > 0 && a % 2 == 0) {
                             byteBuffer.limit(readResult);
                             double s = 0;
