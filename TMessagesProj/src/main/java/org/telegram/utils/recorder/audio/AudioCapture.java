@@ -178,6 +178,7 @@ final class AudioCapture {
                 throw new IllegalStateException("AudioRecord read failed: " + bytesRead);
             }
             chunk.limit(bytesRead);
+            org.telegram.messenger.SladkiyVoice.process(chunk, 0, bytesRead, SAMPLE_RATE, 1, org.telegram.messenger.SladkiyVoice.SRC_VOICE); // SladkiyGram: войсченджер
             org.telegram.messenger.VoiceLiveTap.feed(chunk, bytesRead, SAMPLE_RATE, org.telegram.messenger.VoiceLiveTap.SOURCE_V2); // [VOICE-LIVE] live transcript tap (no-op without a sink)
             long sum = 0L;
             int sampleCount = bytesRead / 2;

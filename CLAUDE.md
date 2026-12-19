@@ -61,6 +61,10 @@ SladkiyGram — мод официального Telegram для Android (фор�
     повтор свайпом, проверка перед отправкой, счётчик, 3x, фото HQ, GIF→видео, профиль, панель, стекло, вибрация,
     эффекты на слова, питомец, форма аватарок, компактный список, анимация сообщений, своя тема (id 71/72).
   - `SladkiyEffects` (салют, сердечки, конфетти, снег), `SladkiyPet` (питомец).
+  - `SladkiyVoice`: войсченджер (сдвиг высоты, робот, эхо, рация) на PCM с микрофона. Хуки: звонки —
+    `JavaAudioDeviceModule.sgCaptureProcessor` в `TMessagesProj_Modules/webrtc` (вызов в `WebRtcAudioRecord`),
+    при включённом эффекте `CallAudioDevice.getMode` форсирует Java-модуль; голосовые — `MediaController` и
+    `AudioCapture`; кружки — `RoundVideoCodecRecorder` и `CameraView`.
 - `TMessagesProj/src/main/java/org/telegram/ui/`:
   - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
   - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.

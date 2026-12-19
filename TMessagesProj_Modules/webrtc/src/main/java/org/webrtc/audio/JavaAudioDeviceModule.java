@@ -26,6 +26,13 @@ import org.webrtc.Logging;
  * android.media.AudioTrack as output.
  */
 public class JavaAudioDeviceModule implements AudioDeviceModule {
+  /** SladkiyGram: обработка звука с микрофона до отправки в звонок (войсченджер). */
+  public interface SgCaptureProcessor {
+    void process(java.nio.ByteBuffer buffer, int bytes, int sampleRate, int channels);
+  }
+
+  public static volatile SgCaptureProcessor sgCaptureProcessor;
+
   private static final String TAG = "JavaAudioDeviceModule";
 
   public static Builder builder(Context context) {

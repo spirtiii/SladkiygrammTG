@@ -141,6 +141,14 @@ class WebRtcAudioRecord {
           if (microphoneMute) {
             byteBuffer.clear();
             byteBuffer.put(emptyBytes);
+          } else {
+            final JavaAudioDeviceModule.SgCaptureProcessor sgProcessor = JavaAudioDeviceModule.sgCaptureProcessor; // SladkiyGram
+            if (sgProcessor != null) {
+              try {
+                sgProcessor.process(byteBuffer, bytesRead, audioRecord.getSampleRate(), audioRecord.getChannelCount());
+              } catch (Throwable ignore) {
+              }
+            }
           }
           // It's possible we've been shut down during the read, and stopRecording() tried and
           // failed to join this thread. To be a bit safer, try to avoid calling any native methods
