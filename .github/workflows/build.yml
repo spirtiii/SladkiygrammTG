@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths-ignore: [ 'README.md', 'plugins/**', 'web/**', '.github/workflows/web.yml' ]
+    paths-ignore: [ 'README.md', 'CLAUDE.md', 'plugins/**', 'web/**', '.github/workflows/web.yml' ]
 
 concurrency:
   group: build
