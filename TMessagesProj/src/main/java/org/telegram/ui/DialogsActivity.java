@@ -356,6 +356,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean storiesOverscrollCalled;
     private boolean wasDrawn;
     public boolean hasMainTabs;
+    private org.telegram.messenger.SladkiyPet sgPet; // SladkiyGram
 
     public MessagesStorage.TopicKey getOpenedDialogId() {
         return openedDialogId;
@@ -4667,6 +4668,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
+        if (org.telegram.messenger.SladkiyFeatures.pet() && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0) { // SladkiyGram: 🐾 питомец
+            sgPet = new org.telegram.messenger.SladkiyPet(context);
+            contentView.addView(sgPet, LayoutHelper.createFrame(96, 92, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 8, 0, 8, 10));
+        }
+
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
         contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
         floatingButton3.setOnClickListener(v -> {
@@ -8878,6 +8884,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (floatingButton3 != null) {
             floatingButton3.setTranslationY(baseTranslationY);
+        }
+        if (sgPet != null) { // SladkiyGram
+            sgPet.setTranslationY(top);
         }
         if (floatingButtonStories != null) {
             floatingButtonStories.setTranslationY(baseTranslationY - dp(52));

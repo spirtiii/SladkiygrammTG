@@ -8650,6 +8650,18 @@ public class ChatActivityEnterView extends FrameLayout implements
                     } else {
                         captionLimitView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
                     }
+                } else if (currentLimit <= 0 && codePointCount > 0 && org.telegram.messenger.SladkiyFeatures.charCounter()) {
+                    // SladkiyGram: 🔢 счётчик символов (красный, если не влезет в одно сообщение)
+                    createCaptionLimitView();
+                    captionLimitView.setNumber(Math.min(codePointCount, 99999), captionLimitView.getVisibility() == View.VISIBLE);
+                    if (captionLimitView.getVisibility() != View.VISIBLE) {
+                        captionLimitView.setVisibility(View.VISIBLE);
+                        captionLimitView.setAlpha(0);
+                    }
+                    captionLimitView.animate().setListener(null).cancel();
+                    captionLimitView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(100).start();
+                    captionLimitView.setTextColor(getThemedColor(codePointCount > accountInstance.getMessagesController().getMaxMessageLength()
+                            ? Theme.key_text_RedRegular : Theme.key_windowBackgroundWhiteGrayText));
                 } else if (captionLimitView != null) {
                     captionLimitView.animate().alpha(0).scaleX(0.5f).scaleY(0.5f).setDuration(100).setListener(new AnimatorListenerAdapter() {
                         @Override
@@ -11766,6 +11778,8 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
     }
 
+    private boolean sgSendConfirmed; // SladkiyGram
+
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
 
@@ -11886,6 +11900,16 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
             if (checkPremiumAnimatedEmoji(currentAccount, dialog_id, parentFragment, null, message)) {
+                return;
+            }
+            if (!sgSendConfirmed && org.telegram.messenger.SladkiyFeatures.confirmSend(parentFragment, dialog_id, message, () -> { // SladkiyGram: 📏 проверка перед отправкой
+                sgSendConfirmed = true;
+                try {
+                    sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, false);
+                } finally {
+                    sgSendConfirmed = false;
+                }
+            })) {
                 return;
             }
             if (processSendingText(message, notify, scheduleDate, scheduleRepeatPeriod, payStars)) {

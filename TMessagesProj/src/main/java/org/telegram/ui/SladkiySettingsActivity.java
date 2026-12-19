@@ -6,6 +6,8 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
 import org.telegram.messenger.SladkiyEdits;
+import org.telegram.messenger.SladkiyFeatures;
+import org.telegram.messenger.SladkiyPet;
 import org.telegram.messenger.SladkiyExtras;
 import org.telegram.messenger.SladkiyJs;
 import org.telegram.messenger.SladkiyPlugins;
@@ -59,9 +61,23 @@ public class SladkiySettingsActivity extends UniversalFragment {
 
     // ---- разделы ----
     private static final int PAGE_MAIN = 0, PAGE_LOOK = 1, PAGE_CHATS = 2, PAGE_ANIM = 3, PAGE_PRIVACY = 4,
-            PAGE_DELETED = 5, PAGE_PREMIUM = 6, PAGE_PLUGINS = 7, PAGE_UPDATES = 8;
-    private static final String[] PAGE_TITLES = {"SladkiyGram", "Внешний вид", "Чаты", "Анимации и эффекты",
-            "Приватность", "Удалённые и изменённые", "Без Premium", "Плагины", "Обновления и копия"};
+            PAGE_DELETED = 5, PAGE_PREMIUM = 6, PAGE_PLUGINS = 7, PAGE_UPDATES = 8,
+            PAGE_SECURITY = 9, PAGE_MESSAGES = 10, PAGE_MEDIA = 11, PAGE_FUN = 12, PAGE_THEME_BUILDER = 13;
+    private static final int PAGE_LAST = PAGE_THEME_BUILDER;
+    private static final String[] PAGE_TITLES = {"SladkiyGram", "Внешний вид", "Чаты", "Анимации",
+            "Приватность", "Удалённые и изменённые", "Без Premium", "Плагины", "Обновления и копия",
+            "Защита", "Сообщения", "Медиа и профиль", "Весёлое", "Своя тема"};
+
+    // ---- новые функции (SladkiyFeatures) ----
+    private static final int ID_F_PANIC = 100, ID_F_BLUR_RECENTS = 101, ID_F_IDLE_BLUR = 102, ID_F_CHAT_PIN = 103,
+            ID_F_LOCKED_LIST = 104, ID_F_TEXT_STYLE = 105, ID_F_SWIPE_REPEAT = 106, ID_F_WARN_LONG = 107,
+            ID_F_WARN_WRONG = 108, ID_F_CHAR_COUNTER = 109, ID_F_VOICE_3X = 110, ID_F_PHOTO_HQ = 111,
+            ID_F_GIF_VIDEO = 112, ID_F_FIRST_MSG = 113, ID_F_COMMON_GROUPS = 114, ID_F_BOTTOM_BAR = 115,
+            ID_F_GLASS = 116, ID_F_VIBRO_SEND = 117, ID_F_VIBRO_RECEIVE = 118, ID_F_VIBRO_POWER = 119,
+            ID_F_WORD_FX = 120, ID_F_PET = 121, ID_F_PET_KIND = 122, ID_F_AVATAR = 123, ID_F_COMPACT = 124,
+            ID_F_MSG_ANIM = 125, ID_F_FX_TEST = 126, ID_CT_DARK = 130, ID_CT_APPLY = 131, ID_CT_RESET = 132,
+            ID_CT_COLOR = 140; // 140..144 — цвета
+    private boolean needRestart;
     private static final int ID_PAGE = 600;
 
     private static final int ID_HEADER_TITLE = 40;
@@ -105,25 +121,128 @@ public class SladkiySettingsActivity extends UniversalFragment {
         return names[Math.max(0, Math.min(names.length - 1, i))];
     }
 
+    private static String onOff(boolean on) {
+        return on ? "вкл" : "выкл";
+    }
+
+    /** Кружок цвета для подписи. */
+    private static CharSequence swatch(int color, String text) {
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder("●  " + text);
+        sb.setSpan(new android.text.style.ForegroundColorSpan(color), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
+    private void restartHint(ArrayList<UItem> items) {
+        if (needRestart) {
+            items.add(UItem.asButton(ID_RESTART, R.drawable.msg_retry, "Перезапустить, чтобы применить").accent());
+            items.add(UItem.asShadow(null));
+        }
+    }
+
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         switch (page) {
             case PAGE_MAIN: {
-                items.add(UItem.asHeader("Разделы"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_LOOK, R.drawable.msg_palette, "🎨 Внешний вид", "темы, шапка, шрифт"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_CHATS, R.drawable.msg_msgbubble3, "💬 Чаты", "пузыри, фон, время"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_ANIM, R.drawable.msg_emoji_activities, "✨ Анимации и эффекты", "размытие, снег"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_PRIVACY, R.drawable.msg_secret, "👻 Приватность", SladkiyConfig.isGhostFull() ? "призрак вкл" : "призрак, тайник"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_DELETED, R.drawable.msg_delete, "🗑 Удалённые и изменённые", SladkiyConfig.keepDeleted ? "сохраняются" : "выкл"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_language, "💎 Без Premium", "перевод, голосовые"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_PLUGINS, R.drawable.msg_addbot, "🧩 Плагины", String.valueOf(countEnabledPlugins())));
-                items.add(UItem.asButton(ID_PAGE + PAGE_UPDATES, R.drawable.msg_download, "🔄 Обновления и копия", "сборка " + SladkiyUpdater.currentBuild()));
-                items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Быстро"));
-                items.add(UItem.asCheck(ID_GHOST_ALL, "👻 Режим призрака").setChecked(SladkiyConfig.isGhostFull()));
-                items.add(UItem.asCheck(ID_ADS, "🚫 Без рекламы").setChecked(SladkiyConfig.noAds));
-                items.add(UItem.asCheck(ID_DELETED, "🗑 Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
+                items.add(UItem.asCheck(ID_GHOST_ALL, "Режим призрака").setChecked(SladkiyConfig.isGhostFull()));
+                items.add(UItem.asCheck(ID_ADS, "Без рекламы").setChecked(SladkiyConfig.noAds));
+                items.add(UItem.asCheck(ID_DELETED, "Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Оформление"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_LOOK, R.drawable.msg_palette, "Внешний вид", SladkiyThemes.currentName()));
+                items.add(UItem.asButton(ID_PAGE + PAGE_CHATS, R.drawable.msg_msgbubble3, "Чаты", "пузыри, фон, время"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_ANIM, R.drawable.msg_emoji_activities, "Анимации", pick(SladkiyFeatures.ANIM_NAMES, SladkiyFeatures.msgAnim())));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Переписка"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_MESSAGES, R.drawable.msg_edit, "Сообщения", SladkiyFeatures.textStyle() == 0 ? "стили, проверка, вибрация" : "стиль включён"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_MEDIA, R.drawable.msg_gallery, "Медиа и профиль", "голосовые до " + (SladkiyFeatures.voice3x() ? "3x" : "2x")));
+                items.add(UItem.asButton(ID_PAGE + PAGE_FUN, R.drawable.msg_reactions2, "Весёлое", SladkiyFeatures.pet() ? "питомец с тобой" : "эффекты, питомец"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_translate, "Без Premium", "перевод, голосовые"));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Безопасность"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_SECURITY, R.drawable.msg_secret, "Защита", SladkiyFeatures.panic() ? "паника вкл" : "PIN, размытие"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_PRIVACY, R.drawable.msg_stories_stealth, "Приватность", SladkiyConfig.isGhostFull() ? "призрак вкл" : "призрак, тайник"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_DELETED, R.drawable.msg_delete, "Удалённые и изменённые", SladkiyConfig.keepDeleted ? "сохраняются" : "выкл"));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Ещё"));
+                int plugins = SladkiyPlugins.enabledCount();
+                items.add(UItem.asButton(ID_PAGE + PAGE_PLUGINS, R.drawable.msg_addbot, "Плагины", plugins == 0 ? "нет включённых" : "включено: " + plugins));
+                items.add(UItem.asButton(ID_PAGE + PAGE_UPDATES, R.drawable.msg_download, "Обновления и копия", "сборка " + SladkiyUpdater.currentBuild()));
                 items.add(UItem.asCenterShadow("SladkiyGram " + SladkiyJs.VERSION + " · сборка " + SladkiyUpdater.currentBuild() + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
+                break;
+            }
+            case PAGE_SECURITY: {
+                items.add(UItem.asHeader("Паника"));
+                items.add(UItem.asCheck(ID_F_PANIC, "Три нажатия громкости").setChecked(SladkiyFeatures.panic()));
+                items.add(UItem.asShadow("Быстро нажми кнопку громкости три раза: скрытые чаты закроются, а приложение свернётся и уйдёт из недавних."));
+                items.add(UItem.asHeader("Размытие"));
+                items.add(UItem.asCheck(ID_F_BLUR_RECENTS, "В списке недавних приложений").setChecked(SladkiyFeatures.blurRecents()));
+                items.add(UItem.asButton(ID_F_IDLE_BLUR, R.drawable.msg_photo_settings, "Если долго не трогать", pick(SladkiyFeatures.IDLE_NAMES, SladkiyFeatures.idleBlurIndex())));
+                items.add(UItem.asShadow("Экран размывается, когда приложение свёрнуто или ты отошёл. Коснись, чтобы вернуть."));
+                items.add(UItem.asHeader("PIN на чат"));
+                items.add(UItem.asCheck(ID_F_CHAT_PIN, "Пункт «PIN на этот чат» в меню").setChecked(SladkiyFeatures.chatPinEnabled()));
+                int locked = SladkiyFeatures.lockedChats(currentAccount).size();
+                items.add(UItem.asButton(ID_F_LOCKED_LIST, R.drawable.msg_secret, "Чаты с PIN", locked == 0 ? "нет" : String.valueOf(locked)));
+                items.add(UItem.asShadow("Открой чат, нажми ⋮ и выбери «PIN на этот чат». PIN спросят при каждом входе."));
+                break;
+            }
+            case PAGE_MESSAGES: {
+                items.add(UItem.asHeader("Стиль текста"));
+                items.add(UItem.asButton(ID_F_TEXT_STYLE, R.drawable.msg_photo_text_framed, "Стиль", pick(SladkiyFeatures.STYLE_NAMES, SladkiyFeatures.textStyle())));
+                items.add(UItem.asShadow("Применяется к каждому отправленному тексту без форматирования. Команды и ссылки не трогает. Быстро сменить — ⋮ в чате."));
+                items.add(UItem.asHeader("Перед отправкой"));
+                items.add(UItem.asButton(ID_F_WARN_LONG, R.drawable.msg_limit_chats, "Длинное сообщение", pick(SladkiyFeatures.LONG_NAMES, SladkiyFeatures.warnLongIndex())));
+                items.add(UItem.asCheck(ID_F_WARN_WRONG, "Спрашивать в каналах и больших группах").setChecked(SladkiyFeatures.warnWrong()));
+                items.add(UItem.asCheck(ID_F_CHAR_COUNTER, "Счётчик символов в поле ввода").setChecked(SladkiyFeatures.charCounter()));
+                items.add(UItem.asShadow("Проверка ловит сообщения в канал, в группу от 50 человек и в чат, где больше месяца было тихо."));
+                items.add(UItem.asHeader("Жесты"));
+                items.add(UItem.asCheck(ID_F_SWIPE_REPEAT, "Свайп влево повторяет сообщение").setChecked(SladkiyFeatures.swipeRepeat()));
+                items.add(UItem.asShadow("Вместо ответа сообщение отправится ещё раз, без подписи автора."));
+                items.add(UItem.asHeader("Вибрация"));
+                items.add(UItem.asCheck(ID_F_VIBRO_SEND, "При отправке").setChecked(SladkiyFeatures.bool(SladkiyFeatures.VIBRO_SEND, false)));
+                items.add(UItem.asCheck(ID_F_VIBRO_RECEIVE, "При новом сообщении в открытом чате").setChecked(SladkiyFeatures.bool(SladkiyFeatures.VIBRO_RECEIVE, false)));
+                items.add(UItem.asButton(ID_F_VIBRO_POWER, R.drawable.msg_tone_on, "Сила", pick(SladkiyFeatures.VIBRO_NAMES, SladkiyFeatures.vibroPower())));
+                items.add(UItem.asShadow(null));
+                break;
+            }
+            case PAGE_MEDIA: {
+                items.add(UItem.asHeader("Медиа"));
+                items.add(UItem.asCheck(ID_F_VOICE_3X, "Голосовые и музыка до 3x").setChecked(SladkiyFeatures.voice3x()));
+                items.add(UItem.asCheck(ID_F_PHOTO_HQ, "Фото без сжатия по умолчанию").setChecked(SladkiyFeatures.photoHq()));
+                items.add(UItem.asCheck(ID_F_GIF_VIDEO, "Сохранять GIF в галерею как видео").setChecked(SladkiyFeatures.gifVideo()));
+                items.add(UItem.asShadow("Скорость меняется нажатием на кнопку скорости в плеере. GIF сохраняется из меню сообщения."));
+                items.add(UItem.asHeader("Профиль"));
+                items.add(UItem.asCheck(ID_F_FIRST_MSG, "Дата первого сообщения").setChecked(SladkiyFeatures.firstMsg()));
+                items.add(UItem.asCheck(ID_F_COMMON_GROUPS, "Кнопка «Найти общие группы»").setChecked(SladkiyFeatures.commonGroups()));
+                items.add(UItem.asShadow("Нажми на дату — откроется самое первое сообщение."));
+                break;
+            }
+            case PAGE_FUN: {
+                items.add(UItem.asHeader("Эффекты на слова"));
+                items.add(UItem.asCheck(ID_F_WORD_FX, "Включить").setChecked(SladkiyFeatures.wordFx()));
+                items.add(UItem.asButton(ID_F_FX_TEST, R.drawable.msg_reactions2, "Посмотреть"));
+                items.add(UItem.asShadow("«С днём рождения» — салют, «люблю» — сердечки, «поздравляю» — конфетти, «снег» — снегопад."));
+                items.add(UItem.asHeader("Питомец"));
+                items.add(UItem.asCheck(ID_F_PET, "Питомец в списке чатов").setChecked(SladkiyFeatures.pet()));
+                items.add(UItem.asButton(ID_F_PET_KIND, R.drawable.msg_emoji_cat, "Кто", pick(SladkiyPet.KIND_NAMES, SladkiyPet.kind())));
+                items.add(UItem.asShadow("Живёт в углу, радуется новым сообщениям и засыпает, если долго скучает. Погладь его."));
+                restartHint(items);
+                break;
+            }
+            case PAGE_THEME_BUILDER: {
+                boolean dark = SladkiyFeatures.customThemeDark();
+                items.add(UItem.asHeader("Основа"));
+                items.add(UItem.asCheck(ID_CT_DARK, "Тёмная").setChecked(dark));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Цвета"));
+                for (int i = 0; i < SladkiyFeatures.COLOR_TITLES.length; i++) {
+                    int c = SladkiyFeatures.customColor(i, dark);
+                    items.add(UItem.asButton(ID_CT_COLOR + i, swatch(c, SladkiyFeatures.COLOR_TITLES[i]), String.format("#%06X", c & 0xFFFFFF)));
+                }
+                items.add(UItem.asShadow("Для светлой и тёмной основы цвета хранятся отдельно."));
+                items.add(UItem.asButton(ID_CT_APPLY, R.drawable.msg_theme, "Применить тему").accent());
+                items.add(UItem.asButton(ID_CT_RESET, R.drawable.msg_retry, "Вернуть цвета по умолчанию"));
+                items.add(UItem.asShadow(null));
                 break;
             }
             case PAGE_LOOK: {
@@ -133,7 +252,15 @@ public class SladkiySettingsActivity extends UniversalFragment {
                     SladkiyThemes.Sweet st = SladkiyThemes.ALL[i];
                     items.add(UItem.asButton(ID_THEME + i, st.emoji + "  " + st.name, st.id == current ? "✓" : (st.dark ? "тёмная" : "светлая")));
                 }
+                items.add(UItem.asButton(ID_PAGE + PAGE_THEME_BUILDER, R.drawable.msg_palette, "Собрать свою тему", "пузыри, фон, шапка"));
                 items.add(UItem.asShadow("Нажми на тему — она включится с анимацией."));
+                items.add(UItem.asHeader("Интерфейс"));
+                items.add(UItem.asButton(ID_F_AVATAR, R.drawable.msg_customize, "Форма аватарок", pick(SladkiyFeatures.SHAPE_NAMES, SladkiyFeatures.avatarShape())));
+                items.add(UItem.asCheck(ID_F_COMPACT, "Компактный список чатов").setChecked(SladkiyFeatures.compact()));
+                items.add(UItem.asCheck(ID_F_BOTTOM_BAR, "Панель: Чаты, Контакты, Звонки, Избранное").setChecked(SladkiyFeatures.bottomBar()));
+                items.add(UItem.asCheck(ID_F_GLASS, "Прозрачная шапка и поле ввода в чате").setChecked(SladkiyFeatures.glass()));
+                items.add(UItem.asShadow("С панелью профиль и настройки открываются долгим нажатием на «Избранное». Прозрачность работает, когда включено размытие."));
+                restartHint(items);
                 items.add(UItem.asHeader("Шапка"));
                 items.add(UItem.asButton(ID_HEADER_TITLE, R.drawable.msg_edit, "Надпись", SladkiyCustom.headerTitle()));
                 items.add(UItem.asButton(ID_LOGO_COLOR, R.drawable.msg_palette, "Цвет надписи", pick(SladkiyCustom.LOGO_COLOR_NAMES, SladkiyCustom.logoColor())));
@@ -169,6 +296,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 break;
             }
             case PAGE_ANIM: {
+                items.add(UItem.asHeader("Новые сообщения"));
+                items.add(UItem.asButton(ID_F_MSG_ANIM, R.drawable.msg_msgbubble3, "Появление", pick(SladkiyFeatures.ANIM_NAMES, SladkiyFeatures.msgAnim())));
+                items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Переходы между экранами"));
                 items.add(UItem.asButton(ID_MOTION_BLUR, R.drawable.msg_photo_settings, "Размытие в движении", pick(org.telegram.messenger.SladkiyMotion.BLUR_NAMES, org.telegram.messenger.SladkiyMotion.blurIndex())));
                 items.add(UItem.asButton(ID_ANIM_STYLE, R.drawable.msg_customize, "Стиль", pick(org.telegram.messenger.SladkiyMotion.STYLE_NAMES, org.telegram.messenger.SladkiyMotion.styleIndex())));
@@ -227,7 +357,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Плагины"));
                 items.add(UItem.asButton(ID_PLUGINS, R.drawable.msg_addbot, "Мои плагины", String.valueOf(countEnabledPlugins())));
                 items.add(UItem.asButton(ID_STORE, R.drawable.msg_add, "Магазин плагинов"));
-                items.add(UItem.asShadow("Поставить плагин из чата — просто нажми на файл .py или .plugin: SladkiyGram проверит его и предложит установить. Плагины exteraGram (.plugin) работают, если меняют отправляемые сообщения или добавляют пункты в меню."));
+                items.add(UItem.asShadow("Поставить плагин из чата — нажми на файл .py или .plugin: SladkiyGram проверит его и предложит установить. Плагины exteraGram работают целиком: хуки запросов и обновлений, перехват методов, меню и свои настройки. Нажми на плагин в списке, чтобы открыть его настройки."));
                 break;
             }
             case PAGE_UPDATES: {
@@ -292,8 +422,15 @@ public class SladkiySettingsActivity extends UniversalFragment {
             listView.adapter.update(true);
             return;
         }
-        if (item.id > ID_PAGE && item.id <= ID_PAGE + PAGE_UPDATES) {
+        if (item.id > ID_PAGE && item.id <= ID_PAGE + PAGE_LAST) {
             presentFragment(new SladkiySettingsActivity(item.id - ID_PAGE));
+            return;
+        }
+        if (item.id >= ID_CT_COLOR && item.id < ID_CT_COLOR + SladkiyFeatures.COLOR_KEYS.length) {
+            pickColor(item.id - ID_CT_COLOR);
+            return;
+        }
+        if (onFeatureClick(item, view)) {
             return;
         }
         switch (item.id) {
@@ -494,6 +631,133 @@ public class SladkiySettingsActivity extends UniversalFragment {
         listView.adapter.update(true);
     }
 
+    private void toggle(String key, boolean current) {
+        SladkiyFeatures.put(key, !current);
+        listView.adapter.update(true);
+    }
+
+    private void toggleRestart(String key, boolean current) {
+        needRestart = true;
+        toggle(key, current);
+    }
+
+    /** Новые функции. @return true — обработано. */
+    private boolean onFeatureClick(UItem item, View view) {
+        switch (item.id) {
+            case ID_F_PANIC: toggle(SladkiyFeatures.PANIC, SladkiyFeatures.panic()); return true;
+            case ID_F_BLUR_RECENTS: toggle(SladkiyFeatures.BLUR_RECENTS, SladkiyFeatures.blurRecents()); return true;
+            case ID_F_IDLE_BLUR: choose("Размыть, если не трогать", SladkiyFeatures.IDLE_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.IDLE_BLUR, w)); return true;
+            case ID_F_CHAT_PIN: toggle(SladkiyFeatures.CHAT_PIN, SladkiyFeatures.chatPinEnabled()); return true;
+            case ID_F_LOCKED_LIST: showLockedChats(); return true;
+            case ID_F_TEXT_STYLE: choose("Стиль текста", SladkiyFeatures.STYLE_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.TEXT_STYLE, w)); return true;
+            case ID_F_SWIPE_REPEAT: toggle(SladkiyFeatures.SWIPE_REPEAT, SladkiyFeatures.swipeRepeat()); return true;
+            case ID_F_WARN_LONG: choose("Спрашивать про длинные", SladkiyFeatures.LONG_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.WARN_LONG, w)); return true;
+            case ID_F_WARN_WRONG: toggle(SladkiyFeatures.WARN_WRONG, SladkiyFeatures.warnWrong()); return true;
+            case ID_F_CHAR_COUNTER: toggle(SladkiyFeatures.CHAR_COUNTER, SladkiyFeatures.charCounter()); return true;
+            case ID_F_VOICE_3X: toggle(SladkiyFeatures.VOICE_3X, SladkiyFeatures.voice3x()); return true;
+            case ID_F_PHOTO_HQ: toggle(SladkiyFeatures.PHOTO_HQ, SladkiyFeatures.photoHq()); return true;
+            case ID_F_GIF_VIDEO: toggle(SladkiyFeatures.GIF_VIDEO, SladkiyFeatures.gifVideo()); return true;
+            case ID_F_FIRST_MSG: toggle(SladkiyFeatures.FIRST_MSG, SladkiyFeatures.firstMsg()); return true;
+            case ID_F_COMMON_GROUPS: toggle(SladkiyFeatures.COMMON_GROUPS, SladkiyFeatures.commonGroups()); return true;
+            case ID_F_BOTTOM_BAR: toggleRestart(SladkiyFeatures.BOTTOM_BAR, SladkiyFeatures.bottomBar()); return true;
+            case ID_F_GLASS: toggle(SladkiyFeatures.GLASS, SladkiyFeatures.glass()); return true;
+            case ID_F_VIBRO_SEND:
+                toggle(SladkiyFeatures.VIBRO_SEND, SladkiyFeatures.bool(SladkiyFeatures.VIBRO_SEND, false));
+                SladkiyFeatures.vibrate(true);
+                return true;
+            case ID_F_VIBRO_RECEIVE:
+                toggle(SladkiyFeatures.VIBRO_RECEIVE, SladkiyFeatures.bool(SladkiyFeatures.VIBRO_RECEIVE, false));
+                SladkiyFeatures.vibrate(false);
+                return true;
+            case ID_F_VIBRO_POWER:
+                choose("Сила вибрации", SladkiyFeatures.VIBRO_NAMES, w -> {
+                    SladkiyFeatures.put(SladkiyFeatures.VIBRO_POWER, w);
+                    SladkiyFeatures.vibrate(true);
+                });
+                return true;
+            case ID_F_WORD_FX: toggle(SladkiyFeatures.WORD_FX, SladkiyFeatures.wordFx()); return true;
+            case ID_F_FX_TEST:
+                choose("Какой эффект", new String[]{"Салют", "Сердечки", "Конфетти", "Снегопад"}, w -> {
+                    android.app.Activity a = getParentActivity();
+                    int[] kinds = {org.telegram.messenger.SladkiyEffects.FIREWORKS, org.telegram.messenger.SladkiyEffects.HEARTS,
+                            org.telegram.messenger.SladkiyEffects.CONFETTI, org.telegram.messenger.SladkiyEffects.SNOW};
+                    if (a != null) org.telegram.messenger.SladkiyEffects.play(a, kinds[w]);
+                });
+                return true;
+            case ID_F_PET: toggleRestart(SladkiyFeatures.PET, SladkiyFeatures.pet()); return true;
+            case ID_F_PET_KIND: choose("Питомец", SladkiyPet.KIND_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.PET_KIND, w)); return true;
+            case ID_F_AVATAR:
+                choose("Форма аватарок", SladkiyFeatures.SHAPE_NAMES, w -> {
+                    SladkiyFeatures.put(SladkiyFeatures.AVATAR_SHAPE, w);
+                    needRestart = true;
+                });
+                return true;
+            case ID_F_COMPACT: toggleRestart(SladkiyFeatures.COMPACT, SladkiyFeatures.compact()); return true;
+            case ID_F_MSG_ANIM: choose("Появление новых сообщений", SladkiyFeatures.ANIM_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.MSG_ANIM, w)); return true;
+            case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
+            case ID_CT_APPLY:
+                SladkiyFeatures.applyCustomTheme(view);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Своя тема включена").show();
+                return true;
+            case ID_CT_RESET: {
+                boolean dark = SladkiyFeatures.customThemeDark();
+                android.content.SharedPreferences.Editor e = SladkiyFeatures.prefs().edit();
+                for (String k : SladkiyFeatures.COLOR_KEYS) e.remove(k + (dark ? "N" : "D"));
+                e.apply();
+                SladkiyFeatures.version++;
+                listView.adapter.update(true);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void pickColor(int index) {
+        if (getParentActivity() == null) return;
+        boolean dark = SladkiyFeatures.customThemeDark();
+        int[] palette = SladkiyFeatures.PALETTE;
+        CharSequence[] names = new CharSequence[palette.length];
+        int current = SladkiyFeatures.customColor(index, dark);
+        for (int i = 0; i < palette.length; i++) {
+            names[i] = swatch(palette[i], String.format("#%06X", palette[i] & 0xFFFFFF) + (palette[i] == current ? "  ✓" : ""));
+        }
+        showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                .setTitle(SladkiyFeatures.COLOR_TITLES[index])
+                .setItems(names, (d, which) -> {
+                    SladkiyFeatures.put(SladkiyFeatures.COLOR_KEYS[index] + (dark ? "N" : "D"), palette[which]);
+                    listView.adapter.update(true);
+                })
+                .create());
+    }
+
+    private void showLockedChats() {
+        ArrayList<Long> ids = SladkiyFeatures.lockedChats(currentAccount);
+        if (ids.isEmpty() || getParentActivity() == null) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "Чатов с PIN пока нет").show();
+            return;
+        }
+        CharSequence[] names = new CharSequence[ids.size()];
+        for (int i = 0; i < names.length; i++) {
+            long did = ids.get(i);
+            if (did < 0) {
+                org.telegram.tgnet.TLRPC.Chat c = getMessagesController().getChat(-did);
+                names[i] = c == null ? String.valueOf(did) : c.title;
+            } else {
+                org.telegram.tgnet.TLRPC.User u = getMessagesController().getUser(did);
+                names[i] = u == null ? String.valueOf(did) : org.telegram.messenger.UserObject.getUserName(u);
+            }
+        }
+        showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                .setTitle("Чаты с PIN")
+                .setItems(names, (d, which) -> {
+                    android.os.Bundle args = new android.os.Bundle();
+                    long did = ids.get(which);
+                    if (did < 0) args.putLong("chat_id", -did); else args.putLong("user_id", did);
+                    presentFragment(new ChatActivity(args));
+                })
+                .create());
+    }
+
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
@@ -551,11 +815,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
     }
 
     private static int countEnabledPlugins() {
-        int n = 0;
-        for (SladkiyJs.Plugin p : SladkiyPlugins.list()) {
-            if (SladkiyPlugins.isEnabled(p.id)) n++;
-        }
-        return n;
+        return SladkiyPlugins.enabledCount(); // без загрузки плагинов в UI-потоке
     }
 
     @Override

@@ -87,6 +87,23 @@ public class SladkiyPythonImpl implements SladkiyPython.Engine {
     }
 
     @Override
+    public Object call(String fn, Object... args) {
+        PyObject r;
+        try {
+            r = host().callAttr(fn, args);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+        if (r == null) return null;
+        try {
+            return r.toJava(Object.class);
+        } catch (Throwable e) {
+            return r.toString();
+        }
+    }
+
+    @Override
     public void unload(String id) {
         try {
             host().callAttr("unload", id);

@@ -636,6 +636,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int numberRow;
     public int birthdayRow;
     public int sgIdRow = -1; // SladkiyGram: ID и примерная дата регистрации
+    public int sgFirstMsgRow = -1, sgCommonRow = -1; // SladkiyGram: первое сообщение, общие группы
+    private int sgFirstMsgId;
+    private int sgFirstMsgDate; // 0 — ещё не знаем, -1 — сообщений нет
+    private boolean sgFirstMsgLoading;
     private int setUsernameRow;
     private int bioRow;
     private int phoneSuggestionSectionRow;
@@ -5083,6 +5087,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 Bundle args = new Bundle();
                 args.putLong("chat_id", userInfo.personal_channel_id);
                 presentFragment(new ChatActivity(args));
+            } else if (position == sgFirstMsgRow) { // SladkiyGram
+                if (sgFirstMsgDate > 0) {
+                    Bundle args = new Bundle();
+                    args.putLong("user_id", userId);
+                    args.putInt("message_id", sgFirstMsgId);
+                    presentFragment(new ChatActivity(args));
+                }
+            } else if (position == sgCommonRow) { // SladkiyGram
+                if (userInfo != null && userInfo.common_chats_count > 0 && sharedMediaLayout != null) {
+                    sharedMediaLayout.scrollToPage(SharedMediaLayout.TAB_COMMON_GROUPS);
+                    scrollToSharedMedia();
+                } else {
+                    BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.info, "Общих групп нет").show();
+                }
             } else if (position == sgIdRow) {
                 AndroidUtilities.addToClipboard(String.valueOf(userId));
                 BulletinFactory.of(ProfileActivity.this).createCopyBulletin("ID скопирован").show();
@@ -10431,6 +10449,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    // SladkiyGram: дата первого сообщения в личке
+    private void sgLoadFirstMessage() {
+        if (sgFirstMsgLoading || sgFirstMsgDate != 0 || userId == 0) return;
+        sgFirstMsgLoading = true;
+        TLRPC.TL_messages_getHistory req = new TLRPC.TL_messages_getHistory();
+        req.peer = getMessagesController().getInputPeer(userId);
+        req.offset_id = 1;
+        req.add_offset = -1;
+        req.limit = 1;
+        getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
+            sgFirstMsgDate = -1;
+            if (res instanceof TLRPC.messages_Messages) {
+                for (TLRPC.Message m : ((TLRPC.messages_Messages) res).messages) {
+                    if (m != null && m.date > 0) {
+                        sgFirstMsgDate = m.date;
+                        sgFirstMsgId = m.id;
+                        break;
+                    }
+                }
+            }
+            if (listAdapter != null && sgFirstMsgRow >= 0) listAdapter.notifyItemChanged(sgFirstMsgRow);
+        }));
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -11505,6 +11547,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         numberRow = -1;
         birthdayRow = -1;
         sgIdRow = -1;
+        sgFirstMsgRow = -1;
+        sgCommonRow = -1;
         setUsernameRow = -1;
         bioRow = -1;
         channelRow = -1;
@@ -11769,6 +11813,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (user != null && org.telegram.messenger.SladkiyConfig.showIdsEnabled()) {
                     sgIdRow = rowCount++;
+                }
+                if (user != null && !UserObject.isUserSelf(user) && org.telegram.messenger.SladkiyFeatures.firstMsg()) {
+                    sgFirstMsgRow = rowCount++;
+                }
+                if (user != null && !UserObject.isUserSelf(user) && !user.bot && org.telegram.messenger.SladkiyFeatures.commonGroups()) {
+                    sgCommonRow = rowCount++;
                 }
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
@@ -14331,6 +14381,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         detailCell.setTextAndValue(String.valueOf(userId), org.telegram.messenger.SladkiyConfig.idSubtitle(userId), false);
                         break;
                     }
+                    if (position == sgFirstMsgRow) { // SladkiyGram
+                        sgLoadFirstMessage();
+                        String v = sgFirstMsgDate > 0 ? LocaleController.formatDateChat(sgFirstMsgDate) + ", " + LocaleController.getInstance().getFormatterDay().format(sgFirstMsgDate * 1000L)
+                                : sgFirstMsgDate < 0 ? "Переписки ещё нет" : "Ищу…";
+                        detailCell.setTextAndValue(v, "Первое сообщение", false);
+                        break;
+                    }
+                    if (position == sgCommonRow) { // SladkiyGram
+                        int n = userInfo != null ? userInfo.common_chats_count : -1;
+                        detailCell.setTextAndValue(n > 0 ? LocaleController.formatPluralString("CommonGroups", n) : n == 0 ? "Нет общих групп" : "Загрузка…", "Найти общие группы", false);
+                        break;
+                    }
                     boolean containsQr = false;
                     boolean containsGift = false;
                     if (position == birthdayRow) {
@@ -15196,7 +15258,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         position == clearLogsRow || position == switchBackendRow || position == setAvatarRow ||
                         position == addToGroupButtonRow || position == premiumRow || position == premiumGiftingRow ||
                         position == businessRow || position == liteModeRow || position == birthdayRow || position == channelRow ||
-                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == sgIdRow;
+                        position == starsRow || position == tonRow || position == linkedCommunityRow || position == sgIdRow || position == sgFirstMsgRow || position == sgCommonRow;
             }
             if (holder.itemView instanceof UserCell) {
                 UserCell userCell = (UserCell) holder.itemView;
@@ -15224,7 +15286,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == sgIdRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow || position == sgIdRow || position == sgFirstMsgRow || position == sgCommonRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;

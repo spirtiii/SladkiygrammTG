@@ -626,6 +626,7 @@ public class Theme {
             }
             applyCalculatedTableColors(currentColorsNoAccent, currentColors, isDarkTheme);
             applyCalculatedArticleCodeColors(currentColorsNoAccent, currentColors, isDarkTheme);
+            org.telegram.messenger.SladkiyFeatures.applyThemeOverrides(id, currentColors); // SladkiyGram: конструктор темы
 
             return !isMyMessagesGradientColorsNear;
         }

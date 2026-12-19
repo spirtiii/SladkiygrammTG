@@ -521,7 +521,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         public Boolean highQuality;
         public boolean isHighQuality() {
             if (highQuality == null)
-                return SharedConfig.photoHighQualityDefault;
+                return SharedConfig.photoHighQualityDefault || SladkiyFeatures.photoHq(); // SladkiyGram: 📷 без сжатия по умолчанию
             return highQuality;
         }
 

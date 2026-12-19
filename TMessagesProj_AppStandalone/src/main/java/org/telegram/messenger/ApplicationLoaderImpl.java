@@ -51,6 +51,7 @@ public class ApplicationLoaderImpl extends ApplicationLoader {
     @Override
     protected void startAppCenterInternal(Activity context) {
         SladkiyPlugins.warmup();
+        SladkiyPluginHooks.appEvent("START");
 
     }
 
@@ -270,12 +271,14 @@ public class ApplicationLoaderImpl extends ApplicationLoader {
     @Override
     public boolean onPause() {
         super.onPause();
+        SladkiyPluginHooks.appEvent("PAUSE"); // SladkiyGram
         return SMSJobsNotification.check();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        SladkiyPluginHooks.appEvent("RESUME"); // SladkiyGram
         SMSJobsNotification.check();
     }
 

@@ -25,7 +25,8 @@ public class SladkiyPlugins {
     private static final String PREFS = "sladkiy_plugins";
     private static final String DATA_PREFS = "sladkiy_plugin_data";
     private static final String ASSETS = "sladkiy_plugins";
-    private static final int BUILTIN_VERSION = 4;
+    private static final int BUILTIN_VERSION = 5;
+    private static final int MAX_SIZE = 2 * 1024 * 1024;
     private static final String[] DEFAULT_ON = {"commands.py", "zabor.py", "translit.py"};
     private static final String[] OLD_BUILTINS = {"commands.js", "zabor.js", "translit.js", "signature.js"};
     private static final Pattern COMMAND = Pattern.compile("^\\.([A-Za-zА-Яа-яЁё0-9_]+)(?:\\s+([\\s\\S]*))?$");
@@ -83,8 +84,13 @@ public class SladkiyPlugins {
                 String[] files = ApplicationLoader.applicationContext.getAssets().list(ASSETS);
                 if (files != null) {
                     for (String f : files) {
-                        InputStream in = ApplicationLoader.applicationContext.getAssets().open(ASSETS + "/" + f);
-                        writeFile(new File(dir(), f), readAll(in));
+                        if (!isPy(f) && !f.endsWith(".js")) continue; // папки (__pycache__) и прочее пропускаем
+                        try {
+                            InputStream in = ApplicationLoader.applicationContext.getAssets().open(ASSETS + "/" + f);
+                            writeFile(new File(dir(), f), readAll(in));
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -154,12 +160,12 @@ public class SladkiyPlugins {
             p.pySend = "1".equals(r[5]);
             p.pyCommand = "1".equals(r[6]);
             p.pyMessage = r.length > 7 && "1".equals(r[7]);
-            if (r.length > 8 && r[8] != null && !r[8].isEmpty()) {
-                for (String line : r[8].split("\n")) {
-                    int tab = line.indexOf('\t');
-                    if (tab > 0) p.menu.add(new String[]{line.substring(0, tab), line.substring(tab + 1)});
-                }
-            }
+            p.extera = r.length > 9 && "1".equals(r[9]);
+            p.hasSettings = r.length > 10 && "1".equals(r[10]);
+        }
+        if (p.extera && isEnabled(f.getName())) {
+            String err = SladkiyPython.callString("set_enabled", f.getName(), true);
+            if (err != null && !err.isEmpty()) p.error = err;
         }
         return p;
     }
@@ -199,6 +205,11 @@ public class SladkiyPlugins {
         return new ArrayList<>(loaded.values());
     }
 
+    /** Сколько плагинов включено (без загрузки самих плагинов — можно звать из UI). */
+    public static int enabledCount() {
+        return prefs().getStringSet("enabled", new HashSet<>()).size();
+    }
+
     public static boolean isEnabled(String id) {
         return prefs().getStringSet("enabled", new HashSet<>()).contains(id);
     }
@@ -207,6 +218,26 @@ public class SladkiyPlugins {
         HashSet<String> set = new HashSet<>(prefs().getStringSet("enabled", new HashSet<>()));
         if (on) set.add(id); else set.remove(id);
         prefs().edit().putStringSet("enabled", set).apply();
+        SladkiyJs.Plugin p;
+        synchronized (SladkiyPlugins.class) {
+            p = loaded.get(id);
+        }
+        if (p != null && p.extera) {
+            // on_plugin_load / on_plugin_unload — не на UI-потоке
+            queue.postRunnable(() -> {
+                String err = SladkiyPython.callString("set_enabled", id, on);
+                p.error = err == null || err.isEmpty() ? null : err;
+            });
+        }
+    }
+
+    /** Последняя ошибка плагина (из хуков, меню, настроек). */
+    public static String runtimeError(SladkiyJs.Plugin p) {
+        if (p == null) return null;
+        if (p.error != null) return p.error;
+        if (!p.extera) return null;
+        String e = SladkiyPython.callString("error", p.id);
+        return e == null || e.isEmpty() ? null : e;
     }
 
     public static synchronized void delete(String id) {
@@ -229,7 +260,7 @@ public class SladkiyPlugins {
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(15000);
                 byte[] body = readAll(c.getInputStream());
-                if (body.length > 512 * 1024) throw new Exception("Файл слишком большой");
+                if (body.length > MAX_SIZE) throw new Exception("Файл слишком большой");
                 String name = u.substring(u.lastIndexOf('/') + 1).replaceAll("[^A-Za-z0-9_.-]", "_");
                 int q = name.indexOf('?');
                 if (q > 0) name = name.substring(0, q);
@@ -302,7 +333,7 @@ public class SladkiyPlugins {
         final String lower = fileName.toLowerCase();
         final boolean py = isPy(lower);
         if (!py && !lower.endsWith(".js")) return false;
-        if (f.length() > 512 * 1024) return false;
+        if (f.length() > MAX_SIZE) return false;
         final String safeName = fileName.replaceAll("[^A-Za-z0-9_.-]", "_");
         queue.postRunnable(() -> {
             String error = null, name = safeName, desc = "", author = "", version = "", hooks = "", risks = "", lines = "";
@@ -430,23 +461,63 @@ public class SladkiyPlugins {
     public static final int MENU_BASE = 5000;
     private static final ArrayList<String[]> lastMenu = new ArrayList<>(); // [pluginId, itemId]
 
-    /** Добавить пункты плагинов в меню сообщения. */
-    public static synchronized void addMenuItems(MessageObject msg, ArrayList<CharSequence> items, ArrayList<Integer> options, ArrayList<Integer> icons) {
-        lastMenu.clear();
-        if (msg == null || msg.messageOwner == null || android.text.TextUtils.isEmpty(msg.messageOwner.message)) return;
+    /** Пункты меню плагинов нужного вида: message, chat, profile, drawer. [pluginId, itemId, название, иконка] */
+    public static synchronized ArrayList<String[]> menuItems(String kind) {
+        ArrayList<String[]> out = new ArrayList<>();
         Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
-        if (enabled.isEmpty()) return;
+        if (enabled.isEmpty()) return out;
         ensureReady();
         for (SladkiyJs.Plugin p : loaded.values()) {
             if (!enabled.contains(p.id) || p.error != null) continue;
-            for (String[] m : p.menu) {
-                if (lastMenu.size() >= 8) return;
-                items.add(m[1]);
-                options.add(MENU_BASE + lastMenu.size());
-                icons.add(R.drawable.msg_addbot);
-                lastMenu.add(new String[]{p.id, m[0]});
+            if (p.py) {
+                String lines = SladkiyPython.callString("menu", p.id, kind);
+                if (lines == null || lines.isEmpty()) continue;
+                for (String line : lines.split("\n")) {
+                    String[] parts = line.split("\t", -1);
+                    if (parts.length >= 2) out.add(new String[]{p.id, parts[0], parts[1], parts.length > 2 ? parts[2] : ""});
+                }
+            } else if ("message".equals(kind)) {
+                for (String[] m : p.menu) out.add(new String[]{p.id, m[0], m[1], ""});
             }
         }
+        return out;
+    }
+
+    /** Иконка по имени (msg_copy и т.п.), иначе значок плагина. */
+    public static int icon(String name) {
+        if (name != null && !name.isEmpty()) {
+            try {
+                int id = ApplicationLoader.applicationContext.getResources().getIdentifier(name, "drawable", ApplicationLoader.applicationContext.getPackageName());
+                if (id != 0) return id;
+            } catch (Exception ignore) {
+            }
+        }
+        return R.drawable.msg_addbot;
+    }
+
+    /** Добавить пункты плагинов в меню сообщения. */
+    public static synchronized void addMenuItems(MessageObject msg, ArrayList<CharSequence> items, ArrayList<Integer> options, ArrayList<Integer> icons) {
+        lastMenu.clear();
+        if (msg == null || msg.messageOwner == null) return;
+        boolean hasText = !android.text.TextUtils.isEmpty(msg.messageOwner.message);
+        for (String[] m : menuItems("message")) {
+            if (lastMenu.size() >= 12) return;
+            SladkiyJs.Plugin p = loaded.get(m[0]);
+            if (p == null || (!p.extera && !hasText)) continue;
+            items.add(m[2]);
+            options.add(MENU_BASE + lastMenu.size());
+            icons.add(icon(m[3]));
+            lastMenu.add(new String[]{m[0], m[1]});
+        }
+    }
+
+    /** Пункт плагина exteraGram в меню чата/профиля/бокового меню. */
+    public static void clickExtera(String pluginId, String itemId, int account, long dialogId, MessageObject msg) {
+        final org.telegram.ui.ActionBar.BaseFragment frag = org.telegram.ui.LaunchActivity.getLastFragment();
+        queue.postRunnable(() -> {
+            String err = SladkiyPython.callString("menu_click", pluginId, itemId, account, dialogId, msg, frag);
+            if (err != null && !err.isEmpty()) HOST.toast("⚠ " + err);
+        });
     }
 
     /** Нажат пункт плагина: выполнить и показать результат. */
@@ -456,7 +527,15 @@ public class SladkiyPlugins {
             if (index < 0 || index >= lastMenu.size()) return;
             entry = lastMenu.get(index);
         }
-        final String text = msg != null && msg.messageOwner != null ? msg.messageOwner.message : "";
+        final String text = msg != null && msg.messageOwner != null && msg.messageOwner.message != null ? msg.messageOwner.message : "";
+        SladkiyJs.Plugin ep;
+        synchronized (SladkiyPlugins.class) {
+            ep = loaded.get(entry[0]);
+        }
+        if (ep != null && ep.extera) {
+            clickExtera(entry[0], entry[1], account, dialogId, msg);
+            return;
+        }
         queue.postRunnable(() -> {
             Object r = null;
             synchronized (SladkiyPlugins.class) {

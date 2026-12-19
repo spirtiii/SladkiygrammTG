@@ -1258,6 +1258,7 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_ADD_TO_STICKERS_OR_MASKS = 9;
     public final static int OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC = 10;
     public final static int OPTION_ADD_TO_GIFS = 11;
+    public final static int OPTION_SG_GIF_TO_GALLERY = 0x5a2001; // SladkiyGram
     public final static int OPTION_EDIT = 12;
     public final static int OPTION_PIN = 13;
     public final static int OPTION_UNPIN = 14;
@@ -3809,6 +3810,18 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
+                if (id == org.telegram.messenger.SladkiyFeatures.MENU_PLUGINS) { // SladkiyGram: действия плагинов в меню чата
+                    org.telegram.messenger.SladkiyFeatures.showPluginActions(ChatActivity.this, "chat", getDialogId());
+                    return;
+                }
+                if (id == org.telegram.messenger.SladkiyFeatures.MENU_CHAT_PIN) { // SladkiyGram: 🔐 PIN на чат
+                    org.telegram.messenger.SladkiyFeatures.toggleChatPin(ChatActivity.this, getDialogId());
+                    return;
+                }
+                if (id == org.telegram.messenger.SladkiyFeatures.MENU_TEXT_STYLE) { // SladkiyGram: ✍️ стиль текста
+                    org.telegram.messenger.SladkiyFeatures.chooseTextStyle(ChatActivity.this);
+                    return;
+                }
                 // the chat's menu is also opened from the sidebar: what it does is in the chat
                 if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                     topicsPanel.close();
@@ -4499,6 +4512,16 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
+            if (!org.telegram.messenger.SladkiyPlugins.menuItems("chat").isEmpty()) { // SladkiyGram
+                headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_PLUGINS, R.drawable.msg_addbot, "Плагины");
+            }
+            if (org.telegram.messenger.SladkiyFeatures.chatPinEnabled() && chatMode == MODE_DEFAULT) { // SladkiyGram
+                headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_CHAT_PIN, R.drawable.msg_secret,
+                        org.telegram.messenger.SladkiyFeatures.isChatLocked(currentAccount, getDialogId()) ? "Убрать PIN с чата" : "PIN на этот чат");
+            }
+            if (currentEncryptedChat == null && chatMode == MODE_DEFAULT) { // SladkiyGram
+                headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_TEXT_STYLE, R.drawable.msg_photo_text_framed, "Стиль текста");
+            }
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
             }
@@ -5234,7 +5257,12 @@ public class ChatActivity extends BaseFragment implements
                         invalidate();
                     }
                 } else if (slidingView != null && (e == null || e.getPointerId(0) == startedTrackingPointerId && (e.getAction() == MotionEvent.ACTION_CANCEL || e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_POINTER_UP))) {
-                    if (e != null && e.getAction() != MotionEvent.ACTION_CANCEL && Math.abs(getSlidingNonAnimationTranslationX(false)) >= AndroidUtilities.dp(50)) {
+                    if (e != null && e.getAction() != MotionEvent.ACTION_CANCEL && Math.abs(getSlidingNonAnimationTranslationX(false)) >= AndroidUtilities.dp(50)
+                            && org.telegram.messenger.SladkiyFeatures.swipeRepeat() && getSlidingMessageObject() != null && slidingView instanceof ChatMessageCell
+                            && (currentChat == null || ChatObject.canSendMessages(currentChat))) {
+                        // SladkiyGram: 🔁 свайп влево — повторить сообщение (без автора)
+                        sgRepeatMessage(getSlidingMessageObject());
+                    } else if (e != null && e.getAction() != MotionEvent.ACTION_CANCEL && Math.abs(getSlidingNonAnimationTranslationX(false)) >= AndroidUtilities.dp(50)) {
                         MessageObject message = getSlidingMessageObject();
                         final boolean allowReplyOnOpenTopic = canSendMessageToTopic(message);
                         if (
@@ -23340,6 +23368,7 @@ public class ChatActivity extends BaseFragment implements
             if (did == dialog_id) {
                 if (!isPaused && !(Boolean) args[2]) {
                     org.telegram.messenger.SladkiyConfig.maybeCandyRain(arr); // SladkiyGram
+                    org.telegram.messenger.SladkiyFeatures.onIncomingInOpenChat(arr); // SladkiyGram: вибрация, эффекты, питомец
                 }
                 boolean scheduled = (Boolean) args[2];
                 int mode = (Integer) args[3];
@@ -31356,9 +31385,26 @@ public class ChatActivity extends BaseFragment implements
 
     Bulletin.Delegate bulletinDelegate;
 
+    // SladkiyGram: повторить сообщение (переслать без автора, целым альбомом)
+    private void sgRepeatMessage(MessageObject message) {
+        if (message == null || message.getId() <= 0) return;
+        ArrayList<MessageObject> list = new ArrayList<>();
+        if (message.getGroupId() != 0) {
+            MessageObject.GroupedMessages group = getGroup(message.getGroupId());
+            if (group != null) list.addAll(group.messages);
+        }
+        if (list.isEmpty()) list.add(message);
+        getSendMessagesHelper().sendMessage(list, getDialogId(), true, false, true, 0, getThreadMessage(), 0, 0);
+        org.telegram.messenger.SladkiyFeatures.vibrate(true);
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.forward, "🔁 Сообщение повторено").show();
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        if (org.telegram.messenger.SladkiyFeatures.needsUnlock(currentAccount, getDialogId())) { // SladkiyGram: 🔐 PIN на чат
+            org.telegram.messenger.SladkiyFeatures.requestChatUnlock(this, getDialogId());
+        }
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -35474,6 +35520,22 @@ public class ChatActivity extends BaseFragment implements
                         BulletinFactory.of(this).createDownloadBulletin(fileType, themeDelegate).show();
                     });
                 }
+                break;
+            }
+            case OPTION_SG_GIF_TO_GALLERY: { // SladkiyGram
+                if (selectedObject == null || getParentActivity() == null) break;
+                File f = FileLoader.getInstance(currentAccount).getPathToMessage(selectedObject.messageOwner);
+                if (f == null || !f.exists()) f = FileLoader.getInstance(currentAccount).getPathToAttach(selectedObject.getDocument(), true);
+                if (f == null || !f.exists()) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Сначала дождись загрузки GIF").show();
+                    break;
+                }
+                if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE) && getParentActivity().checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                    getParentActivity().requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
+                    break;
+                }
+                MediaController.saveFile(f.getPath(), getParentActivity(), 1, null, "video/mp4");
+                BulletinFactory.createSaveToGalleryBulletin(this, true, false, themeDelegate).show();
                 break;
             }
             case OPTION_ADD_TO_GIFS: {
@@ -47593,6 +47655,11 @@ public class ChatActivity extends BaseFragment implements
                                 items.add(LocaleController.getString(R.string.SaveToGIFs));
                                 options.add(OPTION_ADD_TO_GIFS);
                                 icons.add(R.drawable.msg_gif);
+                                if (org.telegram.messenger.SladkiyFeatures.gifVideo() && !selectedObject.needDrawBluredPreview()) { // SladkiyGram: GIF → видео в галерею
+                                    items.add("Сохранить в галерею как видео");
+                                    options.add(OPTION_SG_GIF_TO_GALLERY);
+                                    icons.add(R.drawable.msg_gallery);
+                                }
                             }
                             items.add(LocaleController.getString(R.string.SaveToDownloads));
                             options.add(OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC);

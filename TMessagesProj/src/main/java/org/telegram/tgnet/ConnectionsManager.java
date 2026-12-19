@@ -420,10 +420,25 @@ public class ConnectionsManager extends BaseController {
         return requestToken;
     }
 
-    private void sendRequestInternal(TLObject object, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
-        if (org.telegram.messenger.SladkiyConfig.interceptRequest(object)) {
-            return; // SladkiyGram: режим призрака
+    private void sendRequestInternal(TLObject sgObjectIn, RequestDelegate onComplete, RequestDelegateTimestamp onCompleteTimestamp, QuickAckDelegate onQuickAck, WriteToSocketDelegate onWriteToSocket, int flags, int datacenterId, int connectionType, boolean immediate, int requestToken) {
+        boolean sgDrop = org.telegram.messenger.SladkiyConfig.interceptRequest(sgObjectIn); // SladkiyGram: режим призрака
+        final TLObject object = sgDrop ? null : org.telegram.messenger.SladkiyPluginHooks.preRequest(currentAccount, sgObjectIn); // SladkiyGram: pre_request_hook плагинов
+        if (object == null) {
+            // SladkiyGram: запрос не отправлен — ответим ошибкой, чтобы ждущий код не завис
+            if (onComplete != null || onCompleteTimestamp != null) {
+                TLRPC.TL_error sgErr = new TLRPC.TL_error();
+                sgErr.code = 400;
+                sgErr.text = "SLADKIY_BLOCKED";
+                try {
+                    if (onComplete != null) onComplete.run(null, sgErr);
+                    else onCompleteTimestamp.run(null, sgErr, 0);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+            return;
         }
+        final TLObject sgRequest = object;
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("send request " + object + " with token = " + requestToken);
         }
@@ -486,8 +501,9 @@ public class ConnectionsManager extends BaseController {
                         FileLog.d("java received " + resp + (error != null ? " error = " + error : "") + " messageId = 0x" + Long.toHexString(requestMsgId));
                         FileLog.dumpResponseAndRequest(currentAccount, object, resp, error, requestMsgId, finalStartRequestTime, requestToken);
                     }
-                    final TLObject finalResponse = resp;
-                    final TLRPC.TL_error finalError = error;
+                    final Object[] sgPost = org.telegram.messenger.SladkiyPluginHooks.postRequest(currentAccount, sgRequest, resp, error); // SladkiyGram: post_request_hook
+                    final TLObject finalResponse = (TLObject) sgPost[0];
+                    final TLRPC.TL_error finalError = (TLRPC.TL_error) sgPost[1];
                     Utilities.stageQueue.postRunnable(() -> {
                         if (onComplete != null) {
                             onComplete.run(finalResponse, finalError);
