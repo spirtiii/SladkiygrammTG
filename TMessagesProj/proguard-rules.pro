@@ -103,3 +103,11 @@
 -dontwarn javax.lang.model.**
 -dontwarn java.beans.**
 -keep class org.telegram.messenger.SladkiyJs** { *; }
+# SladkiyGram: плагины .plugin (exteraGram) обращаются к классам Telegram по именам и перехватывают методы.
+# Без этого R8 переименовывает и вырезает классы, и большинство плагинов падает с ошибкой.
+-dontobfuscate
+-keep class org.telegram.** { *; }
+-keep class top.canyie.pine.** { *; }
+-keep class com.chaquo.python.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+-dontwarn top.canyie.pine.**

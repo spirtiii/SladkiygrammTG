@@ -9,6 +9,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyJs;
 import org.telegram.messenger.SladkiyPlugins;
@@ -55,6 +56,8 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             "    return None  # или текст ответа\n\n" +
             "Ещё есть: sg.toast(текст), sg.get(ключ), sg.set(ключ, значение).\n" +
             "Старые плагины на JavaScript (.js) тоже работают.\n\n" +
+            "Плагины exteraGram (.plugin) поддерживаются полностью: хуки отправки, запросов и обновлений, " +
+            "hook_method, меню, настройки, client_utils, android_utils, ui.\n\n" +
             "Залей файл на GitHub и добавь его по ссылке.";
 
     @Override
@@ -82,18 +85,20 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         for (int i = 0; i < plugins.size(); i++) {
             SladkiyJs.Plugin p = plugins.get(i);
             StringBuilder sub = new StringBuilder();
-            if (p.error != null) {
-                sub.append("⚠ ").append(p.error);
+            String err = SladkiyPlugins.isEnabled(p.id) ? SladkiyPlugins.runtimeError(p) : p.error;
+            if (err != null) {
+                sub.append("⚠ ").append(err);
             } else {
                 sub.append(p.description);
                 if (p.author != null && !p.author.isEmpty()) sub.append(" · ").append(p.author);
+                if (p.extera) sub.append(" · .plugin");
             }
             items.add(UItem.asButtonCheck(ID_PLUGIN + i, p.name, sub.toString()).setChecked(SladkiyPlugins.isEnabled(p.id)));
         }
         if (plugins.isEmpty()) {
             items.add(UItem.asShadow("Плагинов пока нет."));
         } else {
-            items.add(UItem.asShadow("Нажми, чтобы включить или выключить. Удерживай, чтобы удалить."));
+            items.add(UItem.asShadow("Переключатель справа включает плагин. Нажми на название — откроются описание и настройки. Удерживай, чтобы удалить."));
         }
         items.add(UItem.asButton(ID_STORE, R.drawable.msg_addbot, "Магазин плагинов"));
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
@@ -106,8 +111,14 @@ public class SladkiyPluginsActivity extends UniversalFragment {
     protected void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id >= ID_PLUGIN && item.id - ID_PLUGIN < plugins.size()) {
             SladkiyJs.Plugin p = plugins.get(item.id - ID_PLUGIN);
-            SladkiyPlugins.setEnabled(p.id, !SladkiyPlugins.isEnabled(p.id));
-            listView.adapter.update(true);
+            boolean onSwitch = LocaleController.isRTL ? x < AndroidUtilities.dp(76) : x > view.getMeasuredWidth() - AndroidUtilities.dp(76);
+            if (onSwitch) {
+                SladkiyPlugins.setEnabled(p.id, !SladkiyPlugins.isEnabled(p.id));
+                listView.adapter.update(true);
+                AndroidUtilities.runOnUIThread(() -> listView.adapter.update(true), 500);
+            } else {
+                presentFragment(new SladkiyPluginSettingsActivity(p.id));
+            }
             return;
         }
         switch (item.id) {
@@ -160,7 +171,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         Context ctx = getParentActivity();
         if (ctx == null) return;
         EditText input = new EditText(ctx);
-        input.setHint("https://github.com/.../plugin.py");
+        input.setHint("https://github.com/.../plugin.py или .plugin");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         input.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
@@ -173,7 +184,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
                 .setPositiveButton("Добавить", (d, w) -> {
                     String url = input.getText().toString().trim();
                     if (!url.startsWith("http")) {
-                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на .py файл").show();
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Нужна ссылка на файл .py или .plugin").show();
                         return;
                     }
                     SladkiyPlugins.install(url, err -> {

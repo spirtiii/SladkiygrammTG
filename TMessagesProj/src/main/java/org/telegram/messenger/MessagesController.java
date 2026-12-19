@@ -16059,7 +16059,11 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     // must be run from Utilities.stageQueue
-    public void processUpdates(final TLRPC.Updates updates, boolean fromQueue) {
+    public void processUpdates(TLRPC.Updates sgUpdatesIn, boolean fromQueue) {
+        final TLRPC.Updates updates = SladkiyPluginHooks.onUpdates(currentAccount, sgUpdatesIn); // SladkiyGram: on_updates_hook
+        if (updates == null) {
+            return;
+        }
         if (updates instanceof TLRPC.TL_updates || updates instanceof TLRPC.TL_updatesCombined) {
             boolean hasMessageIdUpdates = false;
             for (int i = 0; i < updates.updates.size(); i++) {
@@ -16617,6 +16621,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean processUpdateArray(ArrayList<TLRPC.Update> updates, ArrayList<TLRPC.User> usersArr, ArrayList<TLRPC.Chat> chatsArr, boolean fromGetDifference, int date) {
+        SladkiyPluginHooks.filterUpdates(currentAccount, updates); // SladkiyGram: on_update_hook
         if (updates.isEmpty()) {
             if (usersArr != null || chatsArr != null) {
                 AndroidUtilities.runOnUIThread(() -> {

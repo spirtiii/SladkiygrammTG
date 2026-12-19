@@ -4439,6 +4439,19 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public void sendMessage(SendMessageParams sendMessageParams) {
+        // SladkiyGram: on_send_message_hook плагинов .plugin (настоящие SendMessageParams)
+        if (sendMessageParams.retryMessageObject == null && SladkiyPluginHooks.sendHooks && !sendMessageParams.sgHooked) {
+            sendMessageParams.sgHooked = true;
+            Object sgHook = SladkiyPluginHooks.onSendMessage(currentAccount, sendMessageParams);
+            if (sgHook == Boolean.FALSE) {
+                return;
+            }
+            if (sgHook instanceof SendMessageParams) {
+                ((SendMessageParams) sgHook).sgHooked = true;
+                sendMessage((SendMessageParams) sgHook);
+                return;
+            }
+        }
         // SladkiyGram: плагины и команды для обычного текста
         if (sendMessageParams.retryMessageObject == null && sendMessageParams.message != null
                 && sendMessageParams.photo == null && sendMessageParams.document == null && sendMessageParams.location == null
@@ -4452,6 +4465,14 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 sendMessageParams.message = sgText;
                 sendMessageParams.entities = null;
             }
+            // SladkiyGram: ✍️ стиль текста (только без форматирования) и реакция на отправку
+            if (sendMessageParams.entities == null || sendMessageParams.entities.isEmpty()) {
+                String sgStyled = SladkiyFeatures.styleOutgoing(sendMessageParams.message);
+                if (sgStyled != null && !sgStyled.equals(sendMessageParams.message)) {
+                    sendMessageParams.message = sgStyled;
+                }
+            }
+            SladkiyFeatures.onSendText(sendMessageParams.message);
         }
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
@@ -12349,6 +12370,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public static class SendMessageParams {
+        public boolean sgHooked; // SladkiyGram: хук плагинов уже вызван
         public String message;
         public String caption;
         public TLRPC.MessageMedia location;

@@ -167,8 +167,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = getMessagesController().newsFeedAllowed();
-        callsTabShown = getMessagesController().callsTabShown();
+        newsTabShown = !org.telegram.messenger.SladkiyFeatures.bottomBar() && getMessagesController().newsFeedAllowed(); // SladkiyGram: своя нижняя панель
+        callsTabShown = org.telegram.messenger.SladkiyFeatures.bottomBar() || getMessagesController().callsTabShown();
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
             @Override
@@ -384,7 +384,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
-        tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
+        tabs[INDEX_PROFILE].setOnLongClickListener(this::sgProfileLongClick); // SladkiyGram
+        if (org.telegram.messenger.SladkiyFeatures.bottomBar()) {
+            tabs[INDEX_PROFILE].sgSetSaved();
+        }
 
         tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_NEWS]);
@@ -400,6 +403,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
+                if (index == INDEX_PROFILE && org.telegram.messenger.SladkiyFeatures.bottomBar()) { // SladkiyGram: ⭐ Избранное
+                    Bundle args = new Bundle();
+                    args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                    presentFragment(new ChatActivity(args));
+                    return;
+                }
                 final int position = indexToPosition(index); // News moves Chats: the position is the one now
 
                 if (viewPager.getCurrentPosition() == position) {
@@ -674,6 +683,26 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             selectTab(positionChats(), true);
             viewPager.scrollToPosition(positionChats());
         }
+    }
+
+    // SladkiyGram: с панелью «Избранное» профиль и настройки открываются долгим нажатием
+    private boolean sgProfileLongClick(View button) {
+        if (!org.telegram.messenger.SladkiyFeatures.bottomBar() || getParentActivity() == null) {
+            return openAccountSelector(button);
+        }
+        showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
+                .setItems(new CharSequence[]{"Профиль и настройки", "Сменить аккаунт"}, (d, which) -> {
+                    if (which == 0) {
+                        Bundle args = new Bundle();
+                        args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                        args.putBoolean("my_profile", true);
+                        presentFragment(new ProfileActivity(args));
+                    } else {
+                        openAccountSelector(button);
+                    }
+                })
+                .create());
+        return true;
     }
 
     public boolean openAccountSelector(View button) {
@@ -1097,8 +1126,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** News or Contacts, Calls or Settings: the tabs and their pages follow the news_feed app config and the user's Calls tab setting. */
     private void checkOptionalTabs() {
-        final boolean news = getMessagesController().newsFeedAllowed();
-        final boolean calls = getMessagesController().callsTabShown();
+        final boolean news = !org.telegram.messenger.SladkiyFeatures.bottomBar() && getMessagesController().newsFeedAllowed(); // SladkiyGram
+        final boolean calls = org.telegram.messenger.SladkiyFeatures.bottomBar() || getMessagesController().callsTabShown();
         final boolean newsChanged = news != newsTabShown, callsChanged = calls != callsTabShown;
         if (!newsChanged && !callsChanged) {
             return;

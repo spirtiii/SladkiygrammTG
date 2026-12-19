@@ -424,7 +424,18 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         setForUserOrChat(object, avatarDrawable, parentObject, false, 0, false);
     }
 
+    public boolean sgAvatar; // SladkiyGram: форма аватарок
+
+    private void sgApplyShape() {
+        if (!isRoundRect) return;
+        int size = (int) Math.min(imageW, imageH);
+        if (size <= 0 || roundRadius[0] < size / 2 - 2 || SladkiyFeatures.avatarShape() == 0) return;
+        int[] r = SladkiyFeatures.avatarRadii(size);
+        if (r != null) setRoundRadius(r);
+    }
+
     public void setForUserOrChat(TLObject object, Drawable avatarDrawable, Object parentObject, boolean animationEnabled, int vectorType, boolean big) {
+        sgAvatar = true; // SladkiyGram
         if (parentObject == null) {
             parentObject = object;
         }
@@ -1881,6 +1892,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
 
     public boolean draw(Canvas canvas, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
         boolean result = false;
+        if (sgAvatar && backgroundThreadDrawHolder == null) sgApplyShape(); // SladkiyGram
         if (gradientBitmap != null && currentImageKey != null) {
             canvas.save();
             canvas.clipRect(imageX, imageY, imageX + imageW, imageY + imageH);

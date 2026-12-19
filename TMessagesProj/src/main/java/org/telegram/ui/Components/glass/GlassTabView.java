@@ -503,7 +503,21 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         return tab;
     }
 
+    private boolean sgSaved; // SladkiyGram: вкладка «Избранное» вместо профиля
+
+    public void sgSetSaved() {
+        sgSaved = true;
+        textView.setText("Избранное");
+        if (backupImageView != null) {
+            AvatarDrawable d = new AvatarDrawable();
+            d.setAvatarType(AvatarDrawable.AVATAR_TYPE_SAVED);
+            d.setScaleSize(.8f);
+            backupImageView.setImageDrawable(d);
+        }
+    }
+
     public void updateUserAvatar(int currentAccount) {
+        if (sgSaved) return;
         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
         AvatarDrawable avatarDrawable = new AvatarDrawable(user);
         backupImageView.setForUserOrChat(user, avatarDrawable);

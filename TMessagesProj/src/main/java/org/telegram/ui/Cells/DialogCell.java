@@ -1080,8 +1080,27 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         return height;
     }
 
+    // SladkiyGram: компактный список — ячейка ниже на 8dp, содержимое сдвинуто на 4dp вверх
+    private int sgCompactShift() {
+        return !isTopic && !isForumCell() && !isTransitionSupport && org.telegram.messenger.SladkiyFeatures.compact()
+                && !(useForceThreeLines || SharedConfig.useThreeLinesLayout) ? dp(4) : 0;
+    }
+
+    @Override
+    public void draw(Canvas canvas) {
+        int shift = sgCompactShift();
+        if (shift == 0) {
+            super.draw(canvas);
+            return;
+        }
+        canvas.save();
+        canvas.translate(0, -shift);
+        super.draw(canvas);
+        canvas.restore();
+    }
+
     private int getCollapsedHeight() {
-        int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault);
+        int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault) - 2 * sgCompactShift();
         if (useSeparator || true) {
             height += 1;
         }
@@ -4905,7 +4924,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (rightFragmentOpenedProgress != 0) {
                     Theme.dividerPaint.setAlpha((int) (alpha * (1f - rightFragmentOpenedProgress)));
                 }
-                float y = getMeasuredHeight() - 1 - rightFragmentOffset * rightFragmentOpenedProgress;
+                float y = getMeasuredHeight() - 1 - rightFragmentOffset * rightFragmentOpenedProgress + sgCompactShift(); // SladkiyGram
                 if (LocaleController.isRTL) {
                     canvas.drawLine(0, y, getMeasuredWidth() - left, y, Theme.dividerPaint);
                 } else {

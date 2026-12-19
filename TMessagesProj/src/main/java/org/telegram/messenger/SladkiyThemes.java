@@ -72,6 +72,7 @@ public class SladkiyThemes {
                 info.addSladkiyAccent(s.id, s.accent, s.out1, s.out2, s.out3, s.out4, s.bg, s.bg1, s.bg2, s.bg3);
             }
         }
+        SladkiyFeatures.addCustomAccent(info, night); // 🎨 «Своя» тема из конструктора
     }
 
     /** Включить тему с красивой анимацией «раскрытия» из точки нажатия. */
@@ -86,5 +87,15 @@ public class SladkiyThemes {
 
     public static int currentId() {
         return MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0);
+    }
+
+    /** Название включённой сладкой темы для подписи в настройках. */
+    public static String currentName() {
+        int id = currentId();
+        if (id == SladkiyFeatures.THEME_DAY_ID || id == SladkiyFeatures.THEME_NIGHT_ID) return "своя тема";
+        for (Sweet st : ALL) {
+            if (st.id == id) return st.name;
+        }
+        return "темы, шрифт, аватарки";
     }
 }
