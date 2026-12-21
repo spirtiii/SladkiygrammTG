@@ -73,6 +73,7 @@ public class SladkiyThemes {
             }
         }
         SladkiyFeatures.addCustomAccent(info, night); // 🎨 «Своя» тема из конструктора
+        SladkiyMonet.addAccent(info, night); // Material You
     }
 
     /** Включить тему с красивой анимацией «раскрытия» из точки нажатия. */
@@ -93,6 +94,7 @@ public class SladkiyThemes {
     public static String currentName() {
         int id = currentId();
         if (id == SladkiyFeatures.THEME_DAY_ID || id == SladkiyFeatures.THEME_NIGHT_ID) return "своя тема";
+        if (SladkiyMonet.isMonetId(id)) return "Material You";
         for (Sweet st : ALL) {
             if (st.id == id) return st.name;
         }

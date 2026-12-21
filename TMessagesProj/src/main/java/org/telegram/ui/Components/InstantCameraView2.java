@@ -79,6 +79,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final LinearLayout buttonsLayout;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
+    private final FlashViews.ImageViewInvertable sgFilterButton; // SladkiyGram
+    private final SladkiyCameraPicker sgPicker; // SladkiyGram
     private final ImageView muteImageView;
     private final FlashViews flashViews;
     private final int[] screenPosition = new int[2];
@@ -258,6 +260,16 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
         flashButton.setOnClickListener(view -> toggleFlash());
 
+        // SladkiyGram: фильтры и маски
+        sgPicker = new SladkiyCameraPicker(context);
+        sgFilterButton = new FlashViews.ImageViewInvertable(context);
+        sgFilterButton.setScaleType(ImageView.ScaleType.CENTER);
+        sgFilterButton.setImageResource(R.drawable.msg_mask);
+        sgFilterButton.setContentDescription("Фильтры и маски");
+        sgFilterButton.setOnClickListener(view -> sgPicker.toggle());
+        buttonsLayout.addView(sgFilterButton, LayoutHelper.createLinear(44, 44));
+        addView(sgPicker, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 60));
+
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
                 R.raw.roundcamera_flip,
@@ -272,9 +284,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         if (!isNewDesign) {
             flashViews.add(switchCameraButton);
             flashViews.add(flashButton);
+            flashViews.add(sgFilterButton); // SladkiyGram
         } else if (resourcesProvider != null && !resourcesProvider.isDark()) {
             switchCameraButton.setInvert(0.6f);
             flashButton.setInvert(0.6f);
+            sgFilterButton.setInvert(0.6f); // SladkiyGram
         }
 
         muteImageView = new ImageView(context);
@@ -306,6 +320,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     @Override
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
+        sgFilterButton.setVisibility(org.telegram.messenger.SladkiyCamera.forRound() ? VISIBLE : GONE); // SladkiyGram
+        sgPicker.hide(false); // SladkiyGram
         buttonsLayout.setAlpha(0f);
         cameraContainer.setAlpha(0f);
         cameraContainer.setScaleX(setVisibilityFromPause ? 1f : 0.1f);
@@ -437,6 +453,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                     : getMeasuredHeight() * 0.5f * (float) animation.getAnimatedValue();
             updateTranslationY();
         });
+        if (!open) sgPicker.hide(true); // SladkiyGram
         visibilityAnimator = new AnimatorSet();
         visibilityAnimator.playTogether(
                 ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, open ? 1f : 0f),
@@ -1039,6 +1056,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 && stateInfo.canControlCamera()
                 && !cameraFlipInProgress;
         switchCameraButton.setEnabled(cameraControls);
+        sgFilterButton.setEnabled(cameraControls); // SladkiyGram
+        if (stateInfo != null && !stateInfo.canControlCamera()) sgPicker.hide(true); // SladkiyGram
         flashButton.setEnabled(cameraControls
                 && capabilities != null
                 && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);

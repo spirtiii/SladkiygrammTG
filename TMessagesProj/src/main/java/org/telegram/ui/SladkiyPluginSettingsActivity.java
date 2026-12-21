@@ -35,6 +35,7 @@ public class SladkiyPluginSettingsActivity extends UniversalFragment {
     private static final int ID_ENABLED = 1;
     private static final int ID_DELETE = 2;
     private static final int ID_SHARE = 3;
+    private static final int ID_EDIT = 4; // SladkiyGram 6.2: редактор кода
     private static final int ID_ITEM = 1000;
 
     private final String pluginId;
@@ -174,6 +175,7 @@ public class SladkiyPluginSettingsActivity extends UniversalFragment {
                 items.add(UItem.asShadow("Включи плагин, чтобы открыть его настройки."));
             }
             items.add(UItem.asShadow(null));
+            items.add(UItem.asButton(ID_EDIT, R.drawable.msg_edit, "Редактировать код"));
             items.add(UItem.asButton(ID_SHARE, R.drawable.msg_share, "Отправить файл плагина"));
             UItem del = UItem.asButton(ID_DELETE, R.drawable.msg_delete, "Удалить плагин");
             del.red = true;
@@ -220,6 +222,10 @@ public class SladkiyPluginSettingsActivity extends UniversalFragment {
         }
         if (item.id == ID_SHARE) {
             shareFile();
+            return;
+        }
+        if (item.id == ID_EDIT) {
+            presentFragment(new SladkiyPluginEditorActivity(pluginId));
             return;
         }
         int index = item.id - ID_ITEM;

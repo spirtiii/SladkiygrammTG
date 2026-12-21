@@ -57,7 +57,7 @@ public class SladkiyJs {
         }
     }
 
-    public static final String VERSION = "6.1";
+    public static final String VERSION = "6.3";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 
@@ -86,6 +86,18 @@ public class SladkiyJs {
         Context cx = FACTORY.enterContext();
         cx.putThreadLocal("start", System.currentTimeMillis());
         return cx;
+    }
+
+    static String checkSyntax(String code) {
+        Context cx = enter();
+        try {
+            cx.compileString(code, "plugin.js", 1, null);
+            return "";
+        } catch (Throwable e) {
+            return shortError(e);
+        } finally {
+            Context.exit();
+        }
     }
 
     public static Plugin load(String id, String code, Host host) {

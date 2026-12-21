@@ -3399,8 +3399,20 @@ public class NotificationsController extends BaseController implements Notificat
         }
     }
 
+    /** SladkiyGram: забыть загруженные звуки чата, чтобы взять новые. */
+    public void resetSladkiySounds() {
+        notificationsQueue.postRunnable(() -> {
+            if (soundPool != null) {
+                if (soundIn != 0) soundPool.unload(soundIn);
+                if (soundOut != 0) soundPool.unload(soundOut);
+            }
+            soundIn = soundOut = 0;
+            soundInLoaded = soundOutLoaded = false;
+        });
+    }
+
     private void playInChatSound() {
-        if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
+        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) { // SladkiyGram
             return;
         }
         try {
@@ -3436,7 +3448,7 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     if (soundIn == 0 && !soundInLoaded) {
                         soundInLoaded = true;
-                        soundIn = soundPool.load(ApplicationLoader.applicationContext, R.raw.sound_in, 1);
+                        soundIn = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(false), 1); // SladkiyGram
                     }
                     if (soundIn != 0) {
                         try {
@@ -4564,6 +4576,11 @@ public class NotificationsController extends BaseController implements Notificat
                 isInternalSoundFile = customIsInternalSound;
                 soundPath = customSoundPath;
                 isDefault = false;
+            }
+            if (!story) { // SladkiyGram: свой звук уведомлений
+                String localSound = SladkiyExtras.notificationSound(soundPath, !TextUtils.isEmpty(customSoundPath));
+                if (!TextUtils.equals(soundPath, localSound)) isInternalSoundFile = false;
+                soundPath = localSound;
             }
             if (customImportance != 3 && importance != customImportance) {
                 importance = customImportance;
@@ -6000,7 +6017,7 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public void playOutChatSound() {
-        if (!inChatSoundEnabled || MediaController.getInstance().isRecordingAudio()) {
+        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) { // SladkiyGram
             return;
         }
         try {
@@ -6030,7 +6047,7 @@ public class NotificationsController extends BaseController implements Notificat
                 }
                 if (soundOut == 0 && !soundOutLoaded) {
                     soundOutLoaded = true;
-                    soundOut = soundPool.load(ApplicationLoader.applicationContext, R.raw.sound_out, 1);
+                    soundOut = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(true), 1); // SladkiyGram
                 }
                 if (soundOut != 0) {
                     try {

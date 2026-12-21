@@ -65,11 +65,11 @@ public class SladkiyExtras {
     }
 
     public static Set<String> hiddenSet(int account) {
-        return new HashSet<>(prefs().getStringSet(key(account), new HashSet<>()));
+        return new HashSet<>(prefs().getStringSet(key(account), java.util.Collections.emptySet()));
     }
 
     public static boolean isHidden(int account, long dialogId) {
-        return hiddenSet(account).contains(String.valueOf(dialogId));
+        return prefs().getStringSet(key(account), java.util.Collections.emptySet()).contains(String.valueOf(dialogId));
     }
 
     public static void hide(int account, long dialogId) {
@@ -92,11 +92,17 @@ public class SladkiyExtras {
         if (unlocked || list == null || list.isEmpty()) return list;
         Set<String> s = prefs().getStringSet(key(account), null);
         if (s == null || s.isEmpty()) return list;
-        ArrayList<TLRPC.Dialog> out = new ArrayList<>(list.size());
-        for (TLRPC.Dialog d : list) {
-            if (d == null || !s.contains(String.valueOf(d.id))) out.add(d);
+        ArrayList<TLRPC.Dialog> out = null;
+        for (int i = 0; i < list.size(); i++) {
+            TLRPC.Dialog d = list.get(i);
+            if (d != null && s.contains(String.valueOf(d.id))) {
+                if (out == null) {
+                    out = new ArrayList<>(list.size() - 1);
+                    out.addAll(list.subList(0, i));
+                }
+            } else if (out != null) out.add(d);
         }
-        return out;
+        return out == null ? list : out;
     }
 
     public static boolean hasPin() {
@@ -239,47 +245,117 @@ public class SladkiyExtras {
                 .create());
     }
 
-    // ===================== сладкие звуки =====================
+    // ===================== звуки =====================
+    // Уведомления: github.com/akx/Notifications (CC0 / CC BY 3.0). Звуки в чате: github.com/romainsimon/uisfx (CC0).
 
-    public static final String[] SOUND_NAMES = {"Стандартный", "🍬 Конфетка", "🍮 Карамель", "🫧 Пузырьки", "✨ Волшебство"};
-    private static final int[] SOUNDS = {0, R.raw.sg_sound_candy, R.raw.sg_sound_caramel, R.raw.sg_sound_bubble, R.raw.sg_sound_magic};
+    public static final String[] MODES = {"Выключены", "Telegram", "SladkiyGram"};
+    public static final String[] TONE_NAMES = {"Вежливый", "Стекло", "Аккорд", "Спокойный", "Облако", "Кото", "Блеск",
+            "Свист", "Как дела", "Сонар", "Тук-тук"};
+    private static final int[] TONES = {R.raw.sg_n_polite, R.raw.sg_n_glass, R.raw.sg_n_chord, R.raw.sg_n_calm, R.raw.sg_n_cloud,
+            R.raw.sg_n_koto, R.raw.sg_n_glisten, R.raw.sg_n_whistle, R.raw.sg_n_wahsup, R.raw.sg_n_sonar, R.raw.sg_n_taptap};
+    public static final String[] PACK_NAMES = {"Мягкий", "Минимал", "Стекло", "Природный", "Резиновый", "Мечта"};
+    private static final int[] PACK_IN = {R.raw.sg_c_soft_in, R.raw.sg_c_minimal_in, R.raw.sg_c_glass_in,
+            R.raw.sg_c_organic_in, R.raw.sg_c_rubber_in, R.raw.sg_c_dreamy_in};
+    private static final int[] PACK_OUT = {R.raw.sg_c_soft_out, R.raw.sg_c_minimal_out, R.raw.sg_c_glass_out,
+            R.raw.sg_c_organic_out, R.raw.sg_c_rubber_out, R.raw.sg_c_dreamy_out};
 
-    public static int currentSound() {
-        return prefs().getInt("sound", 0);
+    private static int index(String key, int length) {
+        int value = prefs().getInt(key, 0);
+        return value >= 0 && value < length ? value : 0;
     }
 
-    public static void setSound(int index) {
-        prefs().edit().putInt("sound", index).apply();
-        String path = index == 0 ? "Default" : "android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/" + SOUNDS[index];
-        String title = index == 0 ? "Default" : SOUND_NAMES[index];
-        String[][] keys = {{"GlobalSound", "GlobalSoundPath", "GlobalSoundDocId"},
-                {"GroupSound", "GroupSoundPath", "GroupSoundDocId"},
-                {"ChannelSound", "ChannelSoundPath", "ChannelSoundDocId"}};
+    public static int tone() {
+        return index("tone", TONES.length);
+    }
+
+    public static int chatPack() {
+        return index("chatPack", PACK_IN.length);
+    }
+
+    public static int soundMode() {
+        int mode = prefs().getInt("soundMode", prefs().getInt("sound", 0) > 0 ? 2 : 1);
+        return mode >= 0 && mode < MODES.length ? mode : 1;
+    }
+
+    /** Звук в открытом чате. */
+    public static int chatSound(boolean sent) {
+        if (soundMode() != 2) return sent ? R.raw.sound_out : R.raw.sound_in;
+        return (sent ? PACK_OUT : PACK_IN)[chatPack()];
+    }
+
+    /** Звук уведомления. Настройки отдельных чатов (custom) не трогаем, на сервер путь не уходит. */
+    public static String notificationSound(String original, boolean custom) {
+        int mode = soundMode();
+        if (mode == 0) return "NoSound";
+        if (custom || "NoSound".equalsIgnoreCase(original)) return original;
+        String own = "android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/";
+        if (mode == 2) {
+            return own + "raw/" + ApplicationLoader.applicationContext.getResources().getResourceEntryName(TONES[tone()]);
+        }
+        // старые версии записывали свой звук прямо в настройки уведомлений
+        return original != null && original.startsWith(own) ? "Default" : original;
+    }
+
+    public static void setTone(int index) {
+        prefs().edit().putInt("tone", index).apply();
+        applySounds();
+    }
+
+    public static void setChatPack(int index) {
+        prefs().edit().putInt("chatPack", index).apply();
+        applySounds();
+    }
+
+    public static void setSoundMode(int mode) {
+        prefs().edit().putInt("soundMode", mode).apply();
+        applySounds();
+    }
+
+    private static void applySounds() {
         int[] types = {NotificationsController.TYPE_PRIVATE, NotificationsController.TYPE_GROUP, NotificationsController.TYPE_CHANNEL};
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (!UserConfig.getInstance(a).isClientActivated()) continue;
-            SharedPreferences.Editor e = MessagesController.getNotificationsSettings(a).edit();
-            for (String[] k : keys) {
-                e.putString(k[0], title);
-                e.putString(k[1], path);
-                e.remove(k[2]);
-            }
-            e.apply();
-            for (int type : types) {
-                NotificationsController.getInstance(a).updateServerNotificationsSettings(type);
-            }
+            NotificationsController controller = NotificationsController.getInstance(a);
+            controller.resetSladkiySounds();
+            for (int type : types) controller.deleteNotificationChannelGlobal(type);
             NotificationCenter.getInstance(a).postNotificationName(NotificationCenter.notificationsSettingsUpdated);
         }
     }
 
-    public static void previewSound(int index) {
-        if (index <= 0 || index >= SOUNDS.length) return;
+    private static android.media.MediaPlayer preview;
+
+    public static void previewTone(int index) {
+        play(TONES[index], 0);
+    }
+
+    /** Сначала звук отправки, потом звук ответа. */
+    public static void previewPack(int index) {
+        play(PACK_OUT[index], PACK_IN[index]);
+    }
+
+    public static void stopPreview() {
+        if (preview != null) {
+            preview.release();
+            preview = null;
+        }
+    }
+
+    private static void play(int first, int next) {
         try {
-            android.media.MediaPlayer mp = android.media.MediaPlayer.create(ApplicationLoader.applicationContext, SOUNDS[index]);
-            if (mp != null) {
-                mp.setOnCompletionListener(android.media.MediaPlayer::release);
-                mp.start();
-            }
+            stopPreview();
+            android.media.MediaPlayer player = android.media.MediaPlayer.create(ApplicationLoader.applicationContext, first);
+            preview = player;
+            if (player == null) return;
+            player.setOnCompletionListener(mp -> {
+                if (mp != preview) return;
+                stopPreview();
+                if (next != 0) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (preview == null) play(next, 0);
+                    }, 250);
+                }
+            });
+            player.start();
         } catch (Exception e) {
             FileLog.e(e);
         }

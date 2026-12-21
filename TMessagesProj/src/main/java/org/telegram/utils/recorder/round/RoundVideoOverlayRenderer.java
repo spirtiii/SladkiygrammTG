@@ -288,7 +288,7 @@ final class RoundVideoOverlayRenderer {
         this.sourceCropSize = sourceCropSize;
         this.compositionEnabled = compositionEnabled;
         explicitTextureLod = supportsExplicitTextureLod();
-        cameraProgram = new CameraProgram(CAMERA_FRAGMENT_SHADER);
+        cameraProgram = new CameraProgram(org.telegram.messenger.SladkiyCamera.wrap(CAMERA_FRAGMENT_SHADER)); // SladkiyGram: фильтр
         copyProgram = new Program(
                 TEXTURE_VERTEX_SHADER,
                 COPY_FRAGMENT_SHADER
@@ -395,6 +395,7 @@ final class RoundVideoOverlayRenderer {
         } else {
             renderRawCameraToOutput(cameraTexture, textureMatrix, outputWidth, outputHeight);
         }
+        sgMaskOverlay.draw(outputWidth, outputHeight); // SladkiyGram: маска
         renderWatermarks();
     }
 
@@ -406,6 +407,7 @@ final class RoundVideoOverlayRenderer {
     ) {
         GLES20.glDisable(GLES20.GL_BLEND);
         renderRawCameraToOutput(cameraTexture, textureMatrix, outputWidth, outputHeight);
+        sgMaskOverlay.draw(outputWidth, outputHeight); // SladkiyGram: маска
     }
 
     void updateInputConfiguration(@NonNull Size inputSize, int sourceCropSize) {
@@ -505,6 +507,7 @@ final class RoundVideoOverlayRenderer {
         GLES20.glUniform1f(transitionProgram.newBlurHandle, newBlur);
         GLES20.glUniform1f(transitionProgram.mixHandle, mix);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        sgMaskOverlay.draw(outputWidth, outputHeight); // SladkiyGram: маска
         renderWatermarks();
     }
 
@@ -521,7 +524,11 @@ final class RoundVideoOverlayRenderer {
         switchNewFrameCaptured = false;
     }
 
+    // SladkiyGram: маска поверх кружка
+    private final org.telegram.messenger.SladkiyCamera.GlOverlay sgMaskOverlay = new org.telegram.messenger.SladkiyCamera.GlOverlay(true);
+
     void release() {
+        sgMaskOverlay.release(); // SladkiyGram
         cameraProgram.release();
         copyProgram.release();
         if (temporalProgram != null) temporalProgram.release();
@@ -788,6 +795,7 @@ final class RoundVideoOverlayRenderer {
 
     private void bindCameraProgram(CameraProgram program, float[] textureMatrix) {
         GLES20.glUseProgram(program.program);
+        org.telegram.messenger.SladkiyCamera.bind(program.program, org.telegram.messenger.SladkiyCamera.forRound()); // SladkiyGram: фильтр
         vertexBuffer.position(VERTEX_NORMAL);
         GLES20.glVertexAttribPointer(
                 program.positionHandle,
@@ -1335,7 +1343,7 @@ final class RoundVideoOverlayRenderer {
         final int maskTextureHandle;
 
         MixProgram() {
-            super(MIX_FRAGMENT_SHADER);
+            super(org.telegram.messenger.SladkiyCamera.wrap(MIX_FRAGMENT_SHADER)); // SladkiyGram: фильтр
             blurredTextureHandle = GLES20.glGetUniformLocation(program, "bTexture");
             maskTextureHandle = GLES20.glGetUniformLocation(program, "mTexture");
             GLES20.glUseProgram(program);

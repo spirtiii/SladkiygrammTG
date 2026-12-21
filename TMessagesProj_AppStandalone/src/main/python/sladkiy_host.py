@@ -16,6 +16,17 @@ import re
 import sys
 import traceback
 
+
+def validate_source(source):
+    """Compile only. Never import or execute the editor buffer."""
+    try:
+        compile(source, "<plugin>", "exec")
+    except SyntaxError as exc:
+        return f"Строка {exc.lineno}, позиция {exc.offset} — {exc.msg}"
+    except (TypeError, ValueError, OverflowError) as exc:
+        return str(exc)
+    return ""
+
 try:
     from java import jclass, jarray
     _J = jclass("org.telegram.messenger.SladkiyPython")

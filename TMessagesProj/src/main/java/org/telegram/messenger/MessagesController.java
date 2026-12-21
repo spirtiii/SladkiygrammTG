@@ -10665,10 +10665,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             } else {
                 boolean found = false;
-                ArrayList<TLRPC.Dialog> dialogs = getDialogs(folderId);
+                // SladkiyGram: закрепы телефона не должны сбивать подгрузку чатов с сервера
+                boolean useOriginal = folderId == 0 && sgLocalOrder;
+                ArrayList<TLRPC.Dialog> dialogs = useOriginal ? allDialogs : getDialogs(folderId);
                 for (int a = dialogs.size() - 1; a >= 0; a--) {
                     TLRPC.Dialog dialog = dialogs.get(a);
-                    if (dialog.pinned) {
+                    if (dialog.pinned || useOriginal && (dialog.folder_id != 0 || dialog instanceof TLRPC.TL_dialogFolder || isNewsOnlyDialog(dialog.id))) {
                         continue;
                     }
                     if (!DialogObject.isEncryptedDialog(dialog.id) && dialog.top_message > 0) {
@@ -15461,6 +15463,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
         TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
+        if (SladkiyPins.onPin(this, dialog, pin)) return true; // SladkiyGram: закреп без лимита
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
         }
@@ -20645,6 +20648,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
     
     
+    private boolean sgLocalOrder; // SladkiyGram: список чатов показан с закрепами телефона
+
     public void sortDialogs(LongSparseArray<TLRPC.Chat> chatsDict) {
         if (chatsDict == null && ApplicationLoader.mainInterfacePaused) {
             return;
@@ -20863,6 +20868,7 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
 
+        sgLocalOrder = SladkiyPins.order(currentAccount, dialogsByFolder.get(0)); // SladkiyGram: закреп без лимита
         hasArchivedChats = dialogsByFolder.get(1, null) != null;
 
         for (int b = 0; b < selectedDialogFilter.length; b++) {
