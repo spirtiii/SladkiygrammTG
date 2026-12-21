@@ -110,4 +110,6 @@
 -keep class top.canyie.pine.** { *; }
 -keep class com.chaquo.python.** { *; }
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+# SladkiyGram: номера строк в отчёте о вылете
+-keepattributes SourceFile,LineNumberTable
 -dontwarn top.canyie.pine.**

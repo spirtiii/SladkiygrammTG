@@ -26,6 +26,7 @@ public class SladkiyConfig {
     public static boolean ghostTyping;   // не отправлять «печатает…»
     public static boolean ghostRead;     // не ставить «прочитано»
     public static boolean ghostStories;  // смотреть истории незаметно
+    public static boolean ghostVoice;    // не отмечать голосовые и кружки прослушанными
     public static boolean keepDeleted;   // сохранять удалённые сообщения
     public static boolean noAds;         // без рекламы
     public static boolean candyRain;     // конфетный дождь на 🍬
@@ -53,6 +54,7 @@ public class SladkiyConfig {
         ghostTyping = p.getBoolean("ghostTyping", false);
         ghostRead = p.getBoolean("ghostRead", false);
         ghostStories = p.getBoolean("ghostStories", false);
+        ghostVoice = p.getBoolean("ghostVoice", ghostRead); // раньше это делала галочка «прочитано»
         keepDeleted = p.getBoolean("keepDeleted", true);
         noAds = p.getBoolean("noAds", true);
         candyRain = p.getBoolean("candyRain", true);
@@ -72,6 +74,7 @@ public class SladkiyConfig {
                 .putBoolean("ghostTyping", ghostTyping)
                 .putBoolean("ghostRead", ghostRead)
                 .putBoolean("ghostStories", ghostStories)
+                .putBoolean("ghostVoice", ghostVoice)
                 .putBoolean("keepDeleted", keepDeleted)
                 .putBoolean("noAds", noAds)
                 .putBoolean("candyRain", candyRain)
@@ -86,16 +89,40 @@ public class SladkiyConfig {
 
     public static boolean isGhostFull() {
         load();
-        return ghostOnline && ghostTyping && ghostRead && ghostStories;
+        return ghostOnline && ghostTyping && ghostRead && ghostStories && ghostVoice;
     }
 
     public static void setGhostFull(boolean on) {
         load();
-        ghostOnline = ghostTyping = ghostRead = ghostStories = on;
+        ghostOnline = ghostTyping = ghostRead = ghostStories = ghostVoice = on;
         save();
     }
 
     // ===================== перехват запросов =====================
+
+    /** Запросы, которые призрак не трогает. */
+    private static final Set<TLObject> allowed = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
+
+    /** Этот запрос отправить даже в режиме призрака. */
+    public static <T extends TLObject> T allow(T request) {
+        allowed.add(request);
+        return request;
+    }
+
+    /** Скрыть, что голосовое или кружок прослушаны. Одноразовые и исчезающие отмечаются всегда. */
+    public static boolean hideListened(MessageObject msg) {
+        load();
+        return ghostVoice && !disappearing(msg) && (msg.isVoice() || msg.isRoundVideo());
+    }
+
+    /** Отметку о прослушивании отправить: галочка «слушать незаметно» выключена или сообщение одноразовое. */
+    public static boolean mustReport(MessageObject msg) {
+        return disappearing(msg) || msg.isVoice() || msg.isRoundVideo();
+    }
+
+    private static boolean disappearing(MessageObject msg) {
+        return msg.messageOwner.ttl > 0 || msg.messageOwner.media != null && msg.messageOwner.media.ttl_seconds != 0;
+    }
 
     /**
      * Вызывается перед отправкой любого запроса на сервер.
@@ -104,6 +131,7 @@ public class SladkiyConfig {
     public static boolean interceptRequest(TLObject object) {
         if (object == null) return false;
         load();
+        if (allowed.remove(object)) return false;
         if (ghostOnline && object instanceof TL_account.updateStatus) {
             ((TL_account.updateStatus) object).offline = true;
             return false;
@@ -176,6 +204,13 @@ public class SladkiyConfig {
             deleted.clear();
         }
         prefs().edit().remove("deleted").apply();
+    }
+
+    public static HashSet<String> deletedKeys() {
+        load();
+        synchronized (deleted) {
+            return new HashSet<>(deleted);
+        }
     }
 
     public static int deletedCount() {

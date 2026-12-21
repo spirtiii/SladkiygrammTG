@@ -131,6 +131,27 @@ public class MediaActionDrawable extends Drawable {
         colorFilter = new PorterDuffColorFilter(value, PorterDuff.Mode.MULTIPLY);
     }
 
+    private Paint candyPaint;
+
+    /** SladkiyGram: по кольцу загрузки впереди бежит конфета. */
+    private void drawProgressArc(Canvas canvas, float rad) {
+        float ring = rect.width() / 2f;
+        if (isMini || ring < AndroidUtilities.dp(16) || !org.telegram.messenger.SladkiyFeatures.candySpinner()) {
+            canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
+            return;
+        }
+        float r = AndroidUtilities.dpf2(3.6f);
+        float half = (float) Math.toDegrees((r * 1.8f + AndroidUtilities.dpf2(3f)) / ring); // место под половину конфеты
+        float arc = Math.max(4, rad * (360 - half * 2) / 360f);
+        canvas.drawArc(rect, downloadRadOffset, arc, false, paint);
+        double head = Math.toRadians(downloadRadOffset + arc + half);
+        if (candyPaint == null) candyPaint = new Paint();
+        candyPaint.set(paint);
+        candyPaint.setStyle(Paint.Style.FILL);
+        org.telegram.messenger.SladkiyCandy.drawFlat(canvas, rect.centerX() + (float) Math.cos(head) * ring, rect.centerY() + (float) Math.sin(head) * ring,
+                r, downloadRadOffset + arc + half + 90 - org.telegram.messenger.SladkiyCandy.REST, candyPaint);
+    }
+
     public void setBackColor(int value) {
         backPaint.setColor(value | 0xff000000);
     }
@@ -565,7 +586,7 @@ public class MediaActionDrawable extends Drawable {
                     canvas.drawArc(rect, 0, 360, false, paint);
                     paint.setAlpha(alpha);
                 }
-                canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
+                drawProgressArc(canvas, rad); // SladkiyGram
             }
             if (progressScale != 1.0f) {
                 canvas.restore();
@@ -586,7 +607,7 @@ public class MediaActionDrawable extends Drawable {
                 float rad = Math.max(4, 360 * animatedDownloadProgress);
                 int diff = AndroidUtilities.dp(isMini ? 2 : 4);
                 rect.set(bounds.left + diff, bounds.top + diff, bounds.right - diff, bounds.bottom - diff);
-                canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
+                drawProgressArc(canvas, rad); // SladkiyGram
             }
         }
 

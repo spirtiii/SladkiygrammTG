@@ -270,14 +270,31 @@ public class RadialProgressView extends View implements Theme.Colorable {
         int x = (getMeasuredWidth() - size) / 2;
         int y = (getMeasuredHeight() - size) / 2;
         cicleRect.set(x, y, x + size, y + size);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        drawingCircleLenght = currentCircleLength;
+        if (!drawCandy(canvas)) canvas.drawArc(cicleRect, radOffset, drawingCircleLenght, false, progressPaint); // SladkiyGram
         updateAnimation();
     }
 
     public void draw(Canvas canvas, float cx, float cy) {
         cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
+        drawingCircleLenght = currentCircleLength;
+        if (!drawCandy(canvas)) canvas.drawArc(cicleRect, radOffset, drawingCircleLenght, false, progressPaint); // SladkiyGram
         updateAnimation();
+    }
+
+    private Paint candyPaint;
+
+    /** SladkiyGram: конфета вместо крутилки. Кольцо остаётся там, где оно показывает проценты или обводит что-то большое. */
+    private boolean drawCandy(Canvas canvas) {
+        if (!noProgress || toCircle || toCircleProgress != 0 || size < AndroidUtilities.dp(16) || size > AndroidUtilities.dp(48)
+                || !org.telegram.messenger.SladkiyFeatures.candySpinner()) {
+            return false;
+        }
+        if (candyPaint == null) candyPaint = new Paint();
+        candyPaint.set(progressPaint);
+        candyPaint.setStyle(Paint.Style.FILL);
+        org.telegram.messenger.SladkiyCandy.spin(canvas, cicleRect.centerX(), cicleRect.centerY(), size, candyPaint);
+        return true;
     }
 
     public boolean isCircle() {

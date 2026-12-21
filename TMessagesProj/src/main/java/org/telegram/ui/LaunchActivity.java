@@ -7251,6 +7251,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         LocationController.onAppResumed();
         checkWasMutedByAdmin(true);
+        AndroidUtilities.runOnUIThread(org.telegram.messenger.SladkiyCrash::onResume, 1600); // SladkiyGram: отчёт о вылете
         AndroidUtilities.runOnUIThread(org.telegram.messenger.SladkiyUpdater::onResume, 2500); // SladkiyGram: обновления
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);

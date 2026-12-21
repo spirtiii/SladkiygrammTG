@@ -17,7 +17,7 @@ public class SladkiyCandy {
     private static final int LIGHT = 0xFFC17BFF, DEEP = 0xFF6A2FD9, STRIPE = 0xFF8A4CE8;
 
     /** Наклон на иконке. */
-    private static final float REST = -25.6f;
+    public static final float REST = -25.6f;
     private static final float STRIPE_STEP = 0.45f;
     private static final float STRIPE_COS = (float) Math.cos(Math.toRadians(68.3)), STRIPE_SIN = (float) Math.sin(Math.toRadians(68.3));
 
@@ -140,6 +140,59 @@ public class SladkiyCandy {
             }
         }
         canvas.restore();
+    }
+
+    // ---------- одним цветом, для маленьких мест ----------
+
+    private static Path flat;
+    private static final Path placed = new Path();
+    private static final android.graphics.Matrix place = new android.graphics.Matrix();
+
+    /** Силуэт с прорезанными полосками, 100 единиц на радиус: на таких размерах кривые точные. */
+    private static Path flat() {
+        if (flat != null) return flat;
+        Path p = new Path();
+        p.addCircle(0, 0, 100, Path.Direction.CW);
+        Path wing = new Path();
+        for (int side = -1; side <= 1; side += 2) {
+            wing.reset();
+            wing.moveTo(80 * side, -19);
+            wing.lineTo(168 * side, -60.7f);
+            wing.quadTo(186 * side, 0, 168 * side, 60.7f);
+            wing.lineTo(80 * side, 19);
+            wing.close();
+            p.op(wing, Path.Op.UNION);
+        }
+        Paint pen = new Paint();
+        pen.setStyle(Paint.Style.STROKE);
+        pen.setStrokeCap(Paint.Cap.ROUND);
+        pen.setStrokeWidth(22);
+        for (int i = -1; i <= 1; i++) {
+            float x = i * STRIPE_STEP * 100;
+            Path line = new Path(), stripe = new Path();
+            line.moveTo(x - STRIPE_COS * 60, -STRIPE_SIN * 60);
+            line.lineTo(x + STRIPE_COS * 60, STRIPE_SIN * 60);
+            pen.getFillPath(line, stripe);
+            p.op(stripe, Path.Op.DIFFERENCE);
+        }
+        return flat = p;
+    }
+
+    /** @param r радиус шарика, angle — поворот от положения на иконке. */
+    public static synchronized void drawFlat(Canvas canvas, float cx, float cy, float r, float angle, Paint paint) {
+        // двигаем контур, а не холст: иначе вместе с ним исказится градиент пузыря
+        place.setScale(r / 100f, r / 100f);
+        place.postRotate(REST + angle);
+        place.postTranslate(cx, cy);
+        flat().transform(place, placed);
+        canvas.drawPath(placed, paint);
+    }
+
+    /** Вместо крутилки: оборот, короткая остановка, снова оборот. size — место под крутилку. */
+    public static void spin(Canvas canvas, float cx, float cy, float size, Paint paint) {
+        float turn = part(android.os.SystemClock.elapsedRealtime() % 1100, 0, 900);
+        float squeeze = 1f - 0.14f * (float) Math.sin(Math.PI * turn);
+        drawFlat(canvas, cx, cy, size / 3.6f * squeeze, 360f * easeInOut(turn), paint);
     }
 
     // ---------- кривые ----------

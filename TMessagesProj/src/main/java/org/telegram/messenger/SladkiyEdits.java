@@ -105,6 +105,19 @@ public class SladkiyEdits {
         return old;
     }
 
+    /** Что было до правки, даже если показ правок выключен. */
+    public static String saved(int account, TLRPC.Message m) {
+        return prefs().getString(key(account, m), null);
+    }
+
+    public static Map<String, String> all() {
+        java.util.HashMap<String, String> out = new java.util.HashMap<>();
+        for (Map.Entry<String, ?> e : prefs().getAll().entrySet()) {
+            if (e.getValue() instanceof String) out.put(e.getKey(), (String) e.getValue());
+        }
+        return out;
+    }
+
     /** Убрать надпись «изменено», если под сообщением показан старый текст. */
     public static boolean hideEditedLabel(MessageObject msg) {
         return original(msg) != null;

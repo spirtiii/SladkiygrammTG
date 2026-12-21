@@ -305,6 +305,9 @@ public class ApplicationLoader extends Application {
             return;
         }
 
+        if (SladkiyCrash.isReportProcess()) return; // SladkiyGram: в процессе с отчётом клиент не нужен
+        SladkiyCrash.install(); // SladkiyGram: отчёт о вылете
+
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 

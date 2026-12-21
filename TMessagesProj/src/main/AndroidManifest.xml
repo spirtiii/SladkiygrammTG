@@ -412,6 +412,13 @@
             android:resizeableActivity="false"
             android:windowSoftInputMode="adjustResize|stateHidden">
         </activity>
+        <!-- SladkiyGram: отчёт, если приложение падает при запуске -->
+        <activity android:name="org.telegram.ui.SladkiyCrashActivity"
+                  android:process=":sgcrash"
+                  android:exported="false"
+                  android:excludeFromRecents="true"
+                  android:taskAffinity="${applicationId}.sgcrash"
+                  android:theme="@android:style/Theme.Material.NoActionBar"/>
         <activity android:name="org.telegram.ui.VoIPPermissionActivity"
                   android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
                   android:taskAffinity="${applicationId}.voip"

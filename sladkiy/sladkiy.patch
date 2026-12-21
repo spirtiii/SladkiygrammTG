@@ -19,10 +19,10 @@ index 00000000..2ad4c188
 +}
 diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
 new file mode 100644
-index 00000000..df3016fc
+index 00000000..0d666958
 --- /dev/null
 +++ b/.github/workflows/build.yml
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,107 @@
 +name: Собрать SladkiyGram
 +
 +on:
@@ -115,6 +115,13 @@ index 00000000..df3016fc
 +          name: SladkiyGram
 +          path: out/SladkiyGram.apk
 +
++      - name: Сохранить таблицу имён (для чтения отчётов о вылетах)
++        uses: actions/upload-artifact@v4
++        with:
++          name: mapping
++          path: TMessagesProj_AppStandalone/build/outputs/mapping/**/mapping.txt
++          if-no-files-found: ignore
++
 +      - name: Выложить в Releases
 +        uses: softprops/action-gh-release@v2
 +        with:
@@ -205,10 +212,10 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..25ad4002
+index 00000000..ffe86411
 --- /dev/null
 +++ b/CLAUDE.md
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,123 @@
 +# SladkiyGram — заметки для Claude
 +
 +SladkiyGram — мод официального Telegram для Android (форк DrKLO/Telegram 13.4.6), плюс веб-версия.
@@ -254,12 +261,18 @@ index 00000000..25ad4002
 +Свои классы:
 +
 +- `TMessagesProj/src/main/java/org/telegram/messenger/`:
-+  - `SladkiyConfig`: флаги — призрак, удалённые, реклама, снег, конфеты, ID, бесплатный перевод и голосовые.
++  - `SladkiyConfig`: флаги — призрак (`allow(req)` пропускает запрос мимо него: одноразовые отмечаем открытыми всегда), удалённые, реклама, снег, конфеты, ID, бесплатный перевод и голосовые.
 +  - `SladkiyCustom`: кастомизация — шапка, поле ввода, время с секундами, прозрачность и пометка удалённых, размер текста, частицы.
 +  - `SladkiyMotion`: размытие в движении и стиль/скорость переходов. Хуки стоят в `ActionBarLayout.startLayoutAnimation` и `setInnerTranslationX`.
 +    Там же каскад строк списков (`cascade`, хуки в `UniversalRecyclerView` и `DialogsRecyclerView`).
 +  - `SladkiyCandy`: конфета с иконки кодом и её движения. Её рисуют `SladkiySplash` и `SladkiyIntroCandy` (экран входа);
 +    системная заставка `res/drawable/sg_splash_icon.xml` повторяет те же пропорции: меняешь одно — меняй и другое.
++    Одноцветный силуэт для крутилок — `drawFlat`/`spin` (хуки в `RadialProgressView`, `MediaActionDrawable`, `PullForegroundDrawable`).
++  - `SladkiyCrash`: отчёт о вылете (`files/sladkiy_crash.txt`), окно при следующем запуске. Если приложение падает два раза подряд
++    в первые 20 секунд, отчёт открывает `SladkiyCrashActivity` в процессе `:sgcrash`, где клиент не запускается.
++    Таблица имён R8 для чтения отчётов — артефакт `mapping` у сборки в Actions.
++  - `SladkiyArchive`: собирает удалённые и изменённые из базы Telegram по сохранённым номерам. Экран — `SladkiyArchiveActivity`.
++    Скрытые чаты, чаты под PIN и исчезающие сообщения туда не попадают.
 +  - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка).
 +  - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
 +  - `SladkiyThemes`: 10 сладких тем.
@@ -318,20 +331,19 @@ index 00000000..25ad4002
 +
 +## Предложено, но ещё не сделано (ждёт выбора владельца)
 +1. Таймер самоуничтожения своих сообщений.
-+2. Прослушать голосовое без отметки «прослушано».
-+3. Свои вкладки-папки с эмодзи.
-+4. Автосмена тёмной и светлой темы по времени.
-+5. Тема дня.
-+6. Поиск по удалённым и изменённым.
-+7. Счётчик сообщений за день.
-+8. Пароль на приложение (отпечаток пальца).
++2. Свои вкладки-папки с эмодзи.
++3. Тема дня.
++4. «Напомнить» на сообщении.
++5. Итоги недели карточкой с картинкой.
 +
-+Последний выпуск: 6.3, сборка build-16. В рабочей ветке готова 6.4 (анимации).
++Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
++
++Последний выпуск: 6.4, сборка build-17. В рабочей ветке готова 6.5 (отчёт о вылете, архив, голосовые, крутилка).
 diff --git a/README.md b/README.md
-index f42b0063..5dd75e42 100644
+index f42b0063..11930106 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,46 +1,61 @@
+@@ -1,46 +1,62 @@
 -## Telegram messenger for Android
 -
 -[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
@@ -403,6 +415,7 @@ index f42b0063..5dd75e42 100644
 +- 🧭 Панель «Чаты, Контакты, Звонки, Избранное», прозрачный чат, форма аватарок, компактный список
 +- 🎙 Войсченджер в звонках, голосовых и кружках: бурундук, монстр, робот, эхо, рация и другие
 +- 🎆 Эффекты на слова, питомец, анимация новых сообщений, конструктор своей темы
++- 🗂 Все удалённые и изменённые сообщения на одном экране, с поиском
 +- 🍬 Анимированная конфета при запуске и на экране входа, конфеты при отправке, свои переходы, готовые наборы анимаций
 +- 📷 Фильтры и маски в камере для фото и кружков
 +- 📝 Пересказ непрочитанного и длинных голосовых, шаблоны ответов, действие на двойной тап
@@ -491,10 +504,10 @@ index 640e841b..4e8d573b 100644
        },
        "oauth_client": [
 diff --git a/TMessagesProj/proguard-rules.pro b/TMessagesProj/proguard-rules.pro
-index b2964458..25a2abad 100644
+index b2964458..7244af48 100644
 --- a/TMessagesProj/proguard-rules.pro
 +++ b/TMessagesProj/proguard-rules.pro
-@@ -96,4 +96,18 @@
+@@ -96,4 +96,20 @@
  
  # Use -keep to explicitly keep any other classes shrinking would remove
  #-dontoptimize
@@ -514,7 +527,27 @@ index b2964458..25a2abad 100644
 +-keep class top.canyie.pine.** { *; }
 +-keep class com.chaquo.python.** { *; }
 +-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
++# SladkiyGram: номера строк в отчёте о вылете
++-keepattributes SourceFile,LineNumberTable
 +-dontwarn top.canyie.pine.**
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index b5f91ded..a9d4661a 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -412,6 +412,13 @@
+             android:resizeableActivity="false"
+             android:windowSoftInputMode="adjustResize|stateHidden">
+         </activity>
++        <!-- SladkiyGram: отчёт, если приложение падает при запуске -->
++        <activity android:name="org.telegram.ui.SladkiyCrashActivity"
++                  android:process=":sgcrash"
++                  android:exported="false"
++                  android:excludeFromRecents="true"
++                  android:taskAffinity="${applicationId}.sgcrash"
++                  android:theme="@android:style/Theme.Material.NoActionBar"/>
+         <activity android:name="org.telegram.ui.VoIPPermissionActivity"
+                   android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
+                   android:taskAffinity="${applicationId}.voip"
 diff --git a/TMessagesProj/src/main/assets/sladkiy_build.txt b/TMessagesProj/src/main/assets/sladkiy_build.txt
 new file mode 100644
 index 00000000..573541ac
@@ -713,6 +746,20 @@ index 918eeb7e..dbfbb8f3 100644
          if (f != null && f.exists()) {
              String realMimeType = null;
              Intent intent = new Intent(Intent.ACTION_VIEW);
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+index 6898ab90..eda9ed4e 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ApplicationLoader.java
+@@ -305,6 +305,9 @@ public class ApplicationLoader extends Application {
+             return;
+         }
+ 
++        if (SladkiyCrash.isReportProcess()) return; // SladkiyGram: в процессе с отчётом клиент не нужен
++        SladkiyCrash.install(); // SladkiyGram: отчёт о вылете
++
+         // AndroidUtilities must be initialized before FileLog
+         final String helloWorld = AndroidUtilities.getHelloWorld();
+ 
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
 index c4a36329..6f087312 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
@@ -859,7 +906,7 @@ index 7c464236..7583e017 100644
          if (!noforwards) {
              final long dialogId = getDialogId();
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 5e8a3a77..ae4e6721 100644
+index 5e8a3a77..fab96b28 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 @@ -10665,10 +10665,12 @@ public class MessagesController extends BaseController implements NotificationCe
@@ -877,7 +924,47 @@ index 5e8a3a77..ae4e6721 100644
                          continue;
                      }
                      if (!DialogObject.isEncryptedDialog(dialog.id) && dialog.top_message > 0) {
-@@ -15461,6 +15463,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -12573,6 +12575,8 @@ public class MessagesController extends BaseController implements NotificationCe
+         long dialogId = messageObject.getDialogId();
+         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
+         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
++        if (SladkiyConfig.hideListened(messageObject)) return; // SladkiyGram: слушаем незаметно, у себя отметили выше
++        final boolean sgReport = SladkiyConfig.mustReport(messageObject); // SladkiyGram
+         if (messageObject.getId() < 0) {
+             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
+         } else {
+@@ -12583,12 +12587,14 @@ public class MessagesController extends BaseController implements NotificationCe
+                     return;
+                 }
+                 req.id.add(messageObject.getId());
++                if (sgReport) SladkiyConfig.allow(req); // SladkiyGram
+                 getConnectionsManager().sendRequest(req, (response, error) -> {
+ 
+                 });
+             } else {
+                 TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
+                 req.id.add(messageObject.getId());
++                if (sgReport) SladkiyConfig.allow(req); // SladkiyGram
+                 getConnectionsManager().sendRequest(req, (response, error) -> {
+                     if (error == null) {
+                         TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
+@@ -12684,6 +12690,7 @@ public class MessagesController extends BaseController implements NotificationCe
+             TLRPC.TL_channels_readMessageContents req = new TLRPC.TL_channels_readMessageContents();
+             req.channel = inputChannel;
+             req.id.add(mid);
++            SladkiyConfig.allow(req); // SladkiyGram: об открытии одноразовых сообщаем всегда
+             getConnectionsManager().sendRequest(req, (response, error) -> {
+                 if (newTaskId != 0) {
+                     getMessagesStorage().removePendingTask(newTaskId);
+@@ -12692,6 +12699,7 @@ public class MessagesController extends BaseController implements NotificationCe
+         } else {
+             TLRPC.TL_messages_readMessageContents req = new TLRPC.TL_messages_readMessageContents();
+             req.id.add(mid);
++            SladkiyConfig.allow(req); // SladkiyGram: об открытии одноразовых сообщаем всегда
+             getConnectionsManager().sendRequest(req, (response, error) -> {
+                 if (error == null) {
+                     TLRPC.TL_messages_affectedMessages res = (TLRPC.TL_messages_affectedMessages) response;
+@@ -15461,6 +15469,7 @@ public class MessagesController extends BaseController implements NotificationCe
  
      public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
          TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
@@ -885,7 +972,7 @@ index 5e8a3a77..ae4e6721 100644
          if (dialog == null || dialog.pinned == pin) {
              return dialog != null;
          }
-@@ -16059,7 +16062,11 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -16059,7 +16068,11 @@ public class MessagesController extends BaseController implements NotificationCe
      }
  
      // must be run from Utilities.stageQueue
@@ -898,7 +985,7 @@ index 5e8a3a77..ae4e6721 100644
          if (updates instanceof TLRPC.TL_updates || updates instanceof TLRPC.TL_updatesCombined) {
              boolean hasMessageIdUpdates = false;
              for (int i = 0; i < updates.updates.size(); i++) {
-@@ -16617,6 +16624,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -16617,6 +16630,7 @@ public class MessagesController extends BaseController implements NotificationCe
      }
  
      public boolean processUpdateArray(ArrayList<TLRPC.Update> updates, ArrayList<TLRPC.User> usersArr, ArrayList<TLRPC.Chat> chatsArr, boolean fromGetDifference, int date) {
@@ -906,7 +993,7 @@ index 5e8a3a77..ae4e6721 100644
          if (updates.isEmpty()) {
              if (usersArr != null || chatsArr != null) {
                  AndroidUtilities.runOnUIThread(() -> {
-@@ -16719,6 +16727,10 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -16719,6 +16733,10 @@ public class MessagesController extends BaseController implements NotificationCe
                          message.out = true;
                      }
                  }
@@ -917,7 +1004,7 @@ index 5e8a3a77..ae4e6721 100644
                  if (message instanceof TLRPC.TL_messageEmpty) {
                      continue;
                  }
-@@ -17039,15 +17051,17 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -17039,15 +17057,17 @@ public class MessagesController extends BaseController implements NotificationCe
                  dialogs_read_outbox_max.put(dialogId, Math.max(value, update.max_id));
              } else if (baseUpdate instanceof TL_update.TL_updateDeleteMessages) {
                  TL_update.TL_updateDeleteMessages update = (TL_update.TL_updateDeleteMessages) baseUpdate;
@@ -943,7 +1030,7 @@ index 5e8a3a77..ae4e6721 100644
              } else if (baseUpdate instanceof TL_update.TL_updateDeleteQuickReplyMessages) {
                  TL_update.TL_updateDeleteQuickReplyMessages update = (TL_update.TL_updateDeleteQuickReplyMessages) baseUpdate;
                  if (deletedQuickReplyMessages == null) {
-@@ -17569,16 +17583,18 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -17569,16 +17589,18 @@ public class MessagesController extends BaseController implements NotificationCe
                  if (BuildVars.LOGS_ENABLED) {
                      FileLog.d(baseUpdate + " channelId = " + update.channel_id);
                  }
@@ -970,7 +1057,7 @@ index 5e8a3a77..ae4e6721 100644
              } else if (baseUpdate instanceof TL_update.TL_updateChannel) {
                  if (BuildVars.LOGS_ENABLED) {
                      TL_update.TL_updateChannel update = (TL_update.TL_updateChannel) baseUpdate;
-@@ -17659,6 +17675,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -17659,6 +17681,7 @@ public class MessagesController extends BaseController implements NotificationCe
                          message.out = true;
                      }
                  }
@@ -978,7 +1065,7 @@ index 5e8a3a77..ae4e6721 100644
                  if (!message.out) {
                      long from_id = DialogObject.getPeerDialogId(message.from_id);
                      if (from_id == clientUserId) {
-@@ -19904,6 +19921,9 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -19904,6 +19927,9 @@ public class MessagesController extends BaseController implements NotificationCe
      }
  
      public SponsoredMessagesInfo getSponsoredMessages(long dialogId) {
@@ -988,7 +1075,7 @@ index 5e8a3a77..ae4e6721 100644
          SponsoredMessagesInfo info = sponsoredMessages.get(dialogId);
          if (info != null && (info.loading || Math.abs(SystemClock.elapsedRealtime() - info.loadTime) <= 5 * 60 * 1000)) {
              return info;
-@@ -20628,6 +20648,8 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20628,6 +20654,8 @@ public class MessagesController extends BaseController implements NotificationCe
      }
      
      
@@ -997,7 +1084,7 @@ index 5e8a3a77..ae4e6721 100644
      public void sortDialogs(LongSparseArray<TLRPC.Chat> chatsDict) {
          if (chatsDict == null && ApplicationLoader.mainInterfacePaused) {
              return;
-@@ -20846,6 +20868,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -20846,6 +20874,7 @@ public class MessagesController extends BaseController implements NotificationCe
              }
          }
  
@@ -1005,7 +1092,7 @@ index 5e8a3a77..ae4e6721 100644
          hasArchivedChats = dialogsByFolder.get(1, null) != null;
  
          for (int b = 0; b < selectedDialogFilter.length; b++) {
-@@ -22089,10 +22112,10 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -22089,10 +22118,10 @@ public class MessagesController extends BaseController implements NotificationCe
      /** The speech_to_text app config: on-device speech recognition offered to this user. */
      public boolean speechToTextAllowed() {
          final String v = config.speechToText.get();
@@ -1149,6 +1236,159 @@ index d667d9c4..ca76170b 100644
          public String message;
          public String caption;
          public TLRPC.MessageMedia location;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyArchive.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyArchive.java
+new file mode 100644
+index 00000000..6826997e
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyArchive.java
+@@ -0,0 +1,147 @@
++package org.telegram.messenger;
++
++import android.text.TextUtils;
++
++import org.telegram.SQLite.SQLiteCursor;
++import org.telegram.tgnet.NativeByteBuffer;
++import org.telegram.tgnet.TLRPC;
++
++import java.util.ArrayList;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.Locale;
++import java.util.Map;
++import java.util.Set;
++
++/** SladkiyGram: все сохранённые удалённые и изменённые сообщения. Сами сообщения лежат в базе Telegram, у нас только их номера. */
++public class SladkiyArchive {
++
++    public static class Row {
++        public final TLRPC.Message message;
++        public final long dialogId;
++        private final int account;
++        private String haystack;
++        private MessageObject object;
++
++        private Row(int account, long dialogId, TLRPC.Message message) {
++            this.account = account;
++            this.dialogId = dialogId;
++            this.message = message;
++        }
++
++        /** Создаётся только для строк, которые попали на экран. */
++        public MessageObject object() {
++            if (object == null) object = new MessageObject(account, message, false, false);
++            return object;
++        }
++
++        public boolean matches(String query) {
++            if (TextUtils.isEmpty(query)) return true;
++            if (haystack == null) {
++                String was = SladkiyEdits.saved(account, message);
++                haystack = (message.message + "\n" + (was == null ? "" : was) + "\n" + name(account, dialogId) + "\n"
++                        + name(account, MessageObject.getFromChatId(message))).toLowerCase(Locale.ROOT);
++            }
++            return haystack.contains(query);
++        }
++    }
++
++    public static class Result {
++        public final ArrayList<Row> deleted = new ArrayList<>(), edited = new ArrayList<>();
++    }
++
++    private static String name(int account, long did) {
++        if (did == 0) return "";
++        if (did > 0) {
++            TLRPC.User user = MessagesController.getInstance(account).getUser(did);
++            return user == null ? "" : ContactsController.formatName(user.first_name, user.last_name);
++        }
++        TLRPC.Chat chat = MessagesController.getInstance(account).getChat(-did);
++        return chat == null || chat.title == null ? "" : chat.title;
++    }
++
++    /** Ответ приходит в главном потоке. Скрытые чаты и чаты под PIN не показываем, пока они закрыты. */
++    public static void load(int account, Utilities.Callback<Result> done) {
++        Set<String> deleted = SladkiyConfig.deletedKeys();
++        Map<String, String> edits = SladkiyEdits.all();
++        MessagesStorage storage = MessagesStorage.getInstance(account);
++        storage.getStorageQueue().postRunnable(() -> {
++            Result result = new Result();
++            ArrayList<Long> users = new ArrayList<>(), chats = new ArrayList<>();
++            ArrayList<TLRPC.User> loadedUsers = new ArrayList<>();
++            ArrayList<TLRPC.Chat> loadedChats = new ArrayList<>();
++            try {
++                read(account, storage, deleted, null, result.deleted, users, chats);
++                read(account, storage, edits.keySet(), edits, result.edited, users, chats);
++                if (!users.isEmpty()) storage.getUsersInternal(users, loadedUsers);
++                if (!chats.isEmpty()) storage.getChatsInternal(TextUtils.join(",", chats), loadedChats);
++            } catch (Exception e) {
++                FileLog.e(e);
++            }
++            Collections.sort(result.deleted, (a, b) -> Integer.compare(b.message.date, a.message.date));
++            Collections.sort(result.edited, (a, b) -> Integer.compare(b.message.date, a.message.date));
++            AndroidUtilities.runOnUIThread(() -> {
++                MessagesController.getInstance(account).putUsers(loadedUsers, true);
++                MessagesController.getInstance(account).putChats(loadedChats, true);
++                done.run(result);
++            });
++        });
++    }
++
++    /** Ключ: аккаунт_чат_номер. Чат 0 — личные и обычные группы: там номера сообщений общие на весь аккаунт. */
++    private static void read(int account, MessagesStorage storage, Set<String> keys, Map<String, String> old,
++                             ArrayList<Row> out, ArrayList<Long> users, ArrayList<Long> chats) throws Exception {
++        HashMap<Long, ArrayList<Integer>> byDialog = new HashMap<>();
++        for (String key : keys) {
++            String[] p = key.split("_");
++            if (p.length != 3 || !p[0].equals(String.valueOf(account))) continue;
++            try {
++                long did = Long.parseLong(p[1]);
++                ArrayList<Integer> ids = byDialog.get(did);
++                if (ids == null) byDialog.put(did, ids = new ArrayList<>());
++                ids.add(Integer.parseInt(p[2]));
++            } catch (NumberFormatException ignore) {
++            }
++        }
++        long self = UserConfig.getInstance(account).getClientUserId();
++        for (Map.Entry<Long, ArrayList<Integer>> e : byDialog.entrySet()) {
++            long did = e.getKey();
++            ArrayList<Integer> ids = e.getValue();
++            for (int from = 0; from < ids.size(); from += 400) {
++                String in = TextUtils.join(",", ids.subList(from, Math.min(ids.size(), from + 400)));
++                SQLiteCursor cursor = storage.getDatabase().queryFinalized("SELECT uid, mid, data FROM messages_v2 WHERE mid IN(" + in + ") AND "
++                        + (did == 0 ? "is_channel = 0" : "uid = " + did));
++                try {
++                    while (cursor.next()) {
++                        long uid = cursor.longValue(0);
++                        NativeByteBuffer data = cursor.byteBufferValue(2);
++                        if (data == null) continue;
++                        TLRPC.Message m = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
++                        if (m != null) m.readAttachPath(data, self);
++                        data.reuse();
++                        if (m == null || m instanceof TLRPC.TL_messageService || closed(account, uid)) continue;
++                        if (m.media != null && m.media.ttl_seconds != 0) continue; // исчезающие и одноразовые не собираем
++                        m.id = cursor.intValue(1);
++                        m.dialog_id = uid;
++                        if (old != null) {
++                            String was = old.get(account + "_" + did + "_" + m.id);
++                            if (was == null || was.equals(m.message)) continue;
++                            m.message = was; // в этом списке показываем, что было до правки
++                            m.entities.clear();
++                        }
++                        MessagesStorage.addUsersAndChatsFromMessage(m, users, chats, null);
++                        if (uid > 0 && !users.contains(uid)) users.add(uid);
++                        if (uid < 0 && !chats.contains(-uid)) chats.add(-uid);
++                        out.add(new Row(account, uid, m));
++                    }
++                } finally {
++                    cursor.dispose();
++                }
++            }
++        }
++    }
++
++    private static boolean closed(int account, long did) {
++        return !SladkiyExtras.unlocked && SladkiyExtras.isHidden(account, did) || SladkiyFeatures.needsUnlock(account, did);
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java
 new file mode 100644
 index 00000000..c95e0456
@@ -2080,10 +2320,10 @@ index 00000000..7213c183
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
 new file mode 100644
-index 00000000..b5d39538
+index 00000000..b35601a6
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
-@@ -0,0 +1,163 @@
+@@ -0,0 +1,216 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Canvas;
@@ -2103,7 +2343,7 @@ index 00000000..b5d39538
 +    private static final int LIGHT = 0xFFC17BFF, DEEP = 0xFF6A2FD9, STRIPE = 0xFF8A4CE8;
 +
 +    /** Наклон на иконке. */
-+    private static final float REST = -25.6f;
++    public static final float REST = -25.6f;
 +    private static final float STRIPE_STEP = 0.45f;
 +    private static final float STRIPE_COS = (float) Math.cos(Math.toRadians(68.3)), STRIPE_SIN = (float) Math.sin(Math.toRadians(68.3));
 +
@@ -2226,6 +2466,59 @@ index 00000000..b5d39538
 +            }
 +        }
 +        canvas.restore();
++    }
++
++    // ---------- одним цветом, для маленьких мест ----------
++
++    private static Path flat;
++    private static final Path placed = new Path();
++    private static final android.graphics.Matrix place = new android.graphics.Matrix();
++
++    /** Силуэт с прорезанными полосками, 100 единиц на радиус: на таких размерах кривые точные. */
++    private static Path flat() {
++        if (flat != null) return flat;
++        Path p = new Path();
++        p.addCircle(0, 0, 100, Path.Direction.CW);
++        Path wing = new Path();
++        for (int side = -1; side <= 1; side += 2) {
++            wing.reset();
++            wing.moveTo(80 * side, -19);
++            wing.lineTo(168 * side, -60.7f);
++            wing.quadTo(186 * side, 0, 168 * side, 60.7f);
++            wing.lineTo(80 * side, 19);
++            wing.close();
++            p.op(wing, Path.Op.UNION);
++        }
++        Paint pen = new Paint();
++        pen.setStyle(Paint.Style.STROKE);
++        pen.setStrokeCap(Paint.Cap.ROUND);
++        pen.setStrokeWidth(22);
++        for (int i = -1; i <= 1; i++) {
++            float x = i * STRIPE_STEP * 100;
++            Path line = new Path(), stripe = new Path();
++            line.moveTo(x - STRIPE_COS * 60, -STRIPE_SIN * 60);
++            line.lineTo(x + STRIPE_COS * 60, STRIPE_SIN * 60);
++            pen.getFillPath(line, stripe);
++            p.op(stripe, Path.Op.DIFFERENCE);
++        }
++        return flat = p;
++    }
++
++    /** @param r радиус шарика, angle — поворот от положения на иконке. */
++    public static synchronized void drawFlat(Canvas canvas, float cx, float cy, float r, float angle, Paint paint) {
++        // двигаем контур, а не холст: иначе вместе с ним исказится градиент пузыря
++        place.setScale(r / 100f, r / 100f);
++        place.postRotate(REST + angle);
++        place.postTranslate(cx, cy);
++        flat().transform(place, placed);
++        canvas.drawPath(placed, paint);
++    }
++
++    /** Вместо крутилки: оборот, короткая остановка, снова оборот. size — место под крутилку. */
++    public static void spin(Canvas canvas, float cx, float cy, float size, Paint paint) {
++        float turn = part(android.os.SystemClock.elapsedRealtime() % 1100, 0, 900);
++        float squeeze = 1f - 0.14f * (float) Math.sin(Math.PI * turn);
++        drawFlat(canvas, cx, cy, size / 3.6f * squeeze, 360f * easeInOut(turn), paint);
 +    }
 +
 +    // ---------- кривые ----------
@@ -2435,10 +2728,10 @@ index 00000000..28b0ef77
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
 new file mode 100644
-index 00000000..dcab31a0
+index 00000000..e44c8c2e
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
-@@ -0,0 +1,291 @@
+@@ -0,0 +1,326 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -2467,6 +2760,7 @@ index 00000000..dcab31a0
 +    public static boolean ghostTyping;   // не отправлять «печатает…»
 +    public static boolean ghostRead;     // не ставить «прочитано»
 +    public static boolean ghostStories;  // смотреть истории незаметно
++    public static boolean ghostVoice;    // не отмечать голосовые и кружки прослушанными
 +    public static boolean keepDeleted;   // сохранять удалённые сообщения
 +    public static boolean noAds;         // без рекламы
 +    public static boolean candyRain;     // конфетный дождь на 🍬
@@ -2494,6 +2788,7 @@ index 00000000..dcab31a0
 +        ghostTyping = p.getBoolean("ghostTyping", false);
 +        ghostRead = p.getBoolean("ghostRead", false);
 +        ghostStories = p.getBoolean("ghostStories", false);
++        ghostVoice = p.getBoolean("ghostVoice", ghostRead); // раньше это делала галочка «прочитано»
 +        keepDeleted = p.getBoolean("keepDeleted", true);
 +        noAds = p.getBoolean("noAds", true);
 +        candyRain = p.getBoolean("candyRain", true);
@@ -2513,6 +2808,7 @@ index 00000000..dcab31a0
 +                .putBoolean("ghostTyping", ghostTyping)
 +                .putBoolean("ghostRead", ghostRead)
 +                .putBoolean("ghostStories", ghostStories)
++                .putBoolean("ghostVoice", ghostVoice)
 +                .putBoolean("keepDeleted", keepDeleted)
 +                .putBoolean("noAds", noAds)
 +                .putBoolean("candyRain", candyRain)
@@ -2527,16 +2823,40 @@ index 00000000..dcab31a0
 +
 +    public static boolean isGhostFull() {
 +        load();
-+        return ghostOnline && ghostTyping && ghostRead && ghostStories;
++        return ghostOnline && ghostTyping && ghostRead && ghostStories && ghostVoice;
 +    }
 +
 +    public static void setGhostFull(boolean on) {
 +        load();
-+        ghostOnline = ghostTyping = ghostRead = ghostStories = on;
++        ghostOnline = ghostTyping = ghostRead = ghostStories = ghostVoice = on;
 +        save();
 +    }
 +
 +    // ===================== перехват запросов =====================
++
++    /** Запросы, которые призрак не трогает. */
++    private static final Set<TLObject> allowed = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
++
++    /** Этот запрос отправить даже в режиме призрака. */
++    public static <T extends TLObject> T allow(T request) {
++        allowed.add(request);
++        return request;
++    }
++
++    /** Скрыть, что голосовое или кружок прослушаны. Одноразовые и исчезающие отмечаются всегда. */
++    public static boolean hideListened(MessageObject msg) {
++        load();
++        return ghostVoice && !disappearing(msg) && (msg.isVoice() || msg.isRoundVideo());
++    }
++
++    /** Отметку о прослушивании отправить: галочка «слушать незаметно» выключена или сообщение одноразовое. */
++    public static boolean mustReport(MessageObject msg) {
++        return disappearing(msg) || msg.isVoice() || msg.isRoundVideo();
++    }
++
++    private static boolean disappearing(MessageObject msg) {
++        return msg.messageOwner.ttl > 0 || msg.messageOwner.media != null && msg.messageOwner.media.ttl_seconds != 0;
++    }
 +
 +    /**
 +     * Вызывается перед отправкой любого запроса на сервер.
@@ -2545,6 +2865,7 @@ index 00000000..dcab31a0
 +    public static boolean interceptRequest(TLObject object) {
 +        if (object == null) return false;
 +        load();
++        if (allowed.remove(object)) return false;
 +        if (ghostOnline && object instanceof TL_account.updateStatus) {
 +            ((TL_account.updateStatus) object).offline = true;
 +            return false;
@@ -2617,6 +2938,13 @@ index 00000000..dcab31a0
 +            deleted.clear();
 +        }
 +        prefs().edit().remove("deleted").apply();
++    }
++
++    public static HashSet<String> deletedKeys() {
++        load();
++        synchronized (deleted) {
++            return new HashSet<>(deleted);
++        }
 +    }
 +
 +    public static int deletedCount() {
@@ -2728,6 +3056,285 @@ index 00000000..dcab31a0
 +                return 5;   // 0xFF936CDA
 +        }
 +        return original;
++    }
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCrash.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCrash.java
+new file mode 100644
+index 00000000..9dbc7112
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCrash.java
+@@ -0,0 +1,273 @@
++package org.telegram.messenger;
++
++import android.app.Activity;
++import android.app.ActivityManager;
++import android.app.ApplicationExitInfo;
++import android.app.Application;
++import android.content.ClipData;
++import android.content.ClipboardManager;
++import android.content.Context;
++import android.content.Intent;
++import android.content.SharedPreferences;
++import android.content.pm.PackageInfo;
++import android.os.Build;
++import android.os.Process;
++import android.os.SystemClock;
++
++import org.telegram.ui.ActionBar.AlertDialog;
++import org.telegram.ui.ActionBar.BaseFragment;
++import org.telegram.ui.LaunchActivity;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.FileInputStream;
++import java.io.FileOutputStream;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.PrintWriter;
++import java.io.StringWriter;
++import java.nio.charset.StandardCharsets;
++import java.text.SimpleDateFormat;
++import java.util.Date;
++import java.util.List;
++import java.util.Locale;
++
++/**
++ * SladkiyGram: отчёт о вылете. Пишется в файл в момент падения и показывается при следующем запуске.
++ * Никуда сам не отправляется. Если приложение падает прямо на старте, отчёт сразу открывает SladkiyCrashActivity в своём процессе.
++ */
++public class SladkiyCrash {
++
++    public static final String PROCESS = ":sgcrash";
++    private static final String FILE = "sladkiy_crash.txt", LOOP = "sladkiy_crash_loop.txt";
++    private static final int MAX = 14000;
++    private static final long EARLY = 20_000, LOOP_WINDOW = 10 * 60_000;
++
++    private static volatile boolean writing;
++    private static boolean checked;
++
++    // ---------- запись ----------
++
++    /** Отдельный процесс с отчётом: клиент в нём не запускается. */
++    public static boolean isReportProcess() {
++        String name = null;
++        if (Build.VERSION.SDK_INT >= 28) {
++            name = Application.getProcessName();
++        } else {
++            try (InputStream in = new FileInputStream("/proc/self/cmdline")) {
++                byte[] b = new byte[256];
++                int n = in.read(b), end = 0;
++                while (end < n && b[end] != 0) end++;
++                name = new String(b, 0, end, StandardCharsets.UTF_8);
++            } catch (Exception ignore) {
++            }
++        }
++        return name != null && name.endsWith(PROCESS);
++    }
++
++    public static void install() {
++        final Thread.UncaughtExceptionHandler past = Thread.getDefaultUncaughtExceptionHandler();
++        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
++            if (!writing) { // ошибка внутри самого отчёта не должна зациклиться
++                writing = true;
++                try {
++                    write(FILE, build(thread, error));
++                    if (countEarly() >= 2) openReport();
++                } catch (Throwable ignore) {
++                }
++            }
++            if (past != null) past.uncaughtException(thread, error);
++        });
++    }
++
++    private static String build(Thread thread, Throwable error) {
++        StringWriter trace = new StringWriter();
++        error.printStackTrace(new PrintWriter(trace, true));
++        return header("Вылет") + "Поток: " + thread.getName() + "\n" + screens() + "\n" + shorten(trace.toString());
++    }
++
++    private static String header(String what) {
++        StringBuilder sb = new StringBuilder();
++        sb.append("SladkiyGram ").append(SladkiyJs.VERSION).append(", сборка ").append(SladkiyUpdater.currentBuild());
++        try {
++            PackageInfo info = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
++            sb.append(" (Telegram ").append(info.versionName).append(')');
++        } catch (Throwable ignore) {
++        }
++        sb.append('\n').append(what).append(": ").append(new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(new Date())).append('\n');
++        sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
++        try {
++            sb.append("Включено плагинов: ").append(SladkiyPlugins.enabledCount()).append('\n');
++        } catch (Throwable ignore) {
++        }
++        return sb.toString();
++    }
++
++    /** Только названия экранов, без чатов и имён. */
++    private static String screens() {
++        try {
++            LaunchActivity activity = LaunchActivity.instance;
++            if (activity == null || activity.getActionBarLayout() == null) return "Экран: ещё не открыт\n";
++            List<BaseFragment> stack = activity.getActionBarLayout().getFragmentStack();
++            StringBuilder sb = new StringBuilder("Экран: ");
++            for (int i = Math.max(0, stack.size() - 4); i < stack.size(); i++) {
++                if (sb.length() > 7) sb.append(" > ");
++                sb.append(stack.get(i).getClass().getSimpleName());
++            }
++            return sb.append('\n').toString();
++        } catch (Throwable e) {
++            return "";
++        }
++    }
++
++    /** Начало и конец: в конце обычно настоящая причина. */
++    private static String shorten(String s) {
++        return s.length() <= MAX ? s : s.substring(0, MAX * 2 / 3) + "\n…\n" + s.substring(s.length() - MAX / 3);
++    }
++
++    /** Сколько раз подряд приложение упало в первые секунды. */
++    private static int countEarly() {
++        long uptime = Build.VERSION.SDK_INT >= 24 ? SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() : EARLY;
++        if (uptime >= EARLY) {
++            file(LOOP).delete();
++            return 0;
++        }
++        int count = 0;
++        String old = read(ApplicationLoader.applicationContext.getFilesDir(), LOOP);
++        String[] parts = old.trim().split(" ");
++        if (parts.length == 2) {
++            try {
++                if (Math.abs(System.currentTimeMillis() - Long.parseLong(parts[1])) < LOOP_WINDOW) count = Integer.parseInt(parts[0]);
++            } catch (Exception ignore) {
++            }
++        }
++        write(LOOP, ++count + " " + System.currentTimeMillis());
++        return count;
++    }
++
++    private static void openReport() {
++        Context ctx = ApplicationLoader.applicationContext;
++        ctx.startActivity(new Intent(ctx, org.telegram.ui.SladkiyCrashActivity.class)
++                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
++    }
++
++    // ---------- показ ----------
++
++    private static SharedPreferences prefs() {
++        return ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_crash", Context.MODE_PRIVATE);
++    }
++
++    /** Вызывается после открытия приложения. Показывает окно один раз на каждый вылет. */
++    public static void onResume() {
++        if (checked) return;
++        checked = true;
++        Utilities.globalQueue.postRunnable(() -> {
++            checkSystem();
++            long time = file(FILE).lastModified();
++            if (time == 0 || time == prefs().getLong("shown", 0)) return;
++            AndroidUtilities.runOnUIThread(() -> {
++                Activity activity = LaunchActivity.instance;
++                if (activity == null || activity.isFinishing() || ApplicationLoader.mainInterfacePaused) {
++                    checked = false; // покажем, когда вернутся
++                    return;
++                }
++                prefs().edit().putLong("shown", time).apply();
++                show(activity, "В прошлый раз приложение вылетело");
++            });
++        });
++    }
++
++    public static boolean has(Context context) {
++        return new File(context.getFilesDir(), FILE).length() > 0;
++    }
++
++    public static void show(Activity activity, String title) {
++        new AlertDialog.Builder(activity)
++                .setTitle(title)
++                .setMessage("Скопируй отчёт и пришли его разработчику: там видно, что сломалось.\n\nВ нём модель телефона, версия, названия экранов и место ошибки. Сам он никуда не отправляется.")
++                .setPositiveButton("Скопировать отчёт", (d, w) -> {
++                    copy(activity);
++                    if (Build.VERSION.SDK_INT < 33) { // новее Android сам показывает, что скопировано
++                        android.widget.Toast.makeText(activity, "Отчёт скопирован", android.widget.Toast.LENGTH_SHORT).show();
++                    }
++                })
++                .setNegativeButton("Закрыть", null)
++                .show();
++    }
++
++    public static void copy(Context context) {
++        ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
++        clipboard.setPrimaryClip(ClipData.newPlainText("SladkiyGram", read(context.getFilesDir(), FILE)));
++    }
++
++    public static String text(Context context) {
++        return read(context.getFilesDir(), FILE);
++    }
++
++    /** Зависания и падения в нативном коде наш обработчик не видит: о них рассказывает система (Android 11+). */
++    private static void checkSystem() {
++        if (Build.VERSION.SDK_INT < 30) return;
++        try {
++            Context ctx = ApplicationLoader.applicationContext;
++            ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
++            // то, что случилось до установки этой версии, не поднимаем
++            long seen = Math.max(prefs().getLong("system", 0), ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).lastUpdateTime);
++            prefs().edit().putLong("system", System.currentTimeMillis()).apply();
++            for (ApplicationExitInfo info : am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 10)) { // новые первыми
++                if (!ctx.getPackageName().equals(info.getProcessName())) continue;
++                if (info.getTimestamp() <= seen || info.getReason() == ApplicationExitInfo.REASON_CRASH) return; // этот вылет уже в файле
++                boolean anr = info.getReason() == ApplicationExitInfo.REASON_ANR;
++                if (!anr && info.getReason() != ApplicationExitInfo.REASON_CRASH_NATIVE) continue;
++                String when = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(new Date(info.getTimestamp()));
++                write(FILE, header("Отчёт") + (anr ? "Приложение зависло " : "Упал нативный код ") + when + "\n"
++                        + info.getDescription() + "\n\n" + (anr ? mainThread(info) : ""));
++                return;
++            }
++        } catch (Throwable e) {
++            FileLog.e(e);
++        }
++    }
++
++    /** Из длинного отчёта о зависании нужен только главный поток. */
++    private static String mainThread(ApplicationExitInfo info) throws Exception {
++        if (Build.VERSION.SDK_INT < 30) return "";
++        StringBuilder sb = new StringBuilder();
++        try (InputStream in = info.getTraceInputStream()) {
++            if (in == null) return "";
++            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
++            boolean main = false;
++            for (String line; (line = reader.readLine()) != null && sb.length() < MAX; ) {
++                if (line.startsWith("\"main\"")) main = true;
++                else if (main && line.trim().isEmpty()) break;
++                if (main) sb.append(line).append('\n');
++            }
++        }
++        return sb.toString();
++    }
++
++    // ---------- файлы ----------
++
++    private static File file(String name) {
++        return new File(ApplicationLoader.applicationContext.getFilesDir(), name);
++    }
++
++    private static void write(String name, String text) {
++        try (FileOutputStream out = new FileOutputStream(file(name))) {
++            out.write(text.getBytes(StandardCharsets.UTF_8));
++            out.getFD().sync();
++        } catch (Exception ignore) {
++        }
++    }
++
++    private static String read(File dir, String name) {
++        File f = new File(dir, name);
++        byte[] b = new byte[(int) Math.min(f.length(), 200_000)];
++        try (FileInputStream in = new FileInputStream(f)) {
++            int n = 0, r;
++            while (n < b.length && (r = in.read(b, n, b.length - n)) > 0) n += r;
++            return new String(b, 0, n, StandardCharsets.UTF_8);
++        } catch (Exception e) {
++            return "";
++        }
 +    }
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCustom.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCustom.java
@@ -2976,10 +3583,10 @@ index 00000000..5ba8f4db
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyEdits.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyEdits.java
 new file mode 100644
-index 00000000..64a7b669
+index 00000000..98e495c2
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyEdits.java
-@@ -0,0 +1,139 @@
+@@ -0,0 +1,152 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -3085,6 +3692,19 @@ index 00000000..64a7b669
 +        String old = prefs().getString(key(msg.currentAccount, msg.messageOwner), null);
 +        if (old == null || old.equals(msg.messageOwner.message)) return null;
 +        return old;
++    }
++
++    /** Что было до правки, даже если показ правок выключен. */
++    public static String saved(int account, TLRPC.Message m) {
++        return prefs().getString(key(account, m), null);
++    }
++
++    public static Map<String, String> all() {
++        java.util.HashMap<String, String> out = new java.util.HashMap<>();
++        for (Map.Entry<String, ?> e : prefs().getAll().entrySet()) {
++            if (e.getValue() instanceof String) out.put(e.getKey(), (String) e.getValue());
++        }
++        return out;
 +    }
 +
 +    /** Убрать надпись «изменено», если под сообщением показан старый текст. */
@@ -3712,10 +4332,10 @@ index 00000000..b1ca22e5
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java
 new file mode 100644
-index 00000000..45c5fe53
+index 00000000..60c9651a
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java
-@@ -0,0 +1,1026 @@
+@@ -0,0 +1,1027 @@
 +package org.telegram.messenger;
 +
 +import android.app.Activity;
@@ -3852,7 +4472,8 @@ index 00000000..45c5fe53
 +    public static boolean wordFx() { return bool(WORD_FX, true); }
 +    public static boolean pet() { return bool(PET, false); }
 +    public static boolean compact() { return bool(COMPACT, false); }
-+    public static final String CASCADE = "cascade", PRESS = "pressBounce";
++    public static final String CASCADE = "cascade", PRESS = "pressBounce", SPINNER = "candySpinner";
++    public static boolean candySpinner() { return bool(SPINNER, true); }
 +    public static boolean cascade() { return bool(CASCADE, true); }
 +    public static boolean pressBounce() { return bool(PRESS, true); }
 +
@@ -4744,7 +5365,7 @@ index 00000000..45c5fe53
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 00000000..4c18af8b
+index 00000000..fc7df515
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,220 @@
@@ -4807,7 +5428,7 @@ index 00000000..4c18af8b
 +        }
 +    }
 +
-+    public static final String VERSION = "6.4";
++    public static final String VERSION = "6.5";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -9098,6 +9719,141 @@ index 3b0224cb..a4bfdd2f 100644
          flashButton.setEnabled(cameraControls
                  && capabilities != null
                  && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
+index e6e23df8..5481d4ee 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/MediaActionDrawable.java
+@@ -131,6 +131,27 @@ public class MediaActionDrawable extends Drawable {
+         colorFilter = new PorterDuffColorFilter(value, PorterDuff.Mode.MULTIPLY);
+     }
+ 
++    private Paint candyPaint;
++
++    /** SladkiyGram: по кольцу загрузки впереди бежит конфета. */
++    private void drawProgressArc(Canvas canvas, float rad) {
++        float ring = rect.width() / 2f;
++        if (isMini || ring < AndroidUtilities.dp(16) || !org.telegram.messenger.SladkiyFeatures.candySpinner()) {
++            canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
++            return;
++        }
++        float r = AndroidUtilities.dpf2(3.6f);
++        float half = (float) Math.toDegrees((r * 1.8f + AndroidUtilities.dpf2(3f)) / ring); // место под половину конфеты
++        float arc = Math.max(4, rad * (360 - half * 2) / 360f);
++        canvas.drawArc(rect, downloadRadOffset, arc, false, paint);
++        double head = Math.toRadians(downloadRadOffset + arc + half);
++        if (candyPaint == null) candyPaint = new Paint();
++        candyPaint.set(paint);
++        candyPaint.setStyle(Paint.Style.FILL);
++        org.telegram.messenger.SladkiyCandy.drawFlat(canvas, rect.centerX() + (float) Math.cos(head) * ring, rect.centerY() + (float) Math.sin(head) * ring,
++                r, downloadRadOffset + arc + half + 90 - org.telegram.messenger.SladkiyCandy.REST, candyPaint);
++    }
++
+     public void setBackColor(int value) {
+         backPaint.setColor(value | 0xff000000);
+     }
+@@ -565,7 +586,7 @@ public class MediaActionDrawable extends Drawable {
+                     canvas.drawArc(rect, 0, 360, false, paint);
+                     paint.setAlpha(alpha);
+                 }
+-                canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
++                drawProgressArc(canvas, rad); // SladkiyGram
+             }
+             if (progressScale != 1.0f) {
+                 canvas.restore();
+@@ -586,7 +607,7 @@ public class MediaActionDrawable extends Drawable {
+                 float rad = Math.max(4, 360 * animatedDownloadProgress);
+                 int diff = AndroidUtilities.dp(isMini ? 2 : 4);
+                 rect.set(bounds.left + diff, bounds.top + diff, bounds.right - diff, bounds.bottom - diff);
+-                canvas.drawArc(rect, downloadRadOffset, rad, false, paint);
++                drawProgressArc(canvas, rad); // SladkiyGram
+             }
+         }
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PullForegroundDrawable.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PullForegroundDrawable.java
+index 44ea9908..5eb8a59d 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PullForegroundDrawable.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PullForegroundDrawable.java
+@@ -57,6 +57,7 @@ public class PullForegroundDrawable {
+ 
+     private float textSwappingProgress = 1f;
+     private float arrowRotateProgress = 1f;
++    private final Paint sgPaint = new Paint(Paint.ANTI_ALIAS_FLAG); // SladkiyGram
+     private boolean animateToEndText;
+     private boolean arrowAnimateTo;
+     private ValueAnimator textSwipingAnimator;
+@@ -335,8 +336,17 @@ public class PullForegroundDrawable {
+         }
+         if (outProgress == 0f || isTopic) {
+             paintWhite.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
+-            canvas.drawCircle(smallCircleX, smallCircleY, radius, paintWhite);
+-
++            final boolean sgCandy = org.telegram.messenger.SladkiyFeatures.candySpinner(); // SladkiyGram: в кружке конфета, на пороге прыгает
++            final float sgTurn = Math.max(0, Math.min(1f, 1f - arrowRotateProgress));
++            final float sgY = smallCircleY - (sgCandy ? (float) Math.sin(Math.PI * sgTurn) * AndroidUtilities.dp(14) : 0);
++            canvas.drawCircle(smallCircleX, sgY, radius, paintWhite);
++
++            final int sgColor = animateToColorize ? paintBackgroundAccent.getColor() : Theme.getColor(backgroundColorKey);
++            if (sgCandy) { // SladkiyGram
++                sgPaint.setColor(sgColor);
++                sgPaint.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
++                org.telegram.messenger.SladkiyCandy.drawFlat(canvas, smallCircleX, sgY, AndroidUtilities.dpf2(3.8f), 90 * getPullProgress() + 360 * sgTurn, sgPaint);
++            } else {
+             int ih = arrowDrawable.getIntrinsicHeight();
+             int iw = arrowDrawable.getIntrinsicWidth();
+ 
+@@ -350,10 +360,11 @@ public class PullForegroundDrawable {
+             canvas.save();
+             canvas.rotate(180 * rotateProgress, smallCircleX, smallCircleY);
+             canvas.translate(0, AndroidUtilities.dpf2(1f) * 1f - rotateProgress);
+-            arrowDrawable.setColor(animateToColorize ? paintBackgroundAccent.getColor() : Theme.getColor(backgroundColorKey));
++            arrowDrawable.setColor(sgColor);
+             arrowDrawable.setAlpha((int) (255 * (1f - outProgress)));
+             arrowDrawable.draw(canvas);
+             canvas.restore();
++            }
+         }
+ 
+         if (getPullProgress() > 0f) {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/RadialProgressView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/RadialProgressView.java
+index cf16aae0..d9c80b96 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/RadialProgressView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/RadialProgressView.java
+@@ -270,16 +270,33 @@ public class RadialProgressView extends View implements Theme.Colorable {
+         int x = (getMeasuredWidth() - size) / 2;
+         int y = (getMeasuredHeight() - size) / 2;
+         cicleRect.set(x, y, x + size, y + size);
+-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
++        drawingCircleLenght = currentCircleLength;
++        if (!drawCandy(canvas)) canvas.drawArc(cicleRect, radOffset, drawingCircleLenght, false, progressPaint); // SladkiyGram
+         updateAnimation();
+     }
+ 
+     public void draw(Canvas canvas, float cx, float cy) {
+         cicleRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy +  size / 2f);
+-        canvas.drawArc(cicleRect, radOffset, drawingCircleLenght = currentCircleLength, false, progressPaint);
++        drawingCircleLenght = currentCircleLength;
++        if (!drawCandy(canvas)) canvas.drawArc(cicleRect, radOffset, drawingCircleLenght, false, progressPaint); // SladkiyGram
+         updateAnimation();
+     }
+ 
++    private Paint candyPaint;
++
++    /** SladkiyGram: конфета вместо крутилки. Кольцо остаётся там, где оно показывает проценты или обводит что-то большое. */
++    private boolean drawCandy(Canvas canvas) {
++        if (!noProgress || toCircle || toCircleProgress != 0 || size < AndroidUtilities.dp(16) || size > AndroidUtilities.dp(48)
++                || !org.telegram.messenger.SladkiyFeatures.candySpinner()) {
++            return false;
++        }
++        if (candyPaint == null) candyPaint = new Paint();
++        candyPaint.set(progressPaint);
++        candyPaint.setStyle(Paint.Style.FILL);
++        org.telegram.messenger.SladkiyCandy.spin(canvas, cicleRect.centerX(), cicleRect.centerY(), size, candyPaint);
++        return true;
++    }
++
+     public boolean isCircle() {
+         return Math.abs(drawingCircleLenght) >= 360;
+     }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java
 index 4090239a..2cd4460a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/SizeNotifierFrameLayout.java
@@ -9855,7 +10611,7 @@ index 9f8f0977..62be970c 100644
          switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
          startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index 52638cf0..551185ef 100644
+index 52638cf0..2720741e 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 @@ -469,6 +469,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
@@ -9891,15 +10647,16 @@ index 52638cf0..551185ef 100644
          WidgetMedia.onAppPaused(false);
          isResumed = true;
          PipCoordinator.getInstance().onActivityResume(this);
-@@ -7246,6 +7251,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7246,6 +7251,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          }
          LocationController.onAppResumed();
          checkWasMutedByAdmin(true);
++        AndroidUtilities.runOnUIThread(org.telegram.messenger.SladkiyCrash::onResume, 1600); // SladkiyGram: отчёт о вылете
 +        AndroidUtilities.runOnUIThread(org.telegram.messenger.SladkiyUpdater::onResume, 2500); // SladkiyGram: обновления
          //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
          NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);
          MediaController.getInstance().setFeedbackView(feedbackView = actionBarLayout.getView(), true);
-@@ -7286,6 +7292,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7286,6 +7293,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
              }
          }
          ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
@@ -9907,7 +10664,7 @@ index 52638cf0..551185ef 100644
          updateCurrentConnectionState(currentAccount);
          if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
              PhotoViewer.getInstance().onResume();
-@@ -7396,6 +7403,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7396,6 +7404,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          AndroidUtilities.setPreferredMaxRefreshRate(getWindow());
          super.onConfigurationChanged(newConfig);
          PipCoordinator.getInstance().onConfigurationChanged(newConfig);
@@ -9915,7 +10672,7 @@ index 52638cf0..551185ef 100644
          AndroidUtilities.resetTabletFlag();
          invalidateTabletMode();
          checkLayout();
-@@ -8719,8 +8727,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -8719,8 +8728,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
          return false;
      }
  
@@ -10250,6 +11007,295 @@ index 6c901957..6c5528ba 100644
              case 1:
                  presentSettingFragment(new UserInfoActivity());
                  break;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiyArchiveActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyArchiveActivity.java
+new file mode 100644
+index 00000000..b27fa861
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyArchiveActivity.java
+@@ -0,0 +1,203 @@
++package org.telegram.ui;
++
++import static org.telegram.messenger.AndroidUtilities.dp;
++
++import android.content.Context;
++import android.os.Bundle;
++import android.text.TextUtils;
++import android.util.TypedValue;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.EditText;
++import android.widget.LinearLayout;
++import android.widget.TextView;
++
++import org.telegram.messenger.AndroidUtilities;
++import org.telegram.messenger.R;
++import org.telegram.messenger.SladkiyArchive;
++import org.telegram.ui.ActionBar.ActionBarMenuItem;
++import org.telegram.ui.ActionBar.Theme;
++import org.telegram.ui.Components.BulletinFactory;
++import org.telegram.ui.Components.FlickerLoadingView;
++import org.telegram.ui.Components.LayoutHelper;
++import org.telegram.ui.Components.UItem;
++import org.telegram.ui.Components.UniversalAdapter;
++import org.telegram.ui.Components.UniversalFragment;
++
++import java.util.ArrayList;
++import java.util.Locale;
++
++/** SladkiyGram: удалённые и изменённые сообщения из всех чатов, с поиском. */
++public class SladkiyArchiveActivity extends UniversalFragment {
++
++    private static final int ID_MORE = 1, ID_ROW = 1000, PAGE = 100;
++
++    private SladkiyArchive.Result result;
++    private final ArrayList<SladkiyArchive.Row> shown = new ArrayList<>();
++    private String query = "";
++    private boolean edited;
++    private int limit = PAGE;
++    private Tabs tabs;
++    private final Runnable search = this::refresh;
++
++    @Override
++    public boolean onFragmentCreate() {
++        SladkiyArchive.load(currentAccount, r -> {
++            result = r;
++            if (r.deleted.isEmpty() && !r.edited.isEmpty()) edited = true;
++            if (listView != null) refresh();
++        });
++        return super.onFragmentCreate();
++    }
++
++    @Override
++    public void onFragmentDestroy() {
++        AndroidUtilities.cancelRunOnUIThread(search);
++        super.onFragmentDestroy();
++    }
++
++    @Override
++    protected CharSequence getTitle() {
++        return "Удалённые и изменённые";
++    }
++
++    @Override
++    public View createView(Context context) {
++        tabs = new Tabs(context);
++        View view = super.createView(context);
++        ActionBarMenuItem item = actionBar.createMenu().addItem(0, R.drawable.outline_header_search, getResourceProvider())
++                .setIsSearchField(true)
++                .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
++                    @Override
++                    public void onSearchCollapse() {
++                        setQuery("");
++                    }
++
++                    @Override
++                    public void onTextChanged(EditText editText) {
++                        setQuery(editText.getText().toString());
++                    }
++                });
++        item.setSearchFieldHint("Текст, чат или имя");
++        item.setContentDescription("Поиск");
++        return view;
++    }
++
++    private void setQuery(String text) {
++        text = text.trim().toLowerCase(Locale.ROOT);
++        if (text.equals(query)) return;
++        query = text;
++        AndroidUtilities.cancelRunOnUIThread(search);
++        AndroidUtilities.runOnUIThread(search, text.isEmpty() ? 0 : 200);
++    }
++
++    /** Список с начала: сменилась вкладка или запрос. */
++    private void refresh() {
++        limit = PAGE;
++        listView.adapter.update(false);
++        listView.scrollToPosition(0);
++    }
++
++    private static int count(ArrayList<SladkiyArchive.Row> rows, String query) {
++        int n = 0;
++        for (SladkiyArchive.Row row : rows) if (row.matches(query)) n++;
++        return n;
++    }
++
++    @Override
++    protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
++        shown.clear();
++        if (result == null) {
++            for (int i = 0; i < 8; i++) items.add(UItem.asFlicker(-1 - i, FlickerLoadingView.DIALOG_CELL_TYPE));
++            return;
++        }
++        int deletedCount = count(result.deleted, query), editedCount = count(result.edited, query);
++        tabs.set(deletedCount, editedCount);
++        items.add(UItem.asCustom(tabs, 56));
++        int total = edited ? editedCount : deletedCount;
++        for (SladkiyArchive.Row row : edited ? result.edited : result.deleted) {
++            if (shown.size() >= limit) break;
++            if (!row.matches(query)) continue;
++            items.add(UItem.asSearchMessage(ID_ROW + shown.size(), row.object()));
++            shown.add(row);
++        }
++        if (total > shown.size()) {
++            items.add(UItem.asButton(ID_MORE, R.drawable.msg_download, "Показать ещё", String.valueOf(total - shown.size())));
++        }
++        items.add(UItem.asShadow(footer(total)));
++    }
++
++    private String footer(int total) {
++        if (total == 0) {
++            if (!TextUtils.isEmpty(query)) return "Ничего не нашлось.";
++            return edited ? "Пока пусто. Сюда попадёт сообщение, если собеседник его изменит."
++                    : "Пока пусто. Сюда попадёт сообщение, если собеседник его удалит.";
++        }
++        return (edited ? "Здесь текст до правки. " : "") + "Нажми, чтобы открыть в чате. Удерживай, чтобы скопировать текст. Чатов из тайника и под PIN здесь нет, пока они закрыты.";
++    }
++
++    @Override
++    protected void onClick(UItem item, View view, int position, float x, float y) {
++        if (item.id == ID_MORE) {
++            limit += PAGE;
++            listView.adapter.update(true);
++            return;
++        }
++        SladkiyArchive.Row row = row(item);
++        if (row == null) return;
++        Bundle args = new Bundle();
++        if (row.dialogId > 0) args.putLong("user_id", row.dialogId);
++        else args.putLong("chat_id", -row.dialogId);
++        args.putInt("message_id", row.message.id);
++        if (getMessagesController().checkCanOpenChat(args, this)) presentFragment(new ChatActivity(args));
++    }
++
++    @Override
++    protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
++        SladkiyArchive.Row row = row(item);
++        if (row == null || TextUtils.isEmpty(row.message.message)) return false;
++        AndroidUtilities.addToClipboard(row.message.message);
++        BulletinFactory.of(this).createCopyBulletin("Текст скопирован").show();
++        return true;
++    }
++
++    private SladkiyArchive.Row row(UItem item) {
++        int i = item.id - ID_ROW;
++        return i >= 0 && i < shown.size() ? shown.get(i) : null;
++    }
++
++    private class Tabs extends LinearLayout {
++        private final TextView[] tab = new TextView[2];
++
++        Tabs(Context context) {
++            super(context);
++            setPadding(dp(12), dp(9), dp(12), dp(9));
++            for (int i = 0; i < 2; i++) {
++                final boolean second = i == 1;
++                TextView v = tab[i] = new TextView(context);
++                v.setGravity(Gravity.CENTER);
++                v.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
++                v.setTypeface(AndroidUtilities.bold());
++                v.setSingleLine(true);
++                v.setOnClickListener(x -> {
++                    if (edited == second) return;
++                    edited = second;
++                    refresh();
++                });
++                addView(v, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f, second ? 4 : 0, 0, second ? 0 : 4, 0));
++            }
++        }
++
++        void set(int deletedCount, int editedCount) {
++            for (int i = 0; i < 2; i++) {
++                boolean on = edited == (i == 1);
++                tab[i].setText((i == 0 ? "Удалённые " : "Изменённые ") + (i == 0 ? deletedCount : editedCount));
++                tab[i].setSelected(on);
++                int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
++                tab[i].setTextColor(on ? Theme.getColor(Theme.key_featuredStickers_buttonText) : Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
++                tab[i].setBackground(on ? Theme.createSimpleSelectorRoundRectDrawable(dp(10), accent, Theme.getColor(Theme.key_featuredStickers_addButtonPressed))
++                        : Theme.createSimpleSelectorRoundRectDrawable(dp(10), 0, Theme.getColor(Theme.key_listSelector)));
++            }
++        }
++    }
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiyCrashActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyCrashActivity.java
+new file mode 100644
+index 00000000..51d9196d
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyCrashActivity.java
+@@ -0,0 +1,74 @@
++package org.telegram.ui;
++
++import android.app.Activity;
++import android.content.Intent;
++import android.os.Bundle;
++import android.view.Gravity;
++import android.widget.Button;
++import android.widget.LinearLayout;
++import android.widget.ScrollView;
++import android.widget.TextView;
++
++import org.telegram.messenger.SladkiyCandy;
++import org.telegram.messenger.SladkiyCrash;
++
++/**
++ * SladkiyGram: отчёт, когда приложение падает прямо при запуске и обычное окно показать негде.
++ * Живёт в отдельном процессе, поэтому только стандартные виджеты Android, ничего из Telegram.
++ */
++public class SladkiyCrashActivity extends Activity {
++
++    @Override
++    protected void onCreate(Bundle state) {
++        super.onCreate(state);
++        int pad = (int) (24 * getResources().getDisplayMetrics().density);
++        LinearLayout root = new LinearLayout(this);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setBackgroundColor(SladkiyCandy.DARK);
++        root.setPadding(pad, pad, pad, pad);
++        root.setOnApplyWindowInsetsListener((v, insets) -> {
++            v.setPadding(pad, pad + insets.getSystemWindowInsetTop(), pad, pad + insets.getSystemWindowInsetBottom());
++            return insets;
++        });
++
++        root.addView(text("SladkiyGram не запускается", 22, 0xFFFFFFFF));
++        TextView hint = text("Скопируй отчёт и пришли его разработчику: там видно, что сломалось. Сам он никуда не отправляется.", 15, 0xCCFFFFFF);
++        hint.setPadding(0, pad / 3, 0, pad / 2);
++        root.addView(hint);
++
++        TextView report = text(SladkiyCrash.text(this), 11, 0xB3FFFFFF);
++        report.setTypeface(android.graphics.Typeface.MONOSPACE);
++        report.setTextIsSelectable(true);
++        ScrollView scroll = new ScrollView(this);
++        scroll.addView(report);
++        root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
++
++        Button copy = new Button(this);
++        copy.setText("Скопировать отчёт");
++        copy.setAllCaps(false);
++        copy.setOnClickListener(v -> {
++            SladkiyCrash.copy(this);
++            copy.setText("Скопировано");
++        });
++        root.addView(copy);
++        Button again = new Button(this);
++        again.setText("Попробовать запустить");
++        again.setAllCaps(false);
++        again.setOnClickListener(v -> {
++            Intent intent = getPackageManager().getLaunchIntentForPackage(getPackageName());
++            if (intent != null) startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
++            finish();
++        });
++        root.addView(again);
++        setContentView(root);
++    }
++
++    private TextView text(String s, int size, int color) {
++        TextView v = new TextView(this);
++        v.setText(s);
++        v.setTextSize(size);
++        v.setTextColor(color);
++        v.setGravity(Gravity.START);
++        return v;
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiyHiddenActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyHiddenActivity.java
 new file mode 100644
 index 00000000..28cf9186
@@ -11424,10 +12470,10 @@ index 00000000..71095b49
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 00000000..5e568ff5
+index 00000000..c9cb07b9
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,1019 @@
+@@ -0,0 +1,1041 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
@@ -11536,20 +12582,21 @@ index 00000000..5e568ff5
 +    // звуки, камера, шаблоны; у списков id = начало + номер
 +    private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
 +            ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
-+            ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212;
++            ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
++            ID_ARCHIVE = 215, ID_CRASH = 216;
 +    private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 +
 +    private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
 +    private org.telegram.ui.Components.SladkiyAnimPreview animPreview;
 +
-+    // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие
++    // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
 +    private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
-+    private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0}, {2, 1, 3, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1}};
++    private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0, 1}, {2, 1, 3, 1, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1, 1}};
 +
 +    private static int[] animNow() {
 +        return new int[]{SladkiyFeatures.msgAnim(), org.telegram.messenger.SladkiyBurst.kind(), org.telegram.messenger.SladkiyMotion.styleIndex(),
 +                org.telegram.messenger.SladkiyMotion.speedIndex(), org.telegram.messenger.SladkiyMotion.blurIndex(),
-+                SladkiyFeatures.cascade() ? 1 : 0, SladkiyFeatures.pressBounce() ? 1 : 0};
++                SladkiyFeatures.cascade() ? 1 : 0, SladkiyFeatures.pressBounce() ? 1 : 0, SladkiyFeatures.candySpinner() ? 1 : 0};
 +    }
 +
 +    private static String animSetName() {
@@ -11569,6 +12616,7 @@ index 00000000..5e568ff5
 +        org.telegram.messenger.SladkiyMotion.set("motionBlur", s[4]);
 +        SladkiyFeatures.put(SladkiyFeatures.CASCADE, s[5] == 1);
 +        SladkiyFeatures.put(SladkiyFeatures.PRESS, s[6] == 1);
++        SladkiyFeatures.put(SladkiyFeatures.SPINNER, s[7] == 1);
 +        replayAnim();
 +    }
 +
@@ -11860,6 +12908,9 @@ index 00000000..5e568ff5
 +                items.add(UItem.asCheck(ID_CASCADE, "Строки всплывают по очереди").setChecked(SladkiyFeatures.cascade()));
 +                items.add(UItem.asCheck(ID_PRESS, "Чат пружинит при нажатии").setChecked(SladkiyFeatures.pressBounce()));
 +                items.add(UItem.asShadow(null));
++                items.add(UItem.asHeader("Загрузка"));
++                items.add(UItem.asCheck(ID_SPINNER, "Конфета вместо крутилки").setChecked(SladkiyFeatures.candySpinner()));
++                items.add(UItem.asShadow("Крутится, пока грузится чат, бежит по кольцу загрузки файла и прыгает, когда тянешь список чатов до архива."));
 +                items.add(UItem.asHeader("Переходы между экранами"));
 +                items.add(UItem.asButton(ID_MOTION_BLUR, R.drawable.msg_photo_settings, "Размытие в движении", pick(org.telegram.messenger.SladkiyMotion.BLUR_NAMES, org.telegram.messenger.SladkiyMotion.blurIndex())));
 +                items.add(UItem.asButton(ID_ANIM_STYLE, R.drawable.msg_customize, "Стиль", pick(org.telegram.messenger.SladkiyMotion.STYLE_NAMES, org.telegram.messenger.SladkiyMotion.styleIndex())));
@@ -11885,8 +12936,9 @@ index 00000000..5e568ff5
 +                items.add(UItem.asCheck(ID_ONLINE, "Не показывать «в сети»").setChecked(SladkiyConfig.ghostOnline));
 +                items.add(UItem.asCheck(ID_TYPING, "Не показывать «печатает…»").setChecked(SladkiyConfig.ghostTyping));
 +                items.add(UItem.asCheck(ID_READ, "Не ставить «прочитано»").setChecked(SladkiyConfig.ghostRead));
++                items.add(UItem.asCheck(ID_GHOST_VOICE, "Слушать голосовые незаметно").setChecked(SladkiyConfig.ghostVoice));
 +                items.add(UItem.asCheck(ID_STORIES, "Смотреть истории незаметно").setChecked(SladkiyConfig.ghostStories));
-+                items.add(UItem.asShadow("Если ответишь в чате, он всё равно станет прочитанным."));
++                items.add(UItem.asShadow("Если ответишь в чате, он всё равно станет прочитанным. Незаметно слушаются и кружки. Одноразовые сообщения отмечаются открытыми всегда."));
 +                items.add(UItem.asHeader("Тайник"));
 +                items.add(UItem.asButton(ID_HIDDEN, R.drawable.msg_secret, "Скрытые чаты", SladkiyExtras.unlocked ? "открыт" : "🔒"));
 +                items.add(UItem.asShadow("Спрятать чат — напиши в нём .hide"));
@@ -11895,6 +12947,8 @@ index 00000000..5e568ff5
 +                break;
 +            }
 +            case PAGE_DELETED: {
++                items.add(UItem.asButton(ID_ARCHIVE, R.drawable.msg_search, "Все сохранённые", "поиск"));
++                items.add(UItem.asShadow("Удалённые и изменённые сообщения из всех чатов на одном экране."));
 +                items.add(UItem.asHeader("Удалённые"));
 +                items.add(UItem.asCheck(ID_DELETED, "Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
 +                items.add(UItem.asCheck(ID_FADED, "Делать прозрачными").setChecked(SladkiyConfig.deletedFaded));
@@ -11931,6 +12985,10 @@ index 00000000..5e568ff5
 +                items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить в файл"));
 +                items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
 +                items.add(UItem.asShadow("Настройки, темы и плагины. Отправь файл себе в «Избранное»."));
++                if (org.telegram.messenger.SladkiyCrash.has(getContext())) {
++                    items.add(UItem.asButton(ID_CRASH, R.drawable.msg_report, "Последний отчёт об ошибке"));
++                    items.add(UItem.asShadow("Если приложение вылетит, отчёт появится сам при следующем запуске."));
++                }
 +                break;
 +            }
 +        }
@@ -12118,6 +13176,9 @@ index 00000000..5e568ff5
 +            case ID_STORIES:
 +                SladkiyConfig.ghostStories = !SladkiyConfig.ghostStories;
 +                break;
++            case ID_GHOST_VOICE:
++                SladkiyConfig.ghostVoice = !SladkiyConfig.ghostVoice;
++                break;
 +            case ID_DELETED:
 +                SladkiyConfig.keepDeleted = !SladkiyConfig.keepDeleted;
 +                break;
@@ -12208,6 +13269,12 @@ index 00000000..5e568ff5
 +            }
 +            case ID_STORE:
 +                presentFragment(new SladkiyStoreActivity());
++                return;
++            case ID_ARCHIVE:
++                presentFragment(new SladkiyArchiveActivity());
++                return;
++            case ID_CRASH:
++                org.telegram.messenger.SladkiyCrash.show(getParentActivity(), "Последний отчёт об ошибке");
 +                return;
 +            case ID_HIDDEN:
 +                presentFragment(new SladkiyHiddenActivity());
@@ -12312,6 +13379,7 @@ index 00000000..5e568ff5
 +            case ID_SEND_FX: choose("При отправке", org.telegram.messenger.SladkiyBurst.NAMES, w -> { SladkiyFeatures.put(org.telegram.messenger.SladkiyBurst.KEY, w); replayAnim(); }); return true;
 +            case ID_ANIM_SET: choose("Готовый набор", ANIM_SETS, this::applyAnimSet); return true;
 +            case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
++            case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
 +            case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;
 +            case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
 +            case ID_CT_APPLY:
