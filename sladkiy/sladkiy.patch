@@ -205,10 +205,10 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..14a8270e
+index 00000000..25ad4002
 --- /dev/null
 +++ b/CLAUDE.md
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,118 @@
 +# SladkiyGram — заметки для Claude
 +
 +SladkiyGram — мод официального Telegram для Android (форк DrKLO/Telegram 13.4.6), плюс веб-версия.
@@ -257,6 +257,10 @@ index 00000000..14a8270e
 +  - `SladkiyConfig`: флаги — призрак, удалённые, реклама, снег, конфеты, ID, бесплатный перевод и голосовые.
 +  - `SladkiyCustom`: кастомизация — шапка, поле ввода, время с секундами, прозрачность и пометка удалённых, размер текста, частицы.
 +  - `SladkiyMotion`: размытие в движении и стиль/скорость переходов. Хуки стоят в `ActionBarLayout.startLayoutAnimation` и `setInnerTranslationX`.
++    Там же каскад строк списков (`cascade`, хуки в `UniversalRecyclerView` и `DialogsRecyclerView`).
++  - `SladkiyCandy`: конфета с иконки кодом и её движения. Её рисуют `SladkiySplash` и `SladkiyIntroCandy` (экран входа);
++    системная заставка `res/drawable/sg_splash_icon.xml` повторяет те же пропорции: меняешь одно — меняй и другое.
++  - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка).
 +  - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
 +  - `SladkiyThemes`: 10 сладких тем.
 +  - `SladkiyEdits`: «было:» под изменёнными сообщениями.
@@ -284,7 +288,7 @@ index 00000000..14a8270e
 +  - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
 +  - `SladkiyDelivery`: служба фоновой доставки (по желанию).
 +- `TMessagesProj/src/main/java/org/telegram/ui/`:
-+  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка. `Components/SladkiyCameraPicker`: панель фильтров и масок.
++  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную. `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
 +  - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
 +  - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
 +- `TMessagesProj_AppStandalone/src/main/python/`:
@@ -320,15 +324,14 @@ index 00000000..14a8270e
 +5. Тема дня.
 +6. Поиск по удалённым и изменённым.
 +7. Счётчик сообщений за день.
-+8. Конфетная анимация при отправке.
-+9. Пароль на приложение (отпечаток пальца).
++8. Пароль на приложение (отпечаток пальца).
 +
-+Последний выпуск: 6.2, сборка build-15. Готовится 6.3.
++Последний выпуск: 6.3, сборка build-16. В рабочей ветке готова 6.4 (анимации).
 diff --git a/README.md b/README.md
-index f42b0063..a2517ae1 100644
+index f42b0063..5dd75e42 100644
 --- a/README.md
 +++ b/README.md
-@@ -1,46 +1,60 @@
+@@ -1,46 +1,61 @@
 -## Telegram messenger for Android
 -
 -[Telegram](https://telegram.org) is a messaging app with a focus on speed and security. It’s superfast, simple and free.
@@ -400,6 +403,7 @@ index f42b0063..a2517ae1 100644
 +- 🧭 Панель «Чаты, Контакты, Звонки, Избранное», прозрачный чат, форма аватарок, компактный список
 +- 🎙 Войсченджер в звонках, голосовых и кружках: бурундук, монстр, робот, эхо, рация и другие
 +- 🎆 Эффекты на слова, питомец, анимация новых сообщений, конструктор своей темы
++- 🍬 Анимированная конфета при запуске и на экране входа, конфеты при отправке, свои переходы, готовые наборы анимаций
 +- 📷 Фильтры и маски в камере для фото и кружков
 +- 📝 Пересказ непрочитанного и длинных голосовых, шаблоны ответов, действие на двойной тап
 +- 🖼 Material You под цвет обоев, закрепы без лимита, редактор плагинов в приложении
@@ -1362,6 +1366,189 @@ index 00000000..c95e0456
 +        });
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBurst.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBurst.java
+new file mode 100644
+index 00000000..a63e1b8a
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBurst.java
+@@ -0,0 +1,177 @@
++package org.telegram.messenger;
++
++import android.animation.ValueAnimator;
++import android.app.Activity;
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.os.Build;
++import android.view.View;
++import android.view.ViewGroup;
++import android.widget.FrameLayout;
++
++import java.util.Random;
++
++/** SladkiyGram: маленький взрыв конфет, сердечек или искр — из кнопки отправки и на заставке. */
++public class SladkiyBurst extends View {
++
++    public static final String KEY = "sendFx";
++    public static final String[] NAMES = {"Выключено", "Конфеты", "Сердечки", "Искры"};
++    public static final int CANDY = 1, HEARTS = 2, SPARKS = 3;
++
++    private static final int[] COLORS = {0xFFFF4FA3, 0xFFFFD452, 0xFF4ADE80, 0xFF4A9BFF, 0xFFB57BFF, 0xFFFF7043};
++    private static final int[] PINKS = {0xFFFF4FA3, 0xFFFF7EB3, 0xFFE53970, 0xFFB57BFF};
++    private static final int MAX_AT_ONCE = 3;
++    private static int live;
++
++    private final int kind, count;
++    private final float[] vx, vy, size, spin, life;
++    private final int[] color;
++    private final float cx, cy, ring;
++    private final float[] dx, dy;
++    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path wings = new Path(), heart = new Path();
++    private long start;
++    private boolean counted;
++
++    public static int kind() {
++        return Math.max(0, Math.min(NAMES.length - 1, SladkiyFeatures.integer(KEY, CANDY)));
++    }
++
++    /** Анимации не выключены в системе и не включён режим экономии. */
++    public static boolean allowed() {
++        return (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) && !LiteMode.isPowerSaverApplied();
++    }
++
++    /** Сообщение отправлено: взрыв из кнопки. */
++    public static void onSend(View button) {
++        if (kind() != 0) from(button, kind());
++    }
++
++    public static void from(View anchor, int kind) {
++        if (anchor == null || kind == 0 || live >= MAX_AT_ONCE || !anchor.isAttachedToWindow() || !allowed()) return;
++        Activity activity = AndroidUtilities.findActivity(anchor.getContext());
++        if (activity == null || activity.getWindow() == null) return;
++        ViewGroup decor = (ViewGroup) activity.getWindow().getDecorView();
++        int[] a = new int[2], d = new int[2];
++        anchor.getLocationInWindow(a);
++        decor.getLocationInWindow(d);
++        add(decor, a[0] - d[0] + anchor.getWidth() / 2f, a[1] - d[1] + anchor.getHeight() / 2f, kind, 12, 0);
++    }
++
++    /** @param ring 0 — веером вверх из точки, больше 0 — во все стороны от круга такого радиуса. */
++    public static void add(ViewGroup parent, float x, float y, int kind, int count, float ring) {
++        parent.addView(new SladkiyBurst(parent.getContext(), x, y, kind, count, ring),
++                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++    }
++
++    private SladkiyBurst(Context context, float x, float y, int kind, int count, float ring) {
++        super(context);
++        this.kind = kind;
++        this.count = count;
++        this.ring = ring;
++        boolean around = ring > 0;
++        cx = x;
++        cy = y;
++        vx = new float[count];
++        vy = new float[count];
++        dx = new float[count];
++        dy = new float[count];
++        size = new float[count];
++        spin = new float[count];
++        life = new float[count];
++        color = new int[count];
++        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
++        Random rnd = new Random();
++        float dp = AndroidUtilities.density;
++        for (int i = 0; i < count; i++) {
++            float place = (i + rnd.nextFloat() * 0.8f) / count;
++            double angle = around ? Math.PI * 2 * place : -Math.PI * (0.12 + 0.76 * place);
++            float speed = (around ? 260 + rnd.nextFloat() * 260 : 210 + rnd.nextFloat() * 190) * dp;
++            dx[i] = (float) Math.cos(angle);
++            dy[i] = (float) Math.sin(angle);
++            vx[i] = dx[i] * speed;
++            vy[i] = dy[i] * speed;
++            size[i] = (kind == SPARKS ? 1.8f + rnd.nextFloat() * 2f : 5f + rnd.nextFloat() * 3.5f) * dp;
++            spin[i] = (rnd.nextFloat() - 0.5f) * 540;
++            life[i] = 0.65f + rnd.nextFloat() * 0.3f;
++            int[] palette = kind == HEARTS ? PINKS : COLORS;
++            color[i] = palette[rnd.nextInt(palette.length)];
++        }
++        // фигуры в долях радиуса, центр в нуле
++        wings.moveTo(0.75f, 0);
++        wings.lineTo(1.95f, -0.8f);
++        wings.lineTo(1.95f, 0.8f);
++        wings.close();
++        wings.moveTo(-0.75f, 0);
++        wings.lineTo(-1.95f, -0.8f);
++        wings.lineTo(-1.95f, 0.8f);
++        wings.close();
++        heart.moveTo(0, 1.05f);
++        heart.cubicTo(-1.9f, -0.15f, -1.05f, -1.5f, 0, -0.55f);
++        heart.cubicTo(1.05f, -1.5f, 1.9f, -0.15f, 0, 1.05f);
++        heart.close();
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        if (!counted) {
++            counted = true;
++            live++;
++        }
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        super.onDetachedFromWindow();
++        if (counted) {
++            counted = false;
++            live--;
++        }
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        long now = android.os.SystemClock.uptimeMillis();
++        if (start == 0) start = now;
++        float t = (now - start) / 1000f;
++        float gravity = 620 * AndroidUtilities.density;
++        boolean alive = false;
++        for (int i = 0; i < count; i++) {
++            float k = t / life[i];
++            if (k >= 1f) continue;
++            alive = true;
++            float grow = Math.min(1f, k / 0.15f);
++            float x = cx + dx[i] * ring + vx[i] * t, y = cy + dy[i] * ring + vy[i] * t + gravity * t * t / 2f;
++            int alpha = (int) (255 * Math.min(1f, (1f - k) / 0.35f));
++            paint.setColor(color[i]);
++            paint.setAlpha(alpha);
++            canvas.save();
++            canvas.translate(x, y);
++            canvas.rotate(spin[i] * t);
++            canvas.scale(size[i] * grow, size[i] * grow);
++            if (kind == HEARTS) {
++                canvas.drawPath(heart, paint);
++            } else {
++                canvas.drawCircle(0, 0, 1f, paint);
++                if (kind == CANDY) {
++                    canvas.drawPath(wings, paint);
++                    paint.setColor(0xFFFFFFFF);
++                    paint.setAlpha(alpha * 3 / 5);
++                    paint.setStrokeWidth(0.3f);
++                    canvas.drawLine(-0.45f, -0.55f, 0.45f, 0.55f, paint);
++                }
++            }
++            canvas.restore();
++        }
++        if (alive) {
++            postInvalidateOnAnimation();
++        } else {
++            post(() -> {
++                if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
++            });
++        }
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCamera.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCamera.java
 new file mode 100644
 index 00000000..7213c183
@@ -1889,6 +2076,175 @@ index 00000000..7213c183
 +            b.put(v).position(0);
 +            return b;
 +        }
++    }
++}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
+new file mode 100644
+index 00000000..b5d39538
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
+@@ -0,0 +1,163 @@
++package org.telegram.messenger;
++
++import android.graphics.Canvas;
++import android.graphics.LinearGradient;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RectF;
++import android.graphics.Shader;
++
++/**
++ * SladkiyGram: конфета с иконки, нарисованная кодом, и её движения: собраться, прыгнуть с оборотом.
++ * Все размеры — в радиусах шарика. Те же пропорции в res/drawable/sg_splash_icon.xml.
++ */
++public class SladkiyCandy {
++
++    public static final int DARK = 0xFF241442;
++    private static final int LIGHT = 0xFFC17BFF, DEEP = 0xFF6A2FD9, STRIPE = 0xFF8A4CE8;
++
++    /** Наклон на иконке. */
++    private static final float REST = -25.6f;
++    private static final float STRIPE_STEP = 0.45f;
++    private static final float STRIPE_COS = (float) Math.cos(Math.toRadians(68.3)), STRIPE_SIN = (float) Math.sin(Math.toRadians(68.3));
++
++    /** Сколько длится сборка и когда в прыжке конфета касается земли, мс. */
++    public static final int ASSEMBLE = 480, LAND = 380, JUMP = 760;
++
++    // состояние кадра
++    private float rotation, ball, wings, twist, roll, stripes, scaleX, scaleY;
++    /** Высота прыжка: 0 — на земле, 1 — верхняя точка. */
++    public float height;
++
++    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Path wing = new Path();
++    private final RectF rect = new RectF();
++
++    public SladkiyCandy() {
++        stroke.setStyle(Paint.Style.STROKE);
++        stroke.setStrokeCap(Paint.Cap.ROUND);
++        wing.moveTo(0.8f, -0.19f);
++        wing.lineTo(1.68f, -0.607f);
++        wing.quadTo(1.86f, 0, 1.68f, 0.607f);
++        wing.lineTo(0.8f, 0.19f);
++        wing.close();
++        rest();
++    }
++
++    public static Shader gradient(float width, float height) {
++        return new LinearGradient(0, 0, width, height, LIGHT, DEEP, Shader.TileMode.CLAMP);
++    }
++
++    // ---------- движения ----------
++
++    public void rest() {
++        rotation = REST;
++        ball = wings = twist = stripes = scaleX = scaleY = 1f;
++        roll = height = 0f;
++    }
++
++    /** Лёгкое покачивание на месте: phase в радианах, amount 0..1. */
++    public void sway(double phase, float amount) {
++        rest();
++        rotation += (float) Math.sin(phase) * 6f * amount;
++        height = (float) (1 - Math.cos(phase * 2)) * 0.06f * amount;
++    }
++
++    /** Шарик выскакивает и крутится, потом раскрываются фантик и полоски. */
++    public void assemble(float ms) {
++        rest();
++        float p = part(ms, 0, 300), w = part(ms, 200, ASSEMBLE);
++        ball = p <= 0 ? 0 : overshoot(p, 1.9f);
++        rotation = REST - 200f * (1f - easeOut(part(ms, 0, 460)));
++        wings = w <= 0 ? 0 : overshoot(w, 3f);
++        stripes = easeOut(part(ms, 160, 420));
++    }
++
++    /** Присела, прыгнула с полным оборотом, приземлилась и спружинила. */
++    public void jump(float ms) {
++        rest();
++        float crouch = (float) Math.sin(Math.PI * part(ms, 0, 90)) * 0.14f;
++        scaleX = 1f + crouch;
++        scaleY = 1f - crouch;
++        if (ms > LAND) {
++            float after = ms - LAND;
++            float spring = (float) (Math.exp(-after / 85f) * Math.cos(after / 38f)) * 0.2f;
++            scaleX = 1f + spring;
++            scaleY = 1f - spring;
++        } else if (ms > 90) {
++            float air = part(ms, 90, LAND), turn = easeInOut(air);
++            height = (float) Math.sin(Math.PI * air);
++            rotation = REST + 360f * turn;
++            roll = 2f * turn;
++            twist = 0.55f + 0.45f * (float) Math.cos(air * Math.PI * 4);
++            scaleX = 1f - height * 0.08f;
++            scaleY = 1f + height * 0.08f;
++        }
++    }
++
++    // ---------- рисование ----------
++
++    /** @param r радиус шарика, вся конфета шире в 3,6 раза; jump — высота прыжка в пикселях. */
++    public void draw(Canvas canvas, float cx, float cy, float r, float jump) {
++        if (ball <= 0) return;
++        float k = 1f - height * 0.45f;
++        shadow.setColor((int) (255 * 0.28f * k * Math.min(1f, ball)) << 24 | 0x140830);
++        rect.set(cx - r * 1.05f * k * scaleX, cy + r * (1.55f - 0.13f * k), cx + r * 1.05f * k * scaleX, cy + r * (1.55f + 0.13f * k));
++        canvas.drawOval(rect, shadow);
++
++        canvas.save();
++        canvas.translate(cx, cy - height * jump);
++        canvas.scale(scaleX, scaleY);
++        canvas.rotate(rotation);
++        canvas.scale(r * ball, r * ball);
++        fill.setColor(0xFFFFFFFF);
++        stroke.setColor(STRIPE);
++        if (wings > 0) {
++            for (int side = -1; side <= 1; side += 2) {
++                canvas.save();
++                canvas.scale(side, 1f);
++                canvas.translate(0.8f, 0);
++                canvas.scale(wings, twist);
++                canvas.translate(-0.8f, 0);
++                canvas.drawPath(wing, fill);
++                stroke.setAlpha(90);
++                stroke.setStrokeWidth(0.05f);
++                for (int i = -1; i <= 1; i++) canvas.drawLine(1.08f, i * 0.16f, 1.5f, i * 0.36f, stroke);
++                canvas.restore();
++            }
++        }
++        canvas.drawCircle(0, 0, 1f, fill);
++        if (stripes > 0) {
++            stroke.setAlpha(255);
++            float phase = roll - (float) Math.floor(roll);
++            for (int i = -3; i <= 2; i++) {
++                float x = (i + phase) * STRIPE_STEP;
++                float size = Math.max(0, Math.min(1f, (0.9f - Math.abs(x)) / 0.4f)) * stripes; // к краю шарика полоска исчезает
++                if (size < 0.03f) continue;
++                float half = 0.6f * size;
++                stroke.setStrokeWidth(0.22f * Math.min(1f, size * 1.6f));
++                canvas.drawLine(x - STRIPE_COS * half, -STRIPE_SIN * half, x + STRIPE_COS * half, STRIPE_SIN * half, stroke);
++            }
++        }
++        canvas.restore();
++    }
++
++    // ---------- кривые ----------
++
++    public static float part(float value, float from, float to) {
++        return Math.max(0f, Math.min(1f, (value - from) / (to - from)));
++    }
++
++    public static float easeOut(float p) {
++        return 1f - (1f - p) * (1f - p) * (1f - p);
++    }
++
++    public static float easeInOut(float p) {
++        return p < 0.5f ? 4f * p * p * p : 1f - (2f - 2f * p) * (2f - 2f * p) * (2f - 2f * p) / 2f;
++    }
++
++    public static float overshoot(float p, float tension) {
++        p -= 1f;
++        return p * p * ((tension + 1f) * p + tension) + 1f;
 +    }
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyChatTools.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyChatTools.java
@@ -3356,10 +3712,10 @@ index 00000000..b1ca22e5
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java
 new file mode 100644
-index 00000000..cb8c8f69
+index 00000000..45c5fe53
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyFeatures.java
-@@ -0,0 +1,974 @@
+@@ -0,0 +1,1026 @@
 +package org.telegram.messenger;
 +
 +import android.app.Activity;
@@ -3496,6 +3852,9 @@ index 00000000..cb8c8f69
 +    public static boolean wordFx() { return bool(WORD_FX, true); }
 +    public static boolean pet() { return bool(PET, false); }
 +    public static boolean compact() { return bool(COMPACT, false); }
++    public static final String CASCADE = "cascade", PRESS = "pressBounce";
++    public static boolean cascade() { return bool(CASCADE, true); }
++    public static boolean pressBounce() { return bool(PRESS, true); }
 +
 +    // ===================== пункты плагинов (меню чата, профиля) =====================
 +
@@ -4187,37 +4546,86 @@ index 00000000..cb8c8f69
 +
 +    // ===================== ✨ анимация новых сообщений =====================
 +
-+    public static final String[] ANIM_NAMES = {"Как в Telegram", "Выезд сбоку", "Пружинка", "Появление"};
++    public static final String[] ANIM_NAMES = {"Как в Telegram", "Выезд сбоку", "Пружинка", "Появление",
++            "Из хвостика", "Качели", "Желе", "Каждый раз новая"};
++    private static final int ANIM_RANDOM = 7;
 +
 +    public static int msgAnim() {
 +        return Math.max(0, Math.min(ANIM_NAMES.length - 1, integer(MSG_ANIM, 0)));
 +    }
 +
-+    /** Новое сообщение появилось на экране — анимировать ячейку. */
-+    public static void animateAppear(View cell, boolean out) {
++    /** Какую анимацию показать сейчас: 0 — обычная, «каждый раз новая» превращается в случайную. */
++    public static int appearStyle() {
 +        int a = msgAnim();
-+        if (a == 0 || cell == null) return;
-+        cell.animate().cancel();
-+        switch (a) {
-+            case 1:
-+                cell.setTranslationX((out ? 1 : -1) * AndroidUtilities.dp(120));
-+                cell.setAlpha(0f);
-+                cell.animate().translationX(0).alpha(1f).setDuration(280)
-+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-+                break;
-+            case 2:
-+                cell.setPivotX(out ? cell.getWidth() : 0);
-+                cell.setPivotY(cell.getHeight());
-+                cell.setScaleX(0.6f);
-+                cell.setScaleY(0.6f);
-+                cell.animate().scaleX(1f).scaleY(1f).setDuration(420)
-+                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
-+                break;
-+            case 3:
-+                cell.setAlpha(0f);
-+                cell.animate().alpha(1f).setDuration(350).start();
-+                break;
++        return a == ANIM_RANDOM ? 1 + Utilities.fastRandom.nextInt(ANIM_RANDOM - 1) : a;
++    }
++
++    /** Начальное состояние ячейки перед появлением. */
++    public static void prepareAppear(View v, int style, boolean out) {
++        int side = out ? 1 : -1;
++        if (style == 1) {
++            v.setTranslationX(side * AndroidUtilities.dp(120));
++            v.setAlpha(0f);
++        } else if (style == 3) {
++            v.setAlpha(0f);
++        } else if (style != 0) {
++            // остальные растут из своего нижнего угла
++            v.setPivotX(out ? v.getMeasuredWidth() : 0);
++            v.setPivotY(v.getMeasuredHeight());
++            if (style == 2) {
++                v.setScaleX(0.6f);
++                v.setScaleY(0.6f);
++            } else if (style == 4) {
++                v.setScaleX(0.15f);
++                v.setScaleY(0.15f);
++                v.setAlpha(0f);
++            } else if (style == 5) {
++                v.setRotation(side * 14f);
++                v.setAlpha(0f);
++            } else {
++                v.setScaleX(1.12f);
++                v.setScaleY(0.55f);
++                v.setAlpha(0f);
++            }
 +        }
++    }
++
++    /** К чему прийти в конце. */
++    public static android.view.ViewPropertyAnimator runAppear(android.view.ViewPropertyAnimator a, int style) {
++        switch (style) {
++            case 1: return a.translationX(0).alpha(1f);
++            case 2: return a.scaleX(1f).scaleY(1f);
++            case 3: return a.alpha(1f);
++            case 4: return a.scaleX(1f).scaleY(1f).alpha(1f);
++            case 5: return a.rotation(0f).alpha(1f);
++            case 6: return a.scaleX(1f).scaleY(1f).alpha(1f);
++        }
++        return a;
++    }
++
++    public static android.animation.TimeInterpolator appearInterpolator(int style, android.animation.TimeInterpolator def) {
++        switch (style) {
++            case 2: return new android.view.animation.OvershootInterpolator(1.8f);
++            case 4: return org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT;
++            case 5: return new android.view.animation.OvershootInterpolator(2.6f);
++            case 6: return new android.view.animation.OvershootInterpolator(3.4f);
++        }
++        return def;
++    }
++
++    public static long appearDuration(int style) {
++        return style >= 4 ? 420 : 320;
++    }
++
++    /** Вернуть ячейку в обычный вид: её переиспользует список. */
++    public static void resetAppear(View v) {
++        v.setTranslationX(0);
++        v.setTranslationY(0);
++        v.setScaleX(1f);
++        v.setScaleY(1f);
++        v.setRotation(0f);
++        v.setAlpha(1f);
++        if (Build.VERSION.SDK_INT >= 28) v.resetPivot();
 +    }
 +
 +    // ===================== 🎨 конструктор темы =====================
@@ -4336,7 +4744,7 @@ index 00000000..cb8c8f69
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 00000000..f39c5b5b
+index 00000000..4c18af8b
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,220 @@
@@ -4399,7 +4807,7 @@ index 00000000..f39c5b5b
 +        }
 +    }
 +
-+    public static final String VERSION = "6.3";
++    public static final String VERSION = "6.4";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -4872,10 +5280,10 @@ index 00000000..2b7e5115
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java
 new file mode 100644
-index 00000000..44f9a170
+index 00000000..719fc25e
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMotion.java
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,163 @@
 +package org.telegram.messenger;
 +
 +import android.content.SharedPreferences;
@@ -4891,7 +5299,8 @@ index 00000000..44f9a170
 +    private static final float[] BLUR_RADIUS = {0, 14, 32}; // в dp
 +    public static final String[] SPEED_NAMES = {"Медленно", "Обычно", "Быстро"};
 +    private static final float[] SPEED_MUL = {2.4f, 1.5f, 1f};
-+    public static final String[] STYLE_NAMES = {"Сдвиг (как в Telegram)", "Приближение", "Выезд снизу"};
++    public static final String[] STYLE_NAMES = {"Сдвиг (как в Telegram)", "Приближение", "Выезд снизу",
++            "Параллакс", "Растворение", "Дверь"};
 +
 +    private static SharedPreferences prefs() {
 +        return ApplicationLoader.applicationContext.getSharedPreferences("sladkiy_extras", 0);
@@ -4910,7 +5319,7 @@ index 00000000..44f9a170
 +    }
 +
 +    public static int styleIndex() {
-+        if (style < 0) style = clamp(prefs().getInt("animStyle", 0), 2);
++        if (style < 0) style = clamp(prefs().getInt("animStyle", 0), STYLE_NAMES.length - 1);
 +        return style;
 +    }
 +
@@ -4965,6 +5374,21 @@ index 00000000..44f9a170
 +                top.setTranslationX(0);
 +                top.setTranslationY(AndroidUtilities.dp(120) * (1f - shown));
 +                break;
++            case PARALLAX: // новый экран едет целиком, старый медленнее уходит под него
++                top.setAlpha(1f);
++                shift(top, top.getWidth() * (1f - shown));
++                shift(under, -under(under) * shown);
++                break;
++            case 4:
++                top.setTranslationX(0);
++                break;
++            case 5: // открывается, как дверь на правой петле
++                top.setTranslationX(0);
++                top.setCameraDistance(9000 * AndroidUtilities.density);
++                top.setPivotX(top.getWidth());
++                top.setPivotY(top.getHeight() / 2f);
++                top.setRotationY(-50f * (1f - shown));
++                break;
 +        }
 +    }
 +
@@ -4977,16 +5401,48 @@ index 00000000..44f9a170
 +            blur(top, progress);
 +            blur(under, (1f - progress) * 0.6f);
 +        }
++        if (styleIndex() == PARALLAX) {
++            shift(under, progress <= 0.001f ? 0 : -under(under) * (1f - Math.min(1f, progress)));
++        }
++    }
++
++    private static final int PARALLAX = 3;
++    private static final java.util.WeakHashMap<View, Boolean> shifted = new java.util.WeakHashMap<>();
++
++    private static float under(View v) {
++        return v == null ? 0 : v.getWidth() * 0.28f;
++    }
++
++    private static void shift(View v, float x) {
++        if (v == null) return;
++        if (x == 0) shifted.remove(v);
++        else shifted.put(v, true);
++        v.setTranslationX(x);
++    }
++
++    /** Строки списка всплывают одна за другой при первом показе. Вызывать перед отрисовкой детей. */
++    public static void cascade(android.view.ViewGroup list) {
++        if (!SladkiyFeatures.cascade() || !SladkiyBurst.allowed()) return;
++        android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
++        set.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
++        set.addAnimation(new android.view.animation.TranslateAnimation(0, 0, AndroidUtilities.dp(26), 0));
++        set.setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f));
++        set.setDuration(300);
++        // задержка между строками — доля длительности: около 30 мс
++        list.setLayoutAnimation(new android.view.animation.LayoutAnimationController(set, 0.1f));
 +    }
 +
 +    public static void reset(View... views) {
 +        for (View v : views) {
 +            if (v == null) continue;
 +            blur(v, 0);
++            if (shifted.remove(v) != null) v.setTranslationX(0);
 +            if (styleIndex() != 0) {
 +                v.setScaleX(1f);
 +                v.setScaleY(1f);
 +                v.setTranslationY(0);
++                if (v.getRotationY() != 0) v.setRotationY(0);
++                if (styleIndex() == 5 && Build.VERSION.SDK_INT >= 28) v.resetPivot();
 +            }
 +        }
 +    }
@@ -7731,7 +8187,7 @@ index 56b762ca..dc60c50a 100644
                          if (onComplete != null) {
                              onComplete.run(finalResponse, finalError);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
-index 6295e106..6c84f367 100644
+index 6295e106..f94b1016 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ActionBar/ActionBarLayout.java
 @@ -1078,6 +1078,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
@@ -7750,7 +8206,15 @@ index 6295e106..6c84f367 100644
      }
  
      private void prepareForMoving() {
-@@ -1945,7 +1947,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -1840,6 +1842,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+         containerViewBack.setAlpha(1.0f);
+         containerViewBack.setScaleX(1.0f);
+         containerViewBack.setScaleY(1.0f);
++        org.telegram.messenger.SladkiyMotion.reset(containerView, containerViewBack); // SladkiyGram: переход могли прервать
+     }
+ 
+     public BaseFragment getLastFragment() {
+@@ -1945,7 +1948,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                      dt = 18;
                  }
                  lastFrameTime = newTime;
@@ -7759,7 +8223,7 @@ index 6295e106..6c84f367 100644
                  animationProgress += dt / duration;
                  if (animationProgress > 1.0f) {
                      animationProgress = 1.0f;
-@@ -2025,9 +2027,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
+@@ -2025,9 +2028,13 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
                          containerViewBack.setTranslationX(dp(48) * interpolated);
                      }
                  }
@@ -8033,7 +8497,7 @@ index d6519233..8dc49806 100644
                      canvas.drawLine(0, y, getMeasuredWidth() - left, y, Theme.dividerPaint);
                  } else {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 64cc01d7..49327e53 100644
+index 64cc01d7..1bb86433 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 @@ -998,6 +998,9 @@ public class ChatActivity extends BaseFragment implements
@@ -8073,7 +8537,15 @@ index 64cc01d7..49327e53 100644
              MessageObject messageObject;
              if (view instanceof ChatMessageCell) {
                  messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
-@@ -2964,6 +2973,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -2065,6 +2074,7 @@ public class ChatActivity extends BaseFragment implements
+ 
+         @Override
+         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
++            if (message != null && chatActivityEnterView != null) org.telegram.messenger.SladkiyBurst.onSend(chatActivityEnterView.getSendButton()); // SladkiyGram: конфеты при отправке
+             if (chatListItemAnimator != null) {
+                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
+                 if (chatActivityEnterViewAnimateFromTop != 0) {
+@@ -2964,6 +2974,7 @@ public class ChatActivity extends BaseFragment implements
              .add(NotificationCenter.didLoadSendAsPeers)
              .add(NotificationCenter.closeChatActivity)
              .add(NotificationCenter.messagesDeleted)
@@ -8081,7 +8553,7 @@ index 64cc01d7..49327e53 100644
              .add(NotificationCenter.historyCleared)
              .add(NotificationCenter.messageReceivedByServer)
              .add(NotificationCenter.messageReceivedByAck)
-@@ -3040,6 +3050,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -3040,6 +3051,12 @@ public class ChatActivity extends BaseFragment implements
          }
  
          super.onFragmentCreate();
@@ -8094,7 +8566,7 @@ index 64cc01d7..49327e53 100644
  
          if (chatMode == MODE_PINNED) {
              ArrayList<MessageObject> messageObjects = new ArrayList<>();
-@@ -3808,6 +3824,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -3808,6 +3825,11 @@ public class ChatActivity extends BaseFragment implements
          actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
              @Override
              public void onItemClick(final int id) {
@@ -8106,7 +8578,7 @@ index 64cc01d7..49327e53 100644
                  // the chat's menu is also opened from the sidebar: what it does is in the chat
                  if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                      topicsPanel.close();
-@@ -4498,6 +4519,9 @@ public class ChatActivity extends BaseFragment implements
+@@ -4498,6 +4520,9 @@ public class ChatActivity extends BaseFragment implements
              }
              translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
              updateTranslateItemVisibility();
@@ -8116,7 +8588,7 @@ index 64cc01d7..49327e53 100644
              if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                  headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
              }
-@@ -5233,7 +5257,12 @@ public class ChatActivity extends BaseFragment implements
+@@ -5233,7 +5258,12 @@ public class ChatActivity extends BaseFragment implements
                          invalidate();
                      }
                  } else if (slidingView != null && (e == null || e.getPointerId(0) == startedTrackingPointerId && (e.getAction() == MotionEvent.ACTION_CANCEL || e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_POINTER_UP))) {
@@ -8130,7 +8602,7 @@ index 64cc01d7..49327e53 100644
                          MessageObject message = getSlidingMessageObject();
                          final boolean allowReplyOnOpenTopic = canSendMessageToTopic(message);
                          if (
-@@ -23337,6 +23366,10 @@ public class ChatActivity extends BaseFragment implements
+@@ -23337,6 +23367,10 @@ public class ChatActivity extends BaseFragment implements
              ArrayList<MessageObject> arr = (ArrayList<MessageObject>) args[1];
              if (isInsideContainer) return;
              if (did == dialog_id) {
@@ -8141,7 +8613,7 @@ index 64cc01d7..49327e53 100644
                  boolean scheduled = (Boolean) args[2];
                  int mode = (Integer) args[3];
                  if (mode != chatMode && chatMode != MODE_SAVED && chatMode != MODE_SUGGESTIONS) {
-@@ -23634,6 +23667,19 @@ public class ChatActivity extends BaseFragment implements
+@@ -23634,6 +23668,19 @@ public class ChatActivity extends BaseFragment implements
              if (updated && chatAdapter != null) {
                  chatAdapter.notifyDataSetChanged(false);
              }
@@ -8161,7 +8633,7 @@ index 64cc01d7..49327e53 100644
          } else if (id == NotificationCenter.messagesDeleted) {
              boolean scheduled = (Boolean) args[2];
              if (scheduled != (chatMode == MODE_SCHEDULED)) {
-@@ -24656,6 +24702,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -24656,6 +24703,11 @@ public class ChatActivity extends BaseFragment implements
                      if (args.length > 4 && args[4] != null) {
                          messageObject.messageOwner.voiceTranscriptionFinal = (Boolean) args[4];
                      }
@@ -8173,7 +8645,7 @@ index 64cc01d7..49327e53 100644
  
                      int index = messages.indexOf(messageObject);
                      if (index >= 0 && index < messages.size()) {
-@@ -31339,9 +31390,56 @@ public class ChatActivity extends BaseFragment implements
+@@ -31339,9 +31391,56 @@ public class ChatActivity extends BaseFragment implements
  
      Bulletin.Delegate bulletinDelegate;
  
@@ -8230,7 +8702,7 @@ index 64cc01d7..49327e53 100644
          checkShowBlur(false);
          activityResumeTime = System.currentTimeMillis();
          if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
-@@ -34991,6 +35089,14 @@ public class ChatActivity extends BaseFragment implements
+@@ -34991,6 +35090,14 @@ public class ChatActivity extends BaseFragment implements
          if (selectedObject == null || getParentActivity() == null) {
              return;
          }
@@ -8245,7 +8717,7 @@ index 64cc01d7..49327e53 100644
          boolean preserveDim = false;
          switch (option) {
              case OPTION_RETRY: {
-@@ -35451,6 +35557,26 @@ public class ChatActivity extends BaseFragment implements
+@@ -35451,6 +35558,26 @@ public class ChatActivity extends BaseFragment implements
                  }
                  break;
              }
@@ -8272,7 +8744,7 @@ index 64cc01d7..49327e53 100644
              case OPTION_ADD_TO_GIFS: {
                  TLRPC.Document document = selectedObject.getDocument();
                  getMessagesController().saveGif(selectedObject, document);
-@@ -47365,6 +47491,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -47365,6 +47492,8 @@ public class ChatActivity extends BaseFragment implements
                      options.add(OPTION_TRANSLATE);
                      icons.add(R.drawable.msg_translate);
                  }
@@ -8281,7 +8753,7 @@ index 64cc01d7..49327e53 100644
                  if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                      items.add(LocaleController.getString(R.string.Edit));
                      options.add(OPTION_EDIT);
-@@ -47567,6 +47695,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -47567,6 +47696,11 @@ public class ChatActivity extends BaseFragment implements
                                  items.add(LocaleController.getString(R.string.SaveToGIFs));
                                  options.add(OPTION_ADD_TO_GIFS);
                                  icons.add(R.drawable.msg_gif);
@@ -8293,7 +8765,7 @@ index 64cc01d7..49327e53 100644
                              }
                              items.add(LocaleController.getString(R.string.SaveToDownloads));
                              options.add(OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC);
-@@ -47730,6 +47863,8 @@ public class ChatActivity extends BaseFragment implements
+@@ -47730,6 +47864,8 @@ public class ChatActivity extends BaseFragment implements
                      options.add(OPTION_TRANSLATE);
                      icons.add(R.drawable.msg_translate);
                  }
@@ -8640,6 +9112,119 @@ index 4090239a..2cd4460a 100644
      }
  
      protected boolean useRootView() {
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyAnimPreview.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyAnimPreview.java
+new file mode 100644
+index 00000000..b3512cd4
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyAnimPreview.java
+@@ -0,0 +1,107 @@
++package org.telegram.ui.Components;
++
++import static org.telegram.messenger.AndroidUtilities.dp;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.RectF;
++import android.text.TextPaint;
++import android.view.Gravity;
++import android.view.View;
++import android.widget.FrameLayout;
++
++import org.telegram.messenger.SladkiyBurst;
++import org.telegram.messenger.SladkiyFeatures;
++import org.telegram.ui.ActionBar.Theme;
++
++/** SladkiyGram: живой пример анимаций в настройках. Нажатие повторяет показ. */
++public class SladkiyAnimPreview extends FrameLayout {
++
++    private final Bubble in, out;
++    private final Runnable showOut = this::showOut;
++
++    public SladkiyAnimPreview(Context context) {
++        super(context);
++        setClipChildren(true);
++        in = new Bubble(context, "Привет! Как тебе?", false);
++        out = new Bubble(context, "Красота", true);
++        addView(in, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 38, Gravity.LEFT | Gravity.TOP, 16, 18, 16, 0));
++        addView(out, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 38, Gravity.RIGHT | Gravity.BOTTOM, 16, 0, 16, 18));
++        // точка, из которой летят конфеты: хвостик своего пузыря
++        addView(out.tail, LayoutHelper.createFrame(1, 1, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 24, 30));
++        setContentDescription("Пример анимации. Нажми, чтобы повторить");
++        setOnClickListener(v -> replay());
++    }
++
++    public void replay() {
++        removeCallbacks(showOut);
++        out.animate().cancel();
++        SladkiyFeatures.resetAppear(out);
++        out.setAlpha(0f);
++        appear(in, false);
++        postDelayed(showOut, 420);
++    }
++
++    private void showOut() {
++        appear(out, true);
++        SladkiyBurst.onSend(out.tail);
++    }
++
++    private static void appear(Bubble b, boolean mine) {
++        int style = SladkiyFeatures.appearStyle();
++        b.animate().setListener(null).cancel();
++        SladkiyFeatures.resetAppear(b);
++        if (style == 0) { // обычное появление Telegram: снизу
++            b.setTranslationY(dp(40));
++            b.setAlpha(0f);
++            b.animate().translationY(0).alpha(1f).setDuration(250).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
++            return;
++        }
++        SladkiyFeatures.prepareAppear(b, style, mine);
++        SladkiyFeatures.runAppear(b.animate(), style).setDuration(SladkiyFeatures.appearDuration(style))
++                .setInterpolator(SladkiyFeatures.appearInterpolator(style, CubicBezierInterpolator.DEFAULT)).start();
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        super.onDetachedFromWindow();
++        removeCallbacks(showOut);
++        for (Bubble b : new Bubble[]{in, out}) {
++            b.animate().cancel();
++            SladkiyFeatures.resetAppear(b);
++        }
++    }
++
++    private static class Bubble extends View {
++        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
++        private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
++        private final RectF rect = new RectF();
++        private final String label;
++        private final boolean mine;
++        final View tail;
++
++        Bubble(Context context, String label, boolean mine) {
++            super(context);
++            this.label = label;
++            this.mine = mine;
++            tail = new View(context);
++            text.setTextSize(dp(16));
++        }
++
++        @Override
++        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
++            setMeasuredDimension((int) Math.ceil(text.measureText(label)) + dp(28), dp(38));
++        }
++
++        @Override
++        protected void onDraw(Canvas canvas) {
++            // в чужом пузыре фон темы, чтобы его было видно на белой карточке
++            fill.setColor(Theme.getColor(mine ? Theme.key_featuredStickers_addButton : Theme.key_windowBackgroundGray));
++            text.setColor(Theme.getColor(mine ? Theme.key_featuredStickers_buttonText : Theme.key_windowBackgroundWhiteBlackText));
++            rect.set(0, 0, getWidth(), getHeight());
++            canvas.drawRoundRect(rect, dp(19), dp(19), fill);
++            canvas.drawText(label, dp(14), getHeight() / 2f - (text.ascent() + text.descent()) / 2f, text);
++        }
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyCameraPicker.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyCameraPicker.java
 new file mode 100644
 index 00000000..f642a895
@@ -8852,6 +9437,103 @@ index 00000000..f642a895
 +        }
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyIntroCandy.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyIntroCandy.java
+new file mode 100644
+index 00000000..413467bd
+--- /dev/null
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/SladkiyIntroCandy.java
+@@ -0,0 +1,91 @@
++package org.telegram.ui.Components;
++
++import static org.telegram.messenger.AndroidUtilities.dp;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.os.SystemClock;
++import android.view.View;
++
++import org.telegram.messenger.SladkiyBurst;
++import org.telegram.messenger.SladkiyCandy;
++
++/** SladkiyGram: живая конфета на экране входа вместо самолётика. Качается, время от времени прыгает, прыгает от нажатия. */
++public class SladkiyIntroCandy extends View {
++
++    private static final int REST = 2400, HIDE = 180;
++    private static final int ASSEMBLE = 0, SWAY = 1, JUMP = 2, HIDING = 3, HIDDEN = 4;
++
++    private final SladkiyCandy candy = new SladkiyCandy();
++    private int state = ASSEMBLE;
++    private long since;
++
++    public SladkiyIntroCandy(Context context) {
++        super(context);
++        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
++    }
++
++    private void go(int next) {
++        state = next;
++        since = SystemClock.uptimeMillis();
++        invalidate();
++    }
++
++    public void restart() {
++        if (state != HIDING && state != HIDDEN) go(ASSEMBLE);
++    }
++
++    /** Конфета есть только на первой странице. */
++    public void setPage(int page) {
++        boolean hidden = state == HIDING || state == HIDDEN;
++        if (page == 0 && hidden) go(ASSEMBLE);
++        else if (page != 0 && !hidden) go(HIDING);
++    }
++
++    /** @param x, y — точка в окне. */
++    public boolean poke(float x, float y) {
++        if (state != SWAY) return false;
++        int[] at = new int[2];
++        getLocationInWindow(at);
++        if (Math.hypot(x - at[0] - getWidth() / 2f, y - at[1] - getHeight() / 2f) > getHeight() / 2f) return false;
++        go(JUMP);
++        SladkiyBurst.from(this, SladkiyBurst.CANDY);
++        return true;
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        if (state == HIDDEN) return;
++        long now = SystemClock.uptimeMillis();
++        if (since == 0) since = now;
++        float ms = now - since, cx = getWidth() / 2f, cy = getHeight() / 2f, r = dp(32);
++        canvas.save();
++        switch (state) {
++            case ASSEMBLE:
++                candy.assemble(ms);
++                if (ms >= SladkiyCandy.ASSEMBLE) go(JUMP);
++                break;
++            case JUMP:
++                candy.jump(ms);
++                if (ms >= SladkiyCandy.JUMP) go(SWAY);
++                break;
++            case SWAY:
++                // размах плавно растёт и затухает, чтобы прыжок начинался из покоя
++                candy.sway(ms / 1000f * Math.PI, (float) Math.sin(Math.PI * SladkiyCandy.part(ms, 0, REST)));
++                if (ms >= REST) go(JUMP);
++                break;
++            case HIDING: {
++                float p = SladkiyCandy.part(ms, 0, HIDE);
++                candy.rest();
++                canvas.translate(dp(60) * p * p, -dp(50) * p * p);
++                canvas.rotate(200 * p * p, cx, cy);
++                canvas.scale(1f - p, 1f - p, cx, cy);
++                if (p >= 1f) state = HIDDEN;
++                break;
++            }
++        }
++        candy.draw(canvas, cx, cy, r, dp(10)); // в прыжке не выходит за круг
++        canvas.restore();
++        postInvalidateOnAnimation();
++    }
++}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
 index 456376c7..8ec5d4ab 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/TranscribeButton.java
@@ -8872,6 +9554,26 @@ index 456376c7..8ec5d4ab 100644
      private static void transcribePressed(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {
          if (messageObject == null || messageObject.messageOwner == null || !messageObject.isSent()) {
              return;
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/UniversalRecyclerView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/UniversalRecyclerView.java
+index 09fca1b0..60d3bb5b 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/Components/UniversalRecyclerView.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/UniversalRecyclerView.java
+@@ -277,9 +277,15 @@ public class UniversalRecyclerView extends RecyclerListView {
+     @Override
+     protected void dispatchDraw(Canvas canvas) {
+         if (!hasSections()) adapter.drawWhiteSections(canvas, this);
++        if (!sgCascaded && getChildCount() >= 4 && layoutManager.getOrientation() == LinearLayoutManager.VERTICAL) { // SladkiyGram: каскад
++            sgCascaded = true;
++            org.telegram.messenger.SladkiyMotion.cascade(this);
++        }
+         super.dispatchDraw(canvas);
+     }
+ 
++    private boolean sgCascaded; // SladkiyGram
++
+     public UItem findItemByItemId(int itemId) {
+         for (int i = 0; i < adapter.getItemCount(); ++i) {
+             UItem item = adapter.getItem(i);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
 index 3a4787a4..c250d3bb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/blur3/drawable/color/impl/BlurredBackgroundProviderImpl.java
@@ -8921,7 +9623,7 @@ index e2524960..3ecf6441 100644
          AvatarDrawable avatarDrawable = new AvatarDrawable(user);
          backupImageView.setForUserOrChat(user, avatarDrawable);
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
-index c986ae7d..c4d53bb3 100644
+index c986ae7d..b91cb0dc 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/DialogsActivity.java
 @@ -356,6 +356,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
@@ -8932,7 +9634,48 @@ index c986ae7d..c4d53bb3 100644
  
      public MessagesStorage.TopicKey getOpenedDialogId() {
          return openedDialogId;
-@@ -2457,6 +2458,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -1960,6 +1961,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             }
+ 
+             if (animationSupportListView == null) {
++                if (!sgCascaded && getChildCount() >= 3 && getChildAt(getChildCount() - 1) instanceof DialogCell) { // SladkiyGram: каскад
++                    if (!SladkiySplash.covers()) {
++                        sgCascaded = true;
++                        org.telegram.messenger.SladkiyMotion.cascade(this);
++                    } else if (!sgWaiting) { // под заставкой не видно: начнём, когда она станет уходить
++                        sgWaiting = true;
++                        SladkiySplash.whenLeaving(this::invalidate);
++                    }
++                }
+                 super.dispatchDraw(canvas);
+             }
+ 
+@@ -1992,6 +2002,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+             poller.checkList( this);
+         }
+ 
++        private boolean sgCascaded, sgWaiting; // SladkiyGram
++
++        /** SladkiyGram: чат пружинит под пальцем. */
++        @Override
++        protected void onChildPressed(View child, float x, float y, boolean pressed) {
++            if (pressed && child instanceof DialogCell) {
++                boolean on = org.telegram.messenger.SladkiyFeatures.pressBounce();
++                if (on && child.getStateListAnimator() == null) {
++                    org.telegram.ui.Components.ScaleStateListAnimator.apply(child, .035f, 1.6f);
++                } else if (!on && child.getStateListAnimator() != null) {
++                    org.telegram.ui.Components.ScaleStateListAnimator.reset(child);
++                    child.setScaleX(1f);
++                    child.setScaleY(1f);
++                }
++            }
++            super.onChildPressed(child, x, y, pressed);
++        }
++
+         @Override
+         public boolean dispatchTouchEvent(MotionEvent ev) {
+             if (ev.getAction() == MotionEvent.ACTION_DOWN && ev.getY() < (getPaddingTop() + scrollYOffset)) {
+@@ -2457,6 +2485,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              if (dialog == null || !isDialogPinned(dialog) || DialogObject.isFolderDialogId(dialogId)) {
                  return false;
              }
@@ -8943,7 +9686,7 @@ index c986ae7d..c4d53bb3 100644
              int fromIndex = source.getAdapterPosition();
              int toIndex = target.getAdapterPosition();
              if (parentPage.listView.getItemAnimator() == null) {
-@@ -3443,8 +3448,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -3443,8 +3475,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                  // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                  // theme hook only recolors when the color differs from the last one applied
                  logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
@@ -8954,7 +9697,7 @@ index c986ae7d..c4d53bb3 100644
                  actionBar.setTitle(ssb, statusDrawable);
                  updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
              }
-@@ -4667,6 +4672,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -4667,6 +4699,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
          contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
  
@@ -8966,7 +9709,7 @@ index c986ae7d..c4d53bb3 100644
          floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
          contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
          floatingButton3.setOnClickListener(v -> {
-@@ -8721,6 +8731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8721,6 +8758,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                      maxPinnedCount = getMessagesController().config.maxPinnedDialogsCountDefault.get();
                  }
              }
@@ -8974,7 +9717,7 @@ index c986ae7d..c4d53bb3 100644
              hasPinAction[0] = !(newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount);
          }
  
-@@ -8879,6 +8890,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -8879,6 +8917,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          if (floatingButton3 != null) {
              floatingButton3.setTranslationY(baseTranslationY);
          }
@@ -8984,7 +9727,7 @@ index c986ae7d..c4d53bb3 100644
          if (floatingButtonStories != null) {
              floatingButtonStories.setTranslationY(baseTranslationY - dp(52));
              if (storyHint != null) {
-@@ -9300,7 +9314,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -9300,7 +9341,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
          if (filter != null) {
              return filter.pinnedDialogs.indexOfKey(dialog.id) >= 0;
          }
@@ -8993,7 +9736,7 @@ index c986ae7d..c4d53bb3 100644
      }
  
      private void performSelectedDialogsAction(ArrayList<Long> selectedDialogs, int action, boolean alert, boolean longPress) {
-@@ -9398,6 +9412,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -9398,6 +9439,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
              } else {
                  maxPinnedCount = getUserConfig().isPremium() ? getMessagesController().config.dialogFiltersPinnedLimitPremium.get() : getMessagesController().config.dialogFiltersPinnedLimitDefault.get();
              }
@@ -9001,7 +9744,7 @@ index c986ae7d..c4d53bb3 100644
              if (newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount) {
                  if (folderId != 0 || filter != null) {
                      AlertsCreator.showSimpleAlert(DialogsActivity.this, LocaleController.formatString("PinFolderLimitReached", R.string.PinFolderLimitReached, LocaleController.formatPluralString("Chats", maxPinnedCount)));
-@@ -11173,6 +11188,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
+@@ -11173,6 +11215,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
  
      @NonNull
      public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
@@ -9013,6 +9756,104 @@ index c986ae7d..c4d53bb3 100644
          if (frozen && frozenDialogsList != null) {
              return frozenDialogsList;
          }
+diff --git a/TMessagesProj/src/main/java/org/telegram/ui/IntroActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/IntroActivity.java
+index 9f8f0977..62be970c 100644
+--- a/TMessagesProj/src/main/java/org/telegram/ui/IntroActivity.java
++++ b/TMessagesProj/src/main/java/org/telegram/ui/IntroActivity.java
+@@ -34,9 +34,6 @@ import android.opengl.GLES20;
+ import android.opengl.GLUtils;
+ import android.os.Looper;
+ import android.os.Parcelable;
+-import android.text.SpannableStringBuilder;
+-import android.text.Spanned;
+-import android.text.style.ImageSpan;
+ import android.util.TypedValue;
+ import android.view.Display;
+ import android.view.Gravity;
+@@ -73,7 +70,6 @@ import org.telegram.ui.ActionBar.AlertDialog;
+ import org.telegram.ui.ActionBar.BaseFragment;
+ import org.telegram.ui.ActionBar.Theme;
+ import org.telegram.ui.ActionBar.ThemeBind;
+-import org.telegram.ui.ActionBar.ThemeColors;
+ import org.telegram.ui.ActionBar.ThemeDescription;
+ import org.telegram.ui.Components.BottomPagesView;
+ import org.telegram.ui.Components.LayoutHelper;
+@@ -154,11 +150,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+ 
+     @Override
+     public View createView(Context context) {
+-        logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo).mutate();
+-        logoDrawable.setBounds(0, dp(8.666f), dp(115), dp(35));
+-        SpannableStringBuilder ssb = new SpannableStringBuilder(LocaleController.getString(R.string.Page1Title));
+-        ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-        titles[0] = ssb;
++        titles[0] = "SladkiyGram"; // SladkiyGram: своё название вместо логотипа Telegram
+ 
+ 
+         actionBar.setAddToContainer(false);
+@@ -250,6 +242,10 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+ 
+         TextureView textureView = new TextureView(context);
+         frameLayout2.addView(textureView, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
++        // SladkiyGram: живая конфета вместо самолётика
++        org.telegram.ui.Components.SladkiyIntroCandy candy = new org.telegram.ui.Components.SladkiyIntroCandy(context);
++        frameLayout2.addView(candy, LayoutHelper.createFrame(ICON_WIDTH_DP, ICON_HEIGHT_DP, Gravity.CENTER));
++        if (SladkiySplash.covers()) SladkiySplash.whenLeaving(candy::restart);
+         textureView.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+             @Override
+             public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surface, int width, int height) {
+@@ -314,6 +310,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+             @Override
+             public void onPageSelected(int i) {
+                 currentViewPagerPage = i;
++                candy.setPage(i); // SladkiyGram
+             }
+ 
+             @Override
+@@ -333,6 +330,20 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+             }
+         });
+ 
++        // SladkiyGram: страницы лежат поверх конфеты, поэтому нажатие ловим здесь
++        android.view.GestureDetector tap = new android.view.GestureDetector(context, new android.view.GestureDetector.SimpleOnGestureListener() {
++            @Override
++            public boolean onSingleTapUp(@NonNull android.view.MotionEvent e) {
++                int[] at = new int[2];
++                viewPager.getLocationInWindow(at);
++                return candy.poke(at[0] + e.getX(), at[1] + e.getY());
++            }
++        });
++        viewPager.setOnTouchListener((v, e) -> {
++            tap.onTouchEvent(e);
++            return false;
++        });
++
+         startMessagingButtonBackground = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, null);
+         startMessagingButton = new TextView(context) {
+             private final CellFlickerDrawable cellFlickerDrawable = new CellFlickerDrawable(); {
+@@ -792,11 +803,11 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+             loadTexture(R.drawable.intro_powerful_star, 18);
+             loadTexture(R.drawable.intro_private_door, 19);
+             loadTexture(R.drawable.intro_private_screw, 20);
+-            loadTexture(R.drawable.intro_tg_plane, 21);
++            loadTexture(v -> Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888), 21); // SladkiyGram: самолётика нет, поверх рисует SladkiyIntroCandy
+             loadTexture(v -> {
+                 Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+-                paint.setColor(ThemeColors.TELEGRAM_COLOR); // It's logo color, it should not be colored by the theme
+                 int size = dp(ICON_HEIGHT_DP);
++                paint.setShader(org.telegram.messenger.SladkiyCandy.gradient(size, size)); // SladkiyGram: цвет иконки
+                 Bitmap bm = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                 Canvas c = new Canvas(bm);
+                 c.drawCircle(size / 2f, size / 2f, size / 2f, paint);
+@@ -964,7 +975,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
+ 
+     private void updateColors(boolean fromTheme) {
+         startMessagingButtonBackground.setColors(new int[]{getThemedColor(Theme.key_featuredStickers_addButton), getThemedColor(Theme.key_featuredStickers_addButton2)});
+-        logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY);
++        if (logoDrawable != null) logoDrawable.setColorFilter(Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultTitle), 0.9f), PorterDuff.Mode.MULTIPLY); // SladkiyGram
+         fragmentView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+         switchLanguageTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText4));
+         startMessagingButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 index 52638cf0..551185ef 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
@@ -10583,10 +11424,10 @@ index 00000000..71095b49
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 00000000..b385a940
+index 00000000..5e568ff5
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
-@@ -0,0 +1,969 @@
+@@ -0,0 +1,1019 @@
 +package org.telegram.ui;
 +
 +import android.view.View;
@@ -10694,10 +11535,46 @@ index 00000000..b385a940
 +
 +    // звуки, камера, шаблоны; у списков id = начало + номер
 +    private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
-+            ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208;
++            ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
++            ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212;
 +    private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 +
 +    private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
++    private org.telegram.ui.Components.SladkiyAnimPreview animPreview;
++
++    // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие
++    private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
++    private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0}, {2, 1, 3, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1}};
++
++    private static int[] animNow() {
++        return new int[]{SladkiyFeatures.msgAnim(), org.telegram.messenger.SladkiyBurst.kind(), org.telegram.messenger.SladkiyMotion.styleIndex(),
++                org.telegram.messenger.SladkiyMotion.speedIndex(), org.telegram.messenger.SladkiyMotion.blurIndex(),
++                SladkiyFeatures.cascade() ? 1 : 0, SladkiyFeatures.pressBounce() ? 1 : 0};
++    }
++
++    private static String animSetName() {
++        int[] now = animNow();
++        for (int i = 0; i < ANIM_SET.length; i++) {
++            if (java.util.Arrays.equals(now, ANIM_SET[i])) return ANIM_SETS[i];
++        }
++        return "Свой";
++    }
++
++    private void applyAnimSet(int index) {
++        int[] s = ANIM_SET[index];
++        SladkiyFeatures.put(SladkiyFeatures.MSG_ANIM, s[0]);
++        SladkiyFeatures.put(org.telegram.messenger.SladkiyBurst.KEY, s[1]);
++        org.telegram.messenger.SladkiyMotion.set("animStyle", s[2]);
++        org.telegram.messenger.SladkiyMotion.set("animSpeed", s[3]);
++        org.telegram.messenger.SladkiyMotion.set("motionBlur", s[4]);
++        SladkiyFeatures.put(SladkiyFeatures.CASCADE, s[5] == 1);
++        SladkiyFeatures.put(SladkiyFeatures.PRESS, s[6] == 1);
++        replayAnim();
++    }
++
++    private void replayAnim() {
++        if (animPreview != null) animPreview.post(animPreview::replay);
++    }
 +    private final int page;
 +
 +    public SladkiySettingsActivity() {
@@ -10753,7 +11630,7 @@ index 00000000..b385a940
 +                items.add(UItem.asHeader("Оформление"));
 +                items.add(UItem.asButton(ID_PAGE + PAGE_LOOK, R.drawable.msg_palette, "Внешний вид", SladkiyThemes.currentName()));
 +                items.add(UItem.asButton(ID_PAGE + PAGE_CHATS, R.drawable.msg_msgbubble3, "Чаты", "пузыри, фон, время"));
-+                items.add(UItem.asButton(ID_PAGE + PAGE_ANIM, R.drawable.msg_emoji_activities, "Анимации", pick(SladkiyFeatures.ANIM_NAMES, SladkiyFeatures.msgAnim())));
++                items.add(UItem.asButton(ID_PAGE + PAGE_ANIM, R.drawable.msg_emoji_activities, "Анимации", animSetName()));
 +                items.add(UItem.asShadow(null));
 +                items.add(UItem.asHeader("Переписка"));
 +                items.add(UItem.asButton(ID_PAGE + PAGE_MESSAGES, R.drawable.msg_edit, "Сообщения", SladkiyFeatures.textStyle() == 0 ? "шаблоны, жесты" : "стиль включён"));
@@ -10970,8 +11847,18 @@ index 00000000..b385a940
 +                break;
 +            }
 +            case PAGE_ANIM: {
-+                items.add(UItem.asHeader("Новые сообщения"));
++                if (animPreview == null) {
++                    animPreview = new org.telegram.ui.Components.SladkiyAnimPreview(getContext());
++                }
++                items.add(UItem.asHeader("Сообщения"));
++                items.add(UItem.asCustom(animPreview, 124));
++                items.add(UItem.asButton(ID_ANIM_SET, R.drawable.msg_emoji_activities, "Готовый набор", animSetName()));
 +                items.add(UItem.asButton(ID_F_MSG_ANIM, R.drawable.msg_msgbubble3, "Появление", pick(SladkiyFeatures.ANIM_NAMES, SladkiyFeatures.msgAnim())));
++                items.add(UItem.asButton(ID_SEND_FX, R.drawable.msg_send, "При отправке", pick(org.telegram.messenger.SladkiyBurst.NAMES, org.telegram.messenger.SladkiyBurst.kind())));
++                items.add(UItem.asShadow("Нажми на пример, чтобы повторить. Набор меняет сразу все анимации на этой странице."));
++                items.add(UItem.asHeader("Списки"));
++                items.add(UItem.asCheck(ID_CASCADE, "Строки всплывают по очереди").setChecked(SladkiyFeatures.cascade()));
++                items.add(UItem.asCheck(ID_PRESS, "Чат пружинит при нажатии").setChecked(SladkiyFeatures.pressBounce()));
 +                items.add(UItem.asShadow(null));
 +                items.add(UItem.asHeader("Переходы между экранами"));
 +                items.add(UItem.asButton(ID_MOTION_BLUR, R.drawable.msg_photo_settings, "Размытие в движении", pick(org.telegram.messenger.SladkiyMotion.BLUR_NAMES, org.telegram.messenger.SladkiyMotion.blurIndex())));
@@ -11421,7 +12308,11 @@ index 00000000..b385a940
 +                });
 +                return true;
 +            case ID_F_COMPACT: toggleRestart(SladkiyFeatures.COMPACT, SladkiyFeatures.compact()); return true;
-+            case ID_F_MSG_ANIM: choose("Появление новых сообщений", SladkiyFeatures.ANIM_NAMES, w -> SladkiyFeatures.put(SladkiyFeatures.MSG_ANIM, w)); return true;
++            case ID_F_MSG_ANIM: choose("Появление новых сообщений", SladkiyFeatures.ANIM_NAMES, w -> { SladkiyFeatures.put(SladkiyFeatures.MSG_ANIM, w); replayAnim(); }); return true;
++            case ID_SEND_FX: choose("При отправке", org.telegram.messenger.SladkiyBurst.NAMES, w -> { SladkiyFeatures.put(org.telegram.messenger.SladkiyBurst.KEY, w); replayAnim(); }); return true;
++            case ID_ANIM_SET: choose("Готовый набор", ANIM_SETS, this::applyAnimSet); return true;
++            case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
++            case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;
 +            case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
 +            case ID_CT_APPLY:
 +                SladkiyFeatures.applyCustomTheme(view);
@@ -11558,61 +12449,234 @@ index 00000000..b385a940
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java
 new file mode 100644
-index 00000000..c8a77e55
+index 00000000..f69fc9ee
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,226 @@
 +package org.telegram.ui;
 +
-+import android.app.Activity;
-+import android.graphics.Typeface;
-+import android.graphics.drawable.GradientDrawable;
-+import android.view.Gravity;
-+import android.view.ViewGroup;
-+import android.view.animation.OvershootInterpolator;
-+import android.widget.FrameLayout;
-+import android.widget.ImageView;
-+import android.widget.TextView;
 +import static org.telegram.messenger.AndroidUtilities.dp;
 +
-+/** SladkiyGram: короткая заставка при холодном запуске (выключается в «Анимациях»). */
-+final class SladkiySplash {
++import android.animation.Animator;
++import android.animation.AnimatorListenerAdapter;
++import android.app.Activity;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.os.Build;
++import android.os.SystemClock;
++import android.text.TextPaint;
++import android.view.View;
++import android.view.ViewAnimationUtils;
++import android.view.ViewGroup;
++import android.view.animation.AccelerateInterpolator;
++import android.widget.FrameLayout;
++
++import org.telegram.messenger.AndroidUtilities;
++import org.telegram.messenger.SladkiyBurst;
++import org.telegram.messenger.SladkiyCandy;
++import org.telegram.messenger.SladkiyFeatures;
++
++import java.util.ArrayList;
++
++/**
++ * SladkiyGram: заставка при холодном запуске (выключается в «Анимациях»).
++ * На Android 12+ конфету сначала собирает системная заставка (sg_splash_icon), эта подхватывает её на том же месте:
++ * прыжок, волна цвета, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
++ */
++final class SladkiySplash extends FrameLayout {
 +    static final String KEY = "splash";
++
++    private static final int HOLD = 800, LEAVE = 260; // мс от начала прыжка до ухода и сам уход
++    private static final float RADIUS = 44, JUMP = 64; // dp, радиус как в sg_splash_icon
++    private static final String NAME = "SladkiyGram";
++
 +    private static boolean shown;
++    private static SladkiySplash current;
++    private static final ArrayList<Runnable> waiting = new ArrayList<>();
 +
 +    static void show(Activity activity) {
 +        if (shown) return;
 +        shown = true;
-+        if (!org.telegram.messenger.SladkiyFeatures.bool(KEY, true)) return;
-+        if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
-+        FrameLayout root = new FrameLayout(activity);
-+        root.setImportantForAccessibility(FrameLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-+        root.setClickable(true);
-+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xff241442, 0xff512d89, 0xff301e60}));
-+        ImageView icon = new ImageView(activity);
-+        icon.setImageDrawable(activity.getApplicationInfo().loadIcon(activity.getPackageManager()));
-+        FrameLayout.LayoutParams image = new FrameLayout.LayoutParams(dp(108), dp(108), Gravity.CENTER);
-+        image.bottomMargin = dp(50);
-+        root.addView(icon, image);
-+        TextView name = new TextView(activity);
-+        name.setText("SladkiyGram");
-+        name.setTextSize(27);
-+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-+        name.setTextColor(0xffffffff);
-+        FrameLayout.LayoutParams text = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
-+        text.topMargin = dp(136);
-+        root.addView(name, text);
-+        activity.addContentView(root, new ViewGroup.LayoutParams(-1, -1));
-+        icon.setScaleX(.64f);
-+        icon.setScaleY(.64f);
-+        icon.setRotation(-14);
-+        name.setAlpha(0f);
-+        name.setTranslationY(dp(12));
-+        icon.animate().scaleX(1).scaleY(1).rotation(0).setDuration(410).setInterpolator(new OvershootInterpolator(1.35f)).start();
-+        name.animate().alpha(1).translationY(0).setDuration(270).setStartDelay(110).start();
-+        root.animate().alpha(0).setStartDelay(530).setDuration(190).withEndAction(() -> {
-+            if (root.getParent() instanceof ViewGroup) ((ViewGroup) root.getParent()).removeView(root);
-+        }).start();
++        if (!SladkiyFeatures.bool(KEY, true) || !SladkiyBurst.allowed()) return;
++        SladkiySplash splash = new SladkiySplash(activity);
++        current = splash;
++        activity.addContentView(splash, new ViewGroup.LayoutParams(-1, -1));
++        if (Build.VERSION.SDK_INT >= 31) {
++            splash.takeOver(activity);
++            splash.postDelayed(() -> splash.begin(false), 400); // системной заставки может не быть
++        } else {
++            splash.begin(false);
++        }
++        splash.postDelayed(splash::leave, 3000); // телефон очень занят: дольше не держим
++    }
++
++    /** Заставка ещё закрывает экран. */
++    static boolean covers() {
++        return current != null && !current.leaving;
++    }
++
++    /** Выполнить, когда заставка начнёт уходить. */
++    static void whenLeaving(Runnable r) {
++        waiting.add(r);
++    }
++
++    private final SladkiyCandy candy = new SladkiyCandy();
++    private final Paint back = new Paint(), wave = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
++    private float cx, cy, radius = dp(RADIUS);
++    private boolean started, landed, leaving, placed;
++    private float ms; // до ASSEMBLE — сборка, дальше прыжок
++    private long last;
++
++    private SladkiySplash(Activity activity) {
++        super(activity);
++        setWillNotDraw(false);
++        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
++        back.setColor(SladkiyCandy.DARK);
++        text.setColor(0xFFFFFFFF);
++        text.setTypeface(AndroidUtilities.bold());
++        text.setTextSize(dp(28));
++        setOnClickListener(v -> leave());
++    }
++
++    @androidx.annotation.RequiresApi(31)
++    private void takeOver(Activity activity) {
++        activity.getSplashScreen().setOnExitAnimationListener(system -> {
++            long wait = 0;
++            if (system.getIconAnimationStart() != null && system.getIconAnimationDuration() != null) {
++                long passed = System.currentTimeMillis() - system.getIconAnimationStart().toEpochMilli();
++                wait = Math.max(0, Math.min(600, system.getIconAnimationDuration().toMillis() - passed));
++            }
++            // не View.postDelayed: если наш экран уже убран, системную заставку всё равно надо снять
++            AndroidUtilities.runOnUIThread(() -> {
++                View icon = system.getIconView();
++                boolean ready = icon != null && icon.getWidth() > 0;
++                if (ready && !leaving && isAttachedToWindow()) {
++                    int[] a = new int[2], b = new int[2];
++                    icon.getLocationInWindow(a);
++                    getLocationInWindow(b);
++                    cx = a[0] - b[0] + icon.getWidth() / 2f;
++                    cy = a[1] - b[1] + icon.getHeight() / 2f;
++                    float scale = icon.getWidth() / (float) dp(192); // видимая часть значка без подложки
++                    if (scale > 0.5f && scale < 2f) radius = dp(RADIUS) * scale;
++                    placed = true;
++                    started = false;
++                    begin(true);
++                }
++                system.remove();
++            }, wait);
++        });
++    }
++
++    private void begin(boolean assembled) {
++        if (started || leaving) return;
++        started = true;
++        landed = false;
++        ms = assembled ? SladkiyCandy.ASSEMBLE : 0;
++        last = SystemClock.uptimeMillis();
++        invalidate();
++    }
++
++    @Override
++    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
++        super.onSizeChanged(w, h, oldw, oldh);
++        if (!placed) {
++            cx = w / 2f;
++            cy = h / 2f;
++        }
++        wave.setShader(SladkiyCandy.gradient(w, h));
++    }
++
++    @Override
++    protected void onDraw(Canvas canvas) {
++        canvas.drawRect(0, 0, getWidth(), getHeight(), back);
++        if (!started) return;
++        long now = SystemClock.uptimeMillis();
++        // при запуске кадры пропадают: не перескакиваем, а чуть растягиваем
++        ms += Math.min(34, now - last);
++        last = now;
++
++        float m = ms - SladkiyCandy.ASSEMBLE, land = SladkiyCandy.LAND, far = far();
++        if (m < 0) candy.assemble(ms);
++        else candy.jump(m);
++
++        if (m > land - 20) {
++            wave.setAlpha(115);
++            canvas.drawCircle(cx, cy, far * SladkiyCandy.easeOut(SladkiyCandy.part(m, land - 20, land + 380)), wave);
++            wave.setAlpha(255);
++            if (m > land + 50) canvas.drawCircle(cx, cy, far * SladkiyCandy.easeOut(SladkiyCandy.part(m, land + 50, land + 430)), wave);
++        }
++        candy.draw(canvas, cx, cy, radius, dp(JUMP));
++        drawName(canvas, m - land - 20);
++
++        if (!landed && m >= land) {
++            landed = true;
++            post(() -> {
++                if (!leaving) SladkiyBurst.add(this, cx, cy, SladkiyBurst.CANDY, 18, radius * 1.5f);
++            });
++        }
++        if (m >= HOLD && !leaving) post(this::leave);
++        if (m < HOLD + LEAVE) postInvalidateOnAnimation();
++    }
++
++    private void drawName(Canvas canvas, float t) {
++        if (t <= 0) return;
++        float x = cx - text.measureText(NAME) / 2f, y = cy + radius * 1.55f + dp(62);
++        for (int i = 0; i < NAME.length(); i++) {
++            float p = SladkiyCandy.part(t, i * 16, 220 + i * 16);
++            if (p > 0) {
++                text.setAlpha((int) (255 * Math.min(1f, p * 2f)));
++                canvas.drawText(NAME, i, i + 1, x, y + dp(22) * (1f - SladkiyCandy.overshoot(p, 1.8f)), text);
++            }
++            x += text.measureText(NAME, i, i + 1);
++        }
++    }
++
++    private float far() {
++        return (float) Math.hypot(Math.max(cx, getWidth() - cx), Math.max(cy, getHeight() - cy));
++    }
++
++    /** Сжаться в круг вокруг конфеты: под ним уже список чатов. */
++    private void leave() {
++        if (leaving) return;
++        leaving = true;
++        runWaiting();
++        if (!isAttachedToWindow() || getWidth() == 0) {
++            remove();
++            return;
++        }
++        Animator hide = ViewAnimationUtils.createCircularReveal(this, (int) cx, (int) cy, far(), 0);
++        hide.setDuration(LEAVE);
++        hide.setInterpolator(new AccelerateInterpolator(1.2f));
++        hide.addListener(new AnimatorListenerAdapter() {
++            @Override
++            public void onAnimationEnd(Animator animation) {
++                remove();
++            }
++        });
++        hide.start();
++    }
++
++    private void remove() {
++        setVisibility(GONE);
++        post(() -> {
++            if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
++        });
++        if (current == this) current = null;
++    }
++
++    @Override
++    protected void onDetachedFromWindow() {
++        super.onDetachedFromWindow();
++        leaving = true;
++        if (current == this) current = null;
++        runWaiting();
++    }
++
++    private static void runWaiting() {
++        ArrayList<Runnable> now = new ArrayList<>(waiting);
++        waiting.clear();
++        for (Runnable r : now) r.run();
 +    }
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiyStoreActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiyStoreActivity.java
@@ -11808,7 +12872,7 @@ index 81ccaa52..115629e7 100644
      private Matrix ellipsizeGradientMatrix;
      private Paint ellipsizePaint;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
-index 35011bd4..aebfcff3 100644
+index 35011bd4..b02f575a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/recyclerview/ChatListItemAnimator.java
 @@ -350,7 +350,9 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
@@ -11821,7 +12885,7 @@ index 35011bd4..aebfcff3 100644
              activity.animatingMessageObjects.remove(chatMessageCell.getMessageObject());
              if (activity.getChatActivityEnterView().canShowMessageTransition()) {
                  if (chatMessageCell.getMessageObject().isVoice()) {
-@@ -367,8 +369,28 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
+@@ -367,8 +369,18 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                  activity.getChatActivityEnterView().startMessageTransition();
              }
          }
@@ -11832,39 +12896,34 @@ index 35011bd4..aebfcff3 100644
 +                && chatMessageCell.getMessageObject().messageOwner != null
 +                && Math.abs(org.telegram.tgnet.ConnectionsManager.getInstance(chatMessageCell.getMessageObject().currentAccount).getCurrentTime()
 +                        - chatMessageCell.getMessageObject().messageOwner.date) < 60
-+                ? org.telegram.messenger.SladkiyFeatures.msgAnim() : 0;
-+        if (sgAnim == 1) {
-+            view.setTranslationX((chatMessageCell.getMessageObject().isOutOwner() ? 1 : -1) * org.telegram.messenger.AndroidUtilities.dp(120));
-+            view.setAlpha(0f);
-+            animation.translationX(0).alpha(1f);
-+        } else if (sgAnim == 2) {
-+            view.setPivotX(chatMessageCell.getMessageObject().isOutOwner() ? view.getMeasuredWidth() : 0);
-+            view.setPivotY(view.getMeasuredHeight());
-+            view.setScaleX(0.6f);
-+            view.setScaleY(0.6f);
-+            animation.scaleX(1f).scaleY(1f);
-+        } else if (sgAnim == 3) {
-+            view.setAlpha(0f);
-+            animation.alpha(1f);
++                ? org.telegram.messenger.SladkiyFeatures.appearStyle() : 0;
++        if (sgAnim != 0) {
++            org.telegram.messenger.SladkiyFeatures.prepareAppear(view, sgAnim, chatMessageCell.getMessageObject().isOutOwner());
++            org.telegram.messenger.SladkiyFeatures.runAppear(animation, sgAnim);
 +        }
-+        animation.translationY(0).setDuration(sgAnim == 0 ? getMoveDuration() : Math.max(getMoveDuration(), 320))
-+                .setInterpolator(sgAnim == 2 ? new android.view.animation.OvershootInterpolator(1.8f) : translationInterpolator)
++        animation.translationY(0).setDuration(sgAnim == 0 ? getMoveDuration() : Math.max(getMoveDuration(), org.telegram.messenger.SladkiyFeatures.appearDuration(sgAnim)))
++                .setInterpolator(org.telegram.messenger.SladkiyFeatures.appearInterpolator(sgAnim, translationInterpolator))
                  .setListener(new AnimatorListenerAdapter() {
                      @Override
                      public void onAnimationStart(Animator animator) {
-@@ -377,6 +399,12 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
+@@ -377,6 +389,9 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
  
                      @Override
                      public void onAnimationCancel(Animator animator) {
 +                        if (sgAnim != 0) { // SladkiyGram
-+                            view.setTranslationX(0);
-+                            view.setScaleX(1f);
-+                            view.setScaleY(1f);
-+                            view.setAlpha(1f);
++                            org.telegram.messenger.SladkiyFeatures.resetAppear(view);
 +                        }
                          view.setTranslationY(0);
                          if (view instanceof ChatMessageCell) {
                              ((ChatMessageCell) view).getTransitionParams().messageEntering = false;
+@@ -388,6 +403,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
+                         if (view instanceof ChatMessageCell) {
+                             ((ChatMessageCell) view).getTransitionParams().messageEntering = false;
+                         }
++                        if (sgAnim != 0) org.telegram.messenger.SladkiyFeatures.resetAppear(view); // SladkiyGram
+                         animation.setListener(null);
+                         if (mAddAnimations.remove(holder)) {
+                             dispatchAddFinished(holder);
 diff --git a/TMessagesProj/src/main/java/org/telegram/utils/recorder/audio/AudioCapture.java b/TMessagesProj/src/main/java/org/telegram/utils/recorder/audio/AudioCapture.java
 index 8a53e6b1..37fd9f5a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/utils/recorder/audio/AudioCapture.java
@@ -11957,11 +13016,123 @@ index bd6d025f..f0bdf80a 100644
              GLES20.glUseProgram(program);
 diff --git a/TMessagesProj/src/main/res/drawable/sg_splash_icon.xml b/TMessagesProj/src/main/res/drawable/sg_splash_icon.xml
 new file mode 100644
-index 00000000..ea3d8a77
+index 00000000..978f101a
 --- /dev/null
 +++ b/TMessagesProj/src/main/res/drawable/sg_splash_icon.xml
-@@ -0,0 +1 @@
-+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher" android:inset="15%" />
+@@ -0,0 +1,113 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SladkiyGram: конфета системной заставки собирается из шарика. Пропорции как в SladkiyCandy, дальше её подхватывает SladkiySplash. -->
++<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
++    <aapt:attr name="android:drawable">
++        <vector android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
++            <group android:name="candy" android:translateX="144" android:translateY="144" android:rotation="-25.6">
++                <group android:name="left" android:pivotX="-35.20" android:scaleX="0">
++                    <path android:pathData="M-35.20,-8.36 L-73.92,-26.71 Q-81.84,0.00 -73.92,26.71 L-35.20,8.36 Z" android:fillColor="#fff" />
++                    <path android:pathData="M-47.52,-7.04 L-66.00,-15.84 M-47.52,0.00 L-66.00,0.00 M-47.52,7.04 L-66.00,15.84" android:strokeColor="#8a4ce8" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
++                </group>
++                <group android:name="right" android:pivotX="35.20" android:scaleX="0">
++                    <path android:pathData="M35.20,-8.36 L73.92,-26.71 Q81.84,0.00 73.92,26.71 L35.20,8.36 Z" android:fillColor="#fff" />
++                    <path android:pathData="M47.52,-7.04 L66.00,-15.84 M47.52,0.00 L66.00,0.00 M47.52,7.04 L66.00,15.84" android:strokeColor="#8a4ce8" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
++                </group>
++                <path android:pathData="M-44.00,0.00 A44,44 0 1 1 44.00,0.00 A44,44 0 1 1 -44.00,0.00 Z" android:fillColor="#fff" />
++                <path android:name="stripe1" android:pathData="M-29.56,-24.53 L-10.04,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
++                <path android:name="stripe2" android:pathData="M-9.76,-24.53 L9.76,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
++                <path android:name="stripe3" android:pathData="M10.04,-24.53 L29.56,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
++            </group>
++        </vector>
++    </aapt:attr>
++    <target android:name="candy">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="300">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.34" android:controlY1="1.56" android:controlX2="0.64" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++                <objectAnimator android:propertyName="scaleY" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="0" android:duration="300">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.34" android:controlY1="1.56" android:controlX2="0.64" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++                <objectAnimator android:propertyName="rotation" android:valueFrom="-225.6" android:valueTo="-25.6" android:valueType="floatType" android:startOffset="0" android:duration="460">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++    <target android:name="left">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="200" android:duration="280">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.34" android:controlY1="2.0" android:controlX2="0.64" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++    <target android:name="right">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="scaleX" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="200" android:duration="280">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.34" android:controlY1="2.0" android:controlX2="0.64" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++    <target android:name="stripe1">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="160" android:duration="1">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="160" android:duration="200">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++    <target android:name="stripe2">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="200" android:duration="1">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="200" android:duration="200">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++    <target android:name="stripe3">
++        <aapt:attr name="android:animation">
++            <set>
++                <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="240" android:duration="1">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++                <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType" android:startOffset="240" android:duration="200">
++                    <aapt:attr name="android:interpolator">
++                        <pathInterpolator android:controlX1="0.16" android:controlY1="1" android:controlX2="0.3" android:controlY2="1" />
++                    </aapt:attr>
++                </objectAnimator>
++            </set>
++        </aapt:attr>
++    </target>
++</animated-vector>
 diff --git a/TMessagesProj/src/main/res/mipmap-hdpi/sg_icon_bg_0.png b/TMessagesProj/src/main/res/mipmap-hdpi/sg_icon_bg_0.png
 new file mode 100644
 index 0000000000000000000000000000000000000000..c65512036ab05b610d3ac392404f336937f368e4
@@ -22569,6 +23740,17 @@ index acec6de2..4acf0e1e 100644
      </style>
  
      <style name="Theme.TMessages" parent="Theme.AppCompat.Light">
+diff --git a/TMessagesProj/src/main/res/values/integers.xml b/TMessagesProj/src/main/res/values/integers.xml
+index c9d4d054..c23fc219 100644
+--- a/TMessagesProj/src/main/res/values/integers.xml
++++ b/TMessagesProj/src/main/res/values/integers.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <integer name="splash_screen_duration">450</integer>
++    <integer name="splash_screen_duration">480</integer>
+ </resources>
+\ No newline at end of file
 diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
 index da8c1b75..05b7cdb9 100644
 --- a/TMessagesProj/src/main/res/values/strings.xml
@@ -25225,13 +26407,6 @@ index 00000000..1eba96d1
 +class Custom:
 +    view: Any = None
 +    type: str = "custom"
-diff --git a/TMessagesProj_AppStandalone/src/main/res/drawable/sg_splash_icon.xml b/TMessagesProj_AppStandalone/src/main/res/drawable/sg_splash_icon.xml
-new file mode 100644
-index 00000000..ec93ce88
---- /dev/null
-+++ b/TMessagesProj_AppStandalone/src/main/res/drawable/sg_splash_icon.xml
-@@ -0,0 +1 @@
-+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher_sa" android:inset="15%" />
 diff --git a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml b/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml
 index d3526773..b05f84fd 100644
 --- a/TMessagesProj_AppStandalone/src/main/res/mipmap-anydpi-v26/ic_launcher_sa.xml

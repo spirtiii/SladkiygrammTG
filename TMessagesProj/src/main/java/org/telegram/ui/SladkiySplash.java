@@ -1,53 +1,226 @@
 package org.telegram.ui;
 
-import android.app.Activity;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
-import android.view.Gravity;
-import android.view.ViewGroup;
-import android.view.animation.OvershootInterpolator;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-/** SladkiyGram: короткая заставка при холодном запуске (выключается в «Анимациях»). */
-final class SladkiySplash {
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.os.Build;
+import android.os.SystemClock;
+import android.text.TextPaint;
+import android.view.View;
+import android.view.ViewAnimationUtils;
+import android.view.ViewGroup;
+import android.view.animation.AccelerateInterpolator;
+import android.widget.FrameLayout;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.SladkiyBurst;
+import org.telegram.messenger.SladkiyCandy;
+import org.telegram.messenger.SladkiyFeatures;
+
+import java.util.ArrayList;
+
+/**
+ * SladkiyGram: заставка при холодном запуске (выключается в «Анимациях»).
+ * На Android 12+ конфету сначала собирает системная заставка (sg_splash_icon), эта подхватывает её на том же месте:
+ * прыжок, волна цвета, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
+ */
+final class SladkiySplash extends FrameLayout {
     static final String KEY = "splash";
+
+    private static final int HOLD = 800, LEAVE = 260; // мс от начала прыжка до ухода и сам уход
+    private static final float RADIUS = 44, JUMP = 64; // dp, радиус как в sg_splash_icon
+    private static final String NAME = "SladkiyGram";
+
     private static boolean shown;
+    private static SladkiySplash current;
+    private static final ArrayList<Runnable> waiting = new ArrayList<>();
 
     static void show(Activity activity) {
         if (shown) return;
         shown = true;
-        if (!org.telegram.messenger.SladkiyFeatures.bool(KEY, true)) return;
-        if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
-        FrameLayout root = new FrameLayout(activity);
-        root.setImportantForAccessibility(FrameLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        root.setClickable(true);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xff241442, 0xff512d89, 0xff301e60}));
-        ImageView icon = new ImageView(activity);
-        icon.setImageDrawable(activity.getApplicationInfo().loadIcon(activity.getPackageManager()));
-        FrameLayout.LayoutParams image = new FrameLayout.LayoutParams(dp(108), dp(108), Gravity.CENTER);
-        image.bottomMargin = dp(50);
-        root.addView(icon, image);
-        TextView name = new TextView(activity);
-        name.setText("SladkiyGram");
-        name.setTextSize(27);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setTextColor(0xffffffff);
-        FrameLayout.LayoutParams text = new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER);
-        text.topMargin = dp(136);
-        root.addView(name, text);
-        activity.addContentView(root, new ViewGroup.LayoutParams(-1, -1));
-        icon.setScaleX(.64f);
-        icon.setScaleY(.64f);
-        icon.setRotation(-14);
-        name.setAlpha(0f);
-        name.setTranslationY(dp(12));
-        icon.animate().scaleX(1).scaleY(1).rotation(0).setDuration(410).setInterpolator(new OvershootInterpolator(1.35f)).start();
-        name.animate().alpha(1).translationY(0).setDuration(270).setStartDelay(110).start();
-        root.animate().alpha(0).setStartDelay(530).setDuration(190).withEndAction(() -> {
-            if (root.getParent() instanceof ViewGroup) ((ViewGroup) root.getParent()).removeView(root);
-        }).start();
+        if (!SladkiyFeatures.bool(KEY, true) || !SladkiyBurst.allowed()) return;
+        SladkiySplash splash = new SladkiySplash(activity);
+        current = splash;
+        activity.addContentView(splash, new ViewGroup.LayoutParams(-1, -1));
+        if (Build.VERSION.SDK_INT >= 31) {
+            splash.takeOver(activity);
+            splash.postDelayed(() -> splash.begin(false), 400); // системной заставки может не быть
+        } else {
+            splash.begin(false);
+        }
+        splash.postDelayed(splash::leave, 3000); // телефон очень занят: дольше не держим
+    }
+
+    /** Заставка ещё закрывает экран. */
+    static boolean covers() {
+        return current != null && !current.leaving;
+    }
+
+    /** Выполнить, когда заставка начнёт уходить. */
+    static void whenLeaving(Runnable r) {
+        waiting.add(r);
+    }
+
+    private final SladkiyCandy candy = new SladkiyCandy();
+    private final Paint back = new Paint(), wave = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint text = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private float cx, cy, radius = dp(RADIUS);
+    private boolean started, landed, leaving, placed;
+    private float ms; // до ASSEMBLE — сборка, дальше прыжок
+    private long last;
+
+    private SladkiySplash(Activity activity) {
+        super(activity);
+        setWillNotDraw(false);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        back.setColor(SladkiyCandy.DARK);
+        text.setColor(0xFFFFFFFF);
+        text.setTypeface(AndroidUtilities.bold());
+        text.setTextSize(dp(28));
+        setOnClickListener(v -> leave());
+    }
+
+    @androidx.annotation.RequiresApi(31)
+    private void takeOver(Activity activity) {
+        activity.getSplashScreen().setOnExitAnimationListener(system -> {
+            long wait = 0;
+            if (system.getIconAnimationStart() != null && system.getIconAnimationDuration() != null) {
+                long passed = System.currentTimeMillis() - system.getIconAnimationStart().toEpochMilli();
+                wait = Math.max(0, Math.min(600, system.getIconAnimationDuration().toMillis() - passed));
+            }
+            // не View.postDelayed: если наш экран уже убран, системную заставку всё равно надо снять
+            AndroidUtilities.runOnUIThread(() -> {
+                View icon = system.getIconView();
+                boolean ready = icon != null && icon.getWidth() > 0;
+                if (ready && !leaving && isAttachedToWindow()) {
+                    int[] a = new int[2], b = new int[2];
+                    icon.getLocationInWindow(a);
+                    getLocationInWindow(b);
+                    cx = a[0] - b[0] + icon.getWidth() / 2f;
+                    cy = a[1] - b[1] + icon.getHeight() / 2f;
+                    float scale = icon.getWidth() / (float) dp(192); // видимая часть значка без подложки
+                    if (scale > 0.5f && scale < 2f) radius = dp(RADIUS) * scale;
+                    placed = true;
+                    started = false;
+                    begin(true);
+                }
+                system.remove();
+            }, wait);
+        });
+    }
+
+    private void begin(boolean assembled) {
+        if (started || leaving) return;
+        started = true;
+        landed = false;
+        ms = assembled ? SladkiyCandy.ASSEMBLE : 0;
+        last = SystemClock.uptimeMillis();
+        invalidate();
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (!placed) {
+            cx = w / 2f;
+            cy = h / 2f;
+        }
+        wave.setShader(SladkiyCandy.gradient(w, h));
+    }
+
+    @Override
+    protected void onDraw(Canvas canvas) {
+        canvas.drawRect(0, 0, getWidth(), getHeight(), back);
+        if (!started) return;
+        long now = SystemClock.uptimeMillis();
+        // при запуске кадры пропадают: не перескакиваем, а чуть растягиваем
+        ms += Math.min(34, now - last);
+        last = now;
+
+        float m = ms - SladkiyCandy.ASSEMBLE, land = SladkiyCandy.LAND, far = far();
+        if (m < 0) candy.assemble(ms);
+        else candy.jump(m);
+
+        if (m > land - 20) {
+            wave.setAlpha(115);
+            canvas.drawCircle(cx, cy, far * SladkiyCandy.easeOut(SladkiyCandy.part(m, land - 20, land + 380)), wave);
+            wave.setAlpha(255);
+            if (m > land + 50) canvas.drawCircle(cx, cy, far * SladkiyCandy.easeOut(SladkiyCandy.part(m, land + 50, land + 430)), wave);
+        }
+        candy.draw(canvas, cx, cy, radius, dp(JUMP));
+        drawName(canvas, m - land - 20);
+
+        if (!landed && m >= land) {
+            landed = true;
+            post(() -> {
+                if (!leaving) SladkiyBurst.add(this, cx, cy, SladkiyBurst.CANDY, 18, radius * 1.5f);
+            });
+        }
+        if (m >= HOLD && !leaving) post(this::leave);
+        if (m < HOLD + LEAVE) postInvalidateOnAnimation();
+    }
+
+    private void drawName(Canvas canvas, float t) {
+        if (t <= 0) return;
+        float x = cx - text.measureText(NAME) / 2f, y = cy + radius * 1.55f + dp(62);
+        for (int i = 0; i < NAME.length(); i++) {
+            float p = SladkiyCandy.part(t, i * 16, 220 + i * 16);
+            if (p > 0) {
+                text.setAlpha((int) (255 * Math.min(1f, p * 2f)));
+                canvas.drawText(NAME, i, i + 1, x, y + dp(22) * (1f - SladkiyCandy.overshoot(p, 1.8f)), text);
+            }
+            x += text.measureText(NAME, i, i + 1);
+        }
+    }
+
+    private float far() {
+        return (float) Math.hypot(Math.max(cx, getWidth() - cx), Math.max(cy, getHeight() - cy));
+    }
+
+    /** Сжаться в круг вокруг конфеты: под ним уже список чатов. */
+    private void leave() {
+        if (leaving) return;
+        leaving = true;
+        runWaiting();
+        if (!isAttachedToWindow() || getWidth() == 0) {
+            remove();
+            return;
+        }
+        Animator hide = ViewAnimationUtils.createCircularReveal(this, (int) cx, (int) cy, far(), 0);
+        hide.setDuration(LEAVE);
+        hide.setInterpolator(new AccelerateInterpolator(1.2f));
+        hide.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                remove();
+            }
+        });
+        hide.start();
+    }
+
+    private void remove() {
+        setVisibility(GONE);
+        post(() -> {
+            if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
+        });
+        if (current == this) current = null;
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        leaving = true;
+        if (current == this) current = null;
+        runWaiting();
+    }
+
+    private static void runWaiting() {
+        ArrayList<Runnable> now = new ArrayList<>(waiting);
+        waiting.clear();
+        for (Runnable r : now) r.run();
     }
 }

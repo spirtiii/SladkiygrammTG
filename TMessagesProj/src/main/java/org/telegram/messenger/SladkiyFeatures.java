@@ -134,6 +134,9 @@ public class SladkiyFeatures {
     public static boolean wordFx() { return bool(WORD_FX, true); }
     public static boolean pet() { return bool(PET, false); }
     public static boolean compact() { return bool(COMPACT, false); }
+    public static final String CASCADE = "cascade", PRESS = "pressBounce";
+    public static boolean cascade() { return bool(CASCADE, true); }
+    public static boolean pressBounce() { return bool(PRESS, true); }
 
     // ===================== пункты плагинов (меню чата, профиля) =====================
 
@@ -825,37 +828,86 @@ public class SladkiyFeatures {
 
     // ===================== ✨ анимация новых сообщений =====================
 
-    public static final String[] ANIM_NAMES = {"Как в Telegram", "Выезд сбоку", "Пружинка", "Появление"};
+    public static final String[] ANIM_NAMES = {"Как в Telegram", "Выезд сбоку", "Пружинка", "Появление",
+            "Из хвостика", "Качели", "Желе", "Каждый раз новая"};
+    private static final int ANIM_RANDOM = 7;
 
     public static int msgAnim() {
         return Math.max(0, Math.min(ANIM_NAMES.length - 1, integer(MSG_ANIM, 0)));
     }
 
-    /** Новое сообщение появилось на экране — анимировать ячейку. */
-    public static void animateAppear(View cell, boolean out) {
+    /** Какую анимацию показать сейчас: 0 — обычная, «каждый раз новая» превращается в случайную. */
+    public static int appearStyle() {
         int a = msgAnim();
-        if (a == 0 || cell == null) return;
-        cell.animate().cancel();
-        switch (a) {
-            case 1:
-                cell.setTranslationX((out ? 1 : -1) * AndroidUtilities.dp(120));
-                cell.setAlpha(0f);
-                cell.animate().translationX(0).alpha(1f).setDuration(280)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-                break;
-            case 2:
-                cell.setPivotX(out ? cell.getWidth() : 0);
-                cell.setPivotY(cell.getHeight());
-                cell.setScaleX(0.6f);
-                cell.setScaleY(0.6f);
-                cell.animate().scaleX(1f).scaleY(1f).setDuration(420)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(2.2f)).start();
-                break;
-            case 3:
-                cell.setAlpha(0f);
-                cell.animate().alpha(1f).setDuration(350).start();
-                break;
+        return a == ANIM_RANDOM ? 1 + Utilities.fastRandom.nextInt(ANIM_RANDOM - 1) : a;
+    }
+
+    /** Начальное состояние ячейки перед появлением. */
+    public static void prepareAppear(View v, int style, boolean out) {
+        int side = out ? 1 : -1;
+        if (style == 1) {
+            v.setTranslationX(side * AndroidUtilities.dp(120));
+            v.setAlpha(0f);
+        } else if (style == 3) {
+            v.setAlpha(0f);
+        } else if (style != 0) {
+            // остальные растут из своего нижнего угла
+            v.setPivotX(out ? v.getMeasuredWidth() : 0);
+            v.setPivotY(v.getMeasuredHeight());
+            if (style == 2) {
+                v.setScaleX(0.6f);
+                v.setScaleY(0.6f);
+            } else if (style == 4) {
+                v.setScaleX(0.15f);
+                v.setScaleY(0.15f);
+                v.setAlpha(0f);
+            } else if (style == 5) {
+                v.setRotation(side * 14f);
+                v.setAlpha(0f);
+            } else {
+                v.setScaleX(1.12f);
+                v.setScaleY(0.55f);
+                v.setAlpha(0f);
+            }
         }
+    }
+
+    /** К чему прийти в конце. */
+    public static android.view.ViewPropertyAnimator runAppear(android.view.ViewPropertyAnimator a, int style) {
+        switch (style) {
+            case 1: return a.translationX(0).alpha(1f);
+            case 2: return a.scaleX(1f).scaleY(1f);
+            case 3: return a.alpha(1f);
+            case 4: return a.scaleX(1f).scaleY(1f).alpha(1f);
+            case 5: return a.rotation(0f).alpha(1f);
+            case 6: return a.scaleX(1f).scaleY(1f).alpha(1f);
+        }
+        return a;
+    }
+
+    public static android.animation.TimeInterpolator appearInterpolator(int style, android.animation.TimeInterpolator def) {
+        switch (style) {
+            case 2: return new android.view.animation.OvershootInterpolator(1.8f);
+            case 4: return org.telegram.ui.Components.CubicBezierInterpolator.EASE_OUT_QUINT;
+            case 5: return new android.view.animation.OvershootInterpolator(2.6f);
+            case 6: return new android.view.animation.OvershootInterpolator(3.4f);
+        }
+        return def;
+    }
+
+    public static long appearDuration(int style) {
+        return style >= 4 ? 420 : 320;
+    }
+
+    /** Вернуть ячейку в обычный вид: её переиспользует список. */
+    public static void resetAppear(View v) {
+        v.setTranslationX(0);
+        v.setTranslationY(0);
+        v.setScaleX(1f);
+        v.setScaleY(1f);
+        v.setRotation(0f);
+        v.setAlpha(1f);
+        if (Build.VERSION.SDK_INT >= 28) v.resetPivot();
     }
 
     // ===================== 🎨 конструктор темы =====================
