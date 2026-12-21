@@ -374,23 +374,13 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                 && chatMessageCell.getMessageObject().messageOwner != null
                 && Math.abs(org.telegram.tgnet.ConnectionsManager.getInstance(chatMessageCell.getMessageObject().currentAccount).getCurrentTime()
                         - chatMessageCell.getMessageObject().messageOwner.date) < 60
-                ? org.telegram.messenger.SladkiyFeatures.msgAnim() : 0;
-        if (sgAnim == 1) {
-            view.setTranslationX((chatMessageCell.getMessageObject().isOutOwner() ? 1 : -1) * org.telegram.messenger.AndroidUtilities.dp(120));
-            view.setAlpha(0f);
-            animation.translationX(0).alpha(1f);
-        } else if (sgAnim == 2) {
-            view.setPivotX(chatMessageCell.getMessageObject().isOutOwner() ? view.getMeasuredWidth() : 0);
-            view.setPivotY(view.getMeasuredHeight());
-            view.setScaleX(0.6f);
-            view.setScaleY(0.6f);
-            animation.scaleX(1f).scaleY(1f);
-        } else if (sgAnim == 3) {
-            view.setAlpha(0f);
-            animation.alpha(1f);
+                ? org.telegram.messenger.SladkiyFeatures.appearStyle() : 0;
+        if (sgAnim != 0) {
+            org.telegram.messenger.SladkiyFeatures.prepareAppear(view, sgAnim, chatMessageCell.getMessageObject().isOutOwner());
+            org.telegram.messenger.SladkiyFeatures.runAppear(animation, sgAnim);
         }
-        animation.translationY(0).setDuration(sgAnim == 0 ? getMoveDuration() : Math.max(getMoveDuration(), 320))
-                .setInterpolator(sgAnim == 2 ? new android.view.animation.OvershootInterpolator(1.8f) : translationInterpolator)
+        animation.translationY(0).setDuration(sgAnim == 0 ? getMoveDuration() : Math.max(getMoveDuration(), org.telegram.messenger.SladkiyFeatures.appearDuration(sgAnim)))
+                .setInterpolator(org.telegram.messenger.SladkiyFeatures.appearInterpolator(sgAnim, translationInterpolator))
                 .setListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationStart(Animator animator) {
@@ -400,10 +390,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                     @Override
                     public void onAnimationCancel(Animator animator) {
                         if (sgAnim != 0) { // SladkiyGram
-                            view.setTranslationX(0);
-                            view.setScaleX(1f);
-                            view.setScaleY(1f);
-                            view.setAlpha(1f);
+                            org.telegram.messenger.SladkiyFeatures.resetAppear(view);
                         }
                         view.setTranslationY(0);
                         if (view instanceof ChatMessageCell) {
@@ -416,6 +403,7 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
                         if (view instanceof ChatMessageCell) {
                             ((ChatMessageCell) view).getTransitionParams().messageEntering = false;
                         }
+                        if (sgAnim != 0) org.telegram.messenger.SladkiyFeatures.resetAppear(view); // SladkiyGram
                         animation.setListener(null);
                         if (mAddAnimations.remove(holder)) {
                             dispatchAddFinished(holder);

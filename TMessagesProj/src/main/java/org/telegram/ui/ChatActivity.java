@@ -2074,6 +2074,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onMessageSend(CharSequence message, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
+            if (message != null && chatActivityEnterView != null) org.telegram.messenger.SladkiyBurst.onSend(chatActivityEnterView.getSendButton()); // SladkiyGram: конфеты при отправке
             if (chatListItemAnimator != null) {
                 chatActivityEnterViewAnimateFromTop = chatActivityEnterView.getBackgroundTop();
                 if (chatActivityEnterViewAnimateFromTop != 0) {

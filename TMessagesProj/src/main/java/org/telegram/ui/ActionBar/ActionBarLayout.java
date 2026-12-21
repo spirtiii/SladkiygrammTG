@@ -1842,6 +1842,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         containerViewBack.setAlpha(1.0f);
         containerViewBack.setScaleX(1.0f);
         containerViewBack.setScaleY(1.0f);
+        org.telegram.messenger.SladkiyMotion.reset(containerView, containerViewBack); // SladkiyGram: переход могли прервать
     }
 
     public BaseFragment getLastFragment() {

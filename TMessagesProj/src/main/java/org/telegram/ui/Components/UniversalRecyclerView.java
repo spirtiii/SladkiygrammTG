@@ -277,8 +277,14 @@ public class UniversalRecyclerView extends RecyclerListView {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         if (!hasSections()) adapter.drawWhiteSections(canvas, this);
+        if (!sgCascaded && getChildCount() >= 4 && layoutManager.getOrientation() == LinearLayoutManager.VERTICAL) { // SladkiyGram: каскад
+            sgCascaded = true;
+            org.telegram.messenger.SladkiyMotion.cascade(this);
+        }
         super.dispatchDraw(canvas);
     }
+
+    private boolean sgCascaded; // SladkiyGram
 
     public UItem findItemByItemId(int itemId) {
         for (int i = 0; i < adapter.getItemCount(); ++i) {

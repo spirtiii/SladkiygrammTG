@@ -46,6 +46,10 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyConfig`: флаги — призрак, удалённые, реклама, снег, конфеты, ID, бесплатный перевод и голосовые.
   - `SladkiyCustom`: кастомизация — шапка, поле ввода, время с секундами, прозрачность и пометка удалённых, размер текста, частицы.
   - `SladkiyMotion`: размытие в движении и стиль/скорость переходов. Хуки стоят в `ActionBarLayout.startLayoutAnimation` и `setInnerTranslationX`.
+    Там же каскад строк списков (`cascade`, хуки в `UniversalRecyclerView` и `DialogsRecyclerView`).
+  - `SladkiyCandy`: конфета с иконки кодом и её движения. Её рисуют `SladkiySplash` и `SladkiyIntroCandy` (экран входа);
+    системная заставка `res/drawable/sg_splash_icon.xml` повторяет те же пропорции: меняешь одно — меняй и другое.
+  - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка).
   - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
   - `SladkiyThemes`: 10 сладких тем.
   - `SladkiyEdits`: «было:» под изменёнными сообщениями.
@@ -73,7 +77,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).
 - `TMessagesProj/src/main/java/org/telegram/ui/`:
-  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка. `Components/SladkiyCameraPicker`: панель фильтров и масок.
+  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную. `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
   - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
   - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
 - `TMessagesProj_AppStandalone/src/main/python/`:
@@ -109,7 +113,6 @@ SladkiyGram — мод официального Telegram для Android (фор�
 5. Тема дня.
 6. Поиск по удалённым и изменённым.
 7. Счётчик сообщений за день.
-8. Конфетная анимация при отправке.
-9. Пароль на приложение (отпечаток пальца).
+8. Пароль на приложение (отпечаток пальца).
 
-Последний выпуск: 6.2, сборка build-15. Готовится 6.3.
+Последний выпуск: 6.3, сборка build-16. В рабочей ветке готова 6.4 (анимации).

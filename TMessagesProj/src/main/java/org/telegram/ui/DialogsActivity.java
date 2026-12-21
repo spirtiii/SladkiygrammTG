@@ -1961,6 +1961,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             if (animationSupportListView == null) {
+                if (!sgCascaded && getChildCount() >= 3 && getChildAt(getChildCount() - 1) instanceof DialogCell) { // SladkiyGram: каскад
+                    if (!SladkiySplash.covers()) {
+                        sgCascaded = true;
+                        org.telegram.messenger.SladkiyMotion.cascade(this);
+                    } else if (!sgWaiting) { // под заставкой не видно: начнём, когда она станет уходить
+                        sgWaiting = true;
+                        SladkiySplash.whenLeaving(this::invalidate);
+                    }
+                }
                 super.dispatchDraw(canvas);
             }
 
@@ -1991,6 +2000,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 poller = UserListPoller.getInstance(currentAccount);
             }
             poller.checkList( this);
+        }
+
+        private boolean sgCascaded, sgWaiting; // SladkiyGram
+
+        /** SladkiyGram: чат пружинит под пальцем. */
+        @Override
+        protected void onChildPressed(View child, float x, float y, boolean pressed) {
+            if (pressed && child instanceof DialogCell) {
+                boolean on = org.telegram.messenger.SladkiyFeatures.pressBounce();
+                if (on && child.getStateListAnimator() == null) {
+                    org.telegram.ui.Components.ScaleStateListAnimator.apply(child, .035f, 1.6f);
+                } else if (!on && child.getStateListAnimator() != null) {
+                    org.telegram.ui.Components.ScaleStateListAnimator.reset(child);
+                    child.setScaleX(1f);
+                    child.setScaleY(1f);
+                }
+            }
+            super.onChildPressed(child, x, y, pressed);
         }
 
         @Override
