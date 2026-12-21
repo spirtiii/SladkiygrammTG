@@ -296,7 +296,9 @@ public class ConnectionsManager extends BaseController {
         if (preferences.contains("pushConnection")) {
             return preferences.getBoolean("pushConnection", true);
         } else {
-            return MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("backgroundConnection", false);
+            // This client has its own package and cannot depend on Telegram's FCM delivery.
+            // Keep the native push connection unless the user explicitly switched it off.
+            return true;
         }
     }
 

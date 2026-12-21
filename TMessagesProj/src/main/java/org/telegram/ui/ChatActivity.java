@@ -998,7 +998,56 @@ public class ChatActivity extends BaseFragment implements
     private boolean loadingFromOldPosition;
 
     private boolean first = true;
+    private static final int SG_UNREAD = 0x5a2040, SG_VOICE = 0x5a2041;
+    private int sgReadThrough, sgUnreadCount, sgTopMessage, sgPendingVoice;
     private int first_unread_id;
+
+    private void sgSummary(String title, java.util.List<String> input, String note) {
+        Utilities.globalQueue.postRunnable(() -> {
+            String result = org.telegram.messenger.SladkiySummary.summarize(input);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (isPaused() || getParentActivity() == null || org.telegram.messenger.SladkiyFeatures.needsUnlock(currentAccount, dialog_id)) return;
+                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle(title)
+                        .setMessage((result.isEmpty() ? "Нет текста для пересказа" : result) + "\n\n" + note)
+                        .setPositiveButton("Закрыть", null).create());
+            });
+        });
+    }
+
+    private void sgUnreadSummary() {
+        ArrayList<String> input = new ArrayList<>();
+        int loaded = 0;
+        for (MessageObject m : messages) {
+            if (m == null || m.messageOwner == null || m.getDialogId() != dialog_id || m.isOut() || m.isEphemeral()
+                    || m.getId() <= sgReadThrough || m.getId() > sgTopMessage || m.messageOwner.action != null) continue;
+            if (loaded >= Math.min(200, sgUnreadCount)) break;
+            loaded++;
+            String text = m.isVoice() ? (m.messageOwner.voiceTranscriptionFinal ? m.messageOwner.voiceTranscription : null) : m.messageOwner.message;
+            if (!TextUtils.isEmpty(text)) input.add(text.substring(0, Math.min(4096, text.length())));
+        }
+        java.util.Collections.reverse(input);
+        sgSummary("Непрочитанные", input, sgUnreadCount == 0 ? "При открытии чата непрочитанных сообщений не было."
+                : "На момент открытия чата — " + sgUnreadCount + ". Загружено — " + loaded + ", с текстом — " + input.size()
+                + ". Ключевые фразы выбраны на устройстве.");
+    }
+
+    private void sgVoiceSummary(MessageObject m) {
+        if (m == null || m.messageOwner == null || !m.isVoice() || m.isEphemeral()) return;
+        if (m.messageOwner.voiceTranscriptionFinal && !TextUtils.isEmpty(m.messageOwner.voiceTranscription)) {
+            sgPendingVoice = 0;
+            sgSummary("Голосовое сообщение", java.util.Collections.singletonList(m.messageOwner.voiceTranscription),
+                    "Ключевые фразы из расшифровки");
+            return;
+        }
+        sgPendingVoice = m.getId();
+        if (org.telegram.ui.Components.TranscribeButton.requestForSummary(m)) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "Готовим расшифровку для пересказа").show();
+        } else {
+            sgPendingVoice = 0;
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Включи распознавание на устройстве или проверь лимит Telegram").show();
+        }
+    }
+
     private boolean loadingForward;
     private MessageObject unreadMessageObject;
     private MessageObject scrollToMessage;
@@ -3042,6 +3091,12 @@ public class ChatActivity extends BaseFragment implements
         }
 
         super.onFragmentCreate();
+        TLRPC.Dialog sgDialog = getMessagesController().dialogs_dict.get(dialog_id);
+        if (sgDialog != null && sgDialog.unread_count > 0) {
+            sgReadThrough = sgDialog.read_inbox_max_id;
+            sgUnreadCount = sgDialog.unread_count;
+            sgTopMessage = sgDialog.top_message;
+        }
 
         if (chatMode == MODE_PINNED) {
             ArrayList<MessageObject> messageObjects = new ArrayList<>();
@@ -3818,6 +3873,14 @@ public class ChatActivity extends BaseFragment implements
                     org.telegram.messenger.SladkiyFeatures.toggleChatPin(ChatActivity.this, getDialogId());
                     return;
                 }
+                if (id == SG_UNREAD) {
+                    sgUnreadSummary();
+                    return;
+                }
+                if (id == org.telegram.messenger.SladkiyPins.MENU) {
+                    org.telegram.messenger.SladkiyPins.toggle(currentAccount, java.util.Collections.singletonList(getDialogId()), false);
+                    return;
+                }
                 if (id == org.telegram.messenger.SladkiyFeatures.MENU_VOICE) { // SladkiyGram: 🎙 войсченджер
                     org.telegram.messenger.SladkiyFeatures.chooseVoice(ChatActivity.this);
                     return;
@@ -4524,7 +4587,11 @@ public class ChatActivity extends BaseFragment implements
                         org.telegram.messenger.SladkiyFeatures.isChatLocked(currentAccount, getDialogId()) ? "Убрать PIN с чата" : "PIN на этот чат");
             }
             if (currentEncryptedChat == null && chatMode == MODE_DEFAULT) { // SladkiyGram
+                if (!isThreadChat()) headerItem.lazilyAddSubItem(SG_UNREAD, R.drawable.msg_info, "Пересказать непрочитанные");
                 headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_TEXT_STYLE, R.drawable.msg_photo_text_framed, "Стиль текста");
+                if (getMessagesController().dialogs_dict.get(getDialogId()) != null && getMessagesController().dialogs_dict.get(getDialogId()).folder_id == 0) {
+                    headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyPins.MENU, R.drawable.msg_pin, "Закрепить / открепить на устройстве");
+                }
                 headerItem.lazilyAddSubItem(org.telegram.messenger.SladkiyFeatures.MENU_VOICE, R.drawable.msg_voicechat, "Войсченджер");
             }
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
@@ -24707,6 +24774,12 @@ public class ChatActivity extends BaseFragment implements
                     if (args.length > 4 && args[4] != null) {
                         messageObject.messageOwner.voiceTranscriptionFinal = (Boolean) args[4];
                     }
+                    if (sgPendingVoice != 0 && messageObject.getId() == sgPendingVoice && messageObject.getDialogId() == dialog_id
+                            && messageObject.messageOwner.voiceTranscriptionFinal) {
+                        sgPendingVoice = 0;
+                        if (!TextUtils.isEmpty(messageObject.messageOwner.voiceTranscription)) sgVoiceSummary(messageObject);
+                        else BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось распознать речь").show();
+                    }
 
                     int index = messages.indexOf(messageObject);
                     if (index >= 0 && index < messages.size()) {
@@ -31407,9 +31480,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
-        if (org.telegram.messenger.SladkiyFeatures.needsUnlock(currentAccount, getDialogId())) { // SladkiyGram: 🔐 PIN на чат
-            org.telegram.messenger.SladkiyFeatures.requestChatUnlock(this, getDialogId());
-        }
+        org.telegram.messenger.SladkiyFeatures.requestChatUnlock(this, getDialogId());
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -35527,6 +35598,9 @@ public class ChatActivity extends BaseFragment implements
                 }
                 break;
             }
+            case SG_VOICE:
+                sgVoiceSummary(selectedObject);
+                break;
             case OPTION_SG_GIF_TO_GALLERY: { // SladkiyGram
                 if (selectedObject == null || getParentActivity() == null) break;
                 File f = FileLoader.getInstance(currentAccount).getPathToMessage(selectedObject.messageOwner);
@@ -47457,6 +47531,11 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                if (selectedObject != null && selectedObject.isVoice() && selectedObject.isSent() && !selectedObject.isEphemeral()) {
+                    items.add("Пересказать голосовое");
+                    options.add(SG_VOICE);
+                    icons.add(R.drawable.msg_voicechat);
+                }
                 org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
@@ -47827,6 +47906,11 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.TranslateMessage));
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
+                }
+                if (selectedObject != null && selectedObject.isVoice() && selectedObject.isSent() && !selectedObject.isEphemeral()) {
+                    items.add("Пересказать голосовое");
+                    options.add(SG_VOICE);
+                    icons.add(R.drawable.msg_voicechat);
                 }
                 org.telegram.messenger.SladkiyPlugins.addMenuItems(selectedObject, items, options, icons); // SladkiyGram
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {

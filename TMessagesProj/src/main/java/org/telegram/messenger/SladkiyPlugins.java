@@ -115,6 +115,47 @@ public class SladkiyPlugins {
         return l.endsWith(".py") || l.endsWith(".plugin");
     }
 
+    public static String editorSource(String id) throws java.io.IOException {
+        if (id == null || !new File(id).getName().equals(id)) throw new java.io.IOException("Неверное имя");
+        File f = new File(dir(), id);
+        if (f.length() > 512 * 1024) throw new java.io.IOException("Файл больше 512 КБ");
+        return new String(new android.util.AtomicFile(f).readFully(), StandardCharsets.UTF_8);
+    }
+
+    public static String validateSource(String name, String code) {
+        if (code.trim().isEmpty()) return "Код пуст";
+        if (code.getBytes(StandardCharsets.UTF_8).length > 512 * 1024) return "Файл больше 512 КБ";
+        if (name.endsWith(".js")) return SladkiyJs.checkSyntax(code);
+        if (!isPy(name)) return "Нужно расширение .py, .plugin или .js";
+        String error = SladkiyPython.callString("validate_source", code);
+        return error == null ? "Не удалось запустить проверку Python" : error;
+    }
+
+    /** Called only after syntax validation and explicit confirmation to run code. */
+    public static SladkiyJs.Plugin saveEditor(String id, String source, String previous) throws java.io.IOException {
+        if (!new File(id).getName().equals(id) || !(isPy(id) || id.endsWith(".js"))
+                || previous == null && !id.matches("[\\p{L}\\p{N}_-]{1,60}\\.(py|plugin|js)")) {
+            throw new java.io.IOException("Имя файла — буквы, цифры, дефис или подчёркивание и расширение .py, .js или .plugin");
+        }
+        File f = new File(dir(), id);
+        synchronized (SladkiyPlugins.class) {
+            if (previous == null && f.exists()) throw new java.io.IOException("Это имя уже занято");
+            if (previous != null && !previous.equals(editorSource(id))) throw new java.io.IOException("Файл изменился. Открой его заново");
+            android.util.AtomicFile file = new android.util.AtomicFile(f);
+            FileOutputStream out = file.startWrite();
+            try {
+                out.write(source.getBytes(StandardCharsets.UTF_8));
+                file.finishWrite(out);
+            } catch (java.io.IOException e) {
+                file.failWrite(out);
+                throw e;
+            }
+        }
+        SladkiyJs.Plugin p = isPy(id) ? loadPython(f) : SladkiyJs.load(id, source, HOST);
+        synchronized (SladkiyPlugins.class) { loaded.put(id, p); }
+        return p;
+    }
+
     public static synchronized void reload() {
         loaded.clear();
         File[] files = dir().listFiles();
@@ -207,15 +248,15 @@ public class SladkiyPlugins {
 
     /** Сколько плагинов включено (без загрузки самих плагинов — можно звать из UI). */
     public static int enabledCount() {
-        return prefs().getStringSet("enabled", new HashSet<>()).size();
+        return prefs().getStringSet("enabled", java.util.Collections.emptySet()).size();
     }
 
     public static boolean isEnabled(String id) {
-        return prefs().getStringSet("enabled", new HashSet<>()).contains(id);
+        return prefs().getStringSet("enabled", java.util.Collections.emptySet()).contains(id);
     }
 
     public static void setEnabled(String id, boolean on) {
-        HashSet<String> set = new HashSet<>(prefs().getStringSet("enabled", new HashSet<>()));
+        HashSet<String> set = new HashSet<>(prefs().getStringSet("enabled", java.util.Collections.emptySet()));
         if (on) set.add(id); else set.remove(id);
         prefs().edit().putStringSet("enabled", set).apply();
         SladkiyJs.Plugin p;
@@ -299,7 +340,7 @@ public class SladkiyPlugins {
         if (text == null || text.isEmpty()) return text;
         if (SladkiyExtras.handleCommand(text, chatId)) return null; // .hide, .stats
         ensureReady();
-        Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
+        Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
         if (enabled.isEmpty()) return text;
         String result = text;
         Matcher m = COMMAND.matcher(text.trim());
@@ -464,7 +505,7 @@ public class SladkiyPlugins {
     /** Пункты меню плагинов нужного вида: message, chat, profile, drawer. [pluginId, itemId, название, иконка] */
     public static synchronized ArrayList<String[]> menuItems(String kind) {
         ArrayList<String[]> out = new ArrayList<>();
-        Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
+        Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
         if (enabled.isEmpty()) return out;
         ensureReady();
         for (SladkiyJs.Plugin p : loaded.values()) {
@@ -579,7 +620,7 @@ public class SladkiyPlugins {
         if (m == null || m.out || m.post || m.id <= 0 || m.message == null || m.message.isEmpty()) return;
         // только свежие сообщения: не отвечаем на то, что догрузилось после долгого офлайна
         if (Math.abs(org.telegram.tgnet.ConnectionsManager.getInstance(account).getCurrentTime() - m.date) > 120) return;
-        if (prefs().getStringSet("enabled", new HashSet<>()).isEmpty()) return;
+        if (prefs().getStringSet("enabled", java.util.Collections.emptySet()).isEmpty()) return;
         final long dialogId = MessageObject.getDialogId(m);
         final long senderId = MessageObject.getFromChatId(m);
         final String text = m.message;
@@ -587,7 +628,7 @@ public class SladkiyPlugins {
             String reply = null;
             synchronized (SladkiyPlugins.class) {
                 ensureReady();
-                Set<String> enabled = prefs().getStringSet("enabled", new HashSet<>());
+                Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
                 for (SladkiyJs.Plugin p : loaded.values()) {
                     if (!enabled.contains(p.id) || !p.hasOnMessage()) continue;
                     Object r;

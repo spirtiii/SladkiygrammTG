@@ -252,6 +252,7 @@ public class SladkiyFeatures {
 
     public static void onActivityPause(Activity activity) {
         AndroidUtilities.cancelRunOnUIThread(idleRunnable);
+        idleActivity = null;
         if (!blurRecents()) return;
         if (Build.VERSION.SDK_INT >= 24 && activity.isInMultiWindowMode()) return;
         blur(activity, true);
@@ -285,8 +286,13 @@ public class SladkiyFeatures {
     /** Любое касание: перезапустить таймер размытия по бездействию. */
     public static void onUserActivity(Activity activity) {
         int sec = IDLE_SECONDS[idleBlurIndex()];
-        AndroidUtilities.cancelRunOnUIThread(idleRunnable);
-        if (sec <= 0) return;
+        if (idleActivity != null) AndroidUtilities.cancelRunOnUIThread(idleRunnable);
+        if (sec <= 0) {
+            idleActivity = null;
+            if (idleTriggered && blurred) blur(activity, false);
+            idleTriggered = false;
+            return;
+        }
         idleActivity = activity;
         if (idleTriggered && blurred) {
             idleTriggered = false;
@@ -316,7 +322,7 @@ public class SladkiyFeatures {
     }
 
     public static boolean isChatLocked(int account, long dialogId) {
-        return chatPinEnabled() && prefs().contains(pinKey(account, dialogId));
+        return prefs().contains(pinKey(account, dialogId));
     }
 
     public static boolean needsUnlock(int account, long dialogId) {
@@ -340,6 +346,7 @@ public class SladkiyFeatures {
     public static void setChatPin(int account, long dialogId, String pin) {
         if (pin == null) {
             prefs().edit().remove(pinKey(account, dialogId)).apply();
+            unlockedChats.remove(pinKey(account, dialogId));
         } else {
             prefs().edit().putString(pinKey(account, dialogId), hash(pin)).apply();
             unlockedChats.remove(pinKey(account, dialogId));
@@ -351,54 +358,61 @@ public class SladkiyFeatures {
         return hash(pin).equals(prefs().getString(pinKey(account, dialogId), ""));
     }
 
-    /** Чат под PIN: размыть экран чата и спросить PIN. Отмена — закрыть чат. */
+    // Each fragment owns its lock. Keep content covered until validation succeeds.
+    private static final java.util.WeakHashMap<BaseFragment, Boolean> pendingLocks = new java.util.WeakHashMap<>();
+
     public static void requestChatUnlock(BaseFragment chat, long dialogId) {
         int account = chat.getCurrentAccount();
-        if (!needsUnlock(account, dialogId) || chat.getParentActivity() == null) return;
-        View v = chat.getFragmentView();
-        if (v != null && Build.VERSION.SDK_INT >= 31) {
-            v.setRenderEffect(RenderEffect.createBlurEffect(AndroidUtilities.dp(30), AndroidUtilities.dp(30), Shader.TileMode.CLAMP));
-        } else if (v != null) {
-            v.setAlpha(0f);
+        View view = chat.getFragmentView();
+        if (view == null) return;
+        if (!needsUnlock(account, dialogId)) {
+            if (pendingLocks.remove(chat) != null) view.setVisibility(View.VISIBLE);
+            return;
         }
-        if (askingPin) return;
-        askingPin = true;
-        // окно — после анимации перехода: во время неё BaseFragment.showDialog диалог не покажет
-        AndroidUtilities.runOnUIThread(() -> {
-            if (chat.isRemovingFromStack() || chat.getParentActivity() == null || chat.getFragmentView() == null) {
-                askingPin = false;
-                return;
-            }
-            askPinForChat(chat, account, dialogId);
-        }, 350);
+        // Hide the content only. Telegram uses render effects on this view for transitions.
+        view.setVisibility(View.INVISIBLE);
+        if (pendingLocks.put(chat, true) != null) return;
+        AndroidUtilities.runOnUIThread(() -> showChatLock(chat, account, dialogId, 0));
     }
 
-    private static boolean askingPin;
-
-    private static void askPinForChat(BaseFragment chat, int account, long dialogId) {
-        askPin(chat, "🔐 Чат под PIN", "Введи PIN этого чата", pin -> {
-            askingPin = false;
-            if (checkChatPin(account, dialogId, pin)) {
-                unlockedChats.add(pinKey(account, dialogId));
-                View fv = chat.getFragmentView();
-                if (fv != null) {
-                    if (Build.VERSION.SDK_INT >= 31) fv.setRenderEffect(null);
-                    fv.setAlpha(1f);
-                }
+    private static void showChatLock(BaseFragment chat, int account, long id, int attempt) {
+        if (!pendingLocks.containsKey(chat)) return;
+        View view = chat.getFragmentView();
+        if (chat.isRemovingFromStack() || chat.getParentActivity() == null || chat.isPaused() || view == null) {
+            pendingLocks.remove(chat);
+            return;
+        }
+        if (!needsUnlock(account, id)) {
+            pendingLocks.remove(chat);
+            view.setVisibility(View.VISIBLE);
+            return;
+        }
+        boolean shown = askPin(chat, "Чат под PIN", "Введи PIN этого чата", pin -> {
+            pendingLocks.remove(chat);
+            if (checkChatPin(account, id, pin)) {
+                unlockedChats.add(pinKey(account, id));
+                if (chat.getFragmentView() != null) chat.getFragmentView().setVisibility(View.VISIBLE);
             } else {
                 toast("Неверный PIN");
                 chat.finishFragment();
             }
         }, () -> {
-            askingPin = false;
-            chat.finishFragment();
+            pendingLocks.remove(chat);
+            if (!chat.isPaused() && !chat.isRemovingFromStack()) chat.finishFragment();
         });
+        if (!shown) {
+            if (attempt < 50) AndroidUtilities.runOnUIThread(() -> showChatLock(chat, account, id, attempt + 1), 100);
+            else {
+                pendingLocks.remove(chat);
+                chat.finishFragment();
+            }
+        }
     }
 
     /** Меню чата: поставить или снять PIN. */
     public static void toggleChatPin(BaseFragment chat, long dialogId) {
         int account = chat.getCurrentAccount();
-        if (isChatLocked(account, dialogId)) {
+        if (prefs().contains(pinKey(account, dialogId))) {
             askPin(chat, "Снять PIN с чата", "Текущий PIN", pin -> {
                 if (checkChatPin(account, dialogId, pin)) {
                     setChatPin(account, dialogId, null);
@@ -426,9 +440,9 @@ public class SladkiyFeatures {
         }
     }
 
-    public static void askPin(BaseFragment fragment, String title, String hint, Utilities.Callback<String> ok, Runnable cancel) {
+    public static boolean askPin(BaseFragment fragment, String title, String hint, Utilities.Callback<String> ok, Runnable cancel) {
         Context ctx = fragment.getParentActivity();
-        if (ctx == null) return;
+        if (ctx == null) return false;
         EditTextBoldCursor edit = new EditTextBoldCursor(ctx);
         edit.setHint(hint);
         edit.setSingleLine(true);
@@ -449,7 +463,8 @@ public class SladkiyFeatures {
                 .setView(box)
                 .setPositiveButton("Готово", (d, w) -> {
                     done[0] = true;
-                    ok.run(edit.getText().toString());
+                    String value = edit.getText().toString();
+                    AndroidUtilities.runOnUIThread(() -> ok.run(value));
                 })
                 .setNegativeButton("Отмена", (d, w) -> {
                     done[0] = true;
@@ -459,14 +474,19 @@ public class SladkiyFeatures {
         if (cancel != null) {
             dialog.setCanceledOnTouchOutside(false);
             dialog.setOnCancelListener(d -> {
-                if (!done[0]) cancel.run();
+                if (!done[0]) { done[0] = true; cancel.run(); }
             });
         }
-        fragment.showDialog(dialog);
+        if (fragment.showDialog(dialog, d -> {
+            if (!done[0] && cancel != null) { done[0] = true; cancel.run(); }
+        }) == null) return false;
+        dialog.setCanceledOnTouchOutside(cancel == null);
         AndroidUtilities.runOnUIThread(() -> {
+            if (!dialog.isShowing()) return;
             edit.requestFocus();
             AndroidUtilities.showKeyboard(edit);
         }, 200);
+        return true;
     }
 
     // ===================== ✍️ стили текста =====================

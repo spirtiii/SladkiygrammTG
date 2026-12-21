@@ -399,6 +399,10 @@ public class CameraController implements MediaRecorder.OnInfoListener {
     }
 
     public boolean takePicture(final File path, final boolean ignoreOrientation, final Object sessionObject, final Utilities.Callback<Integer> callback) {
+        return takePicture(path, ignoreOrientation, sessionObject, callback, false);
+    }
+
+    public boolean takePicture(final File path, final boolean ignoreOrientation, final Object sessionObject, final Utilities.Callback<Integer> callback, boolean sweet) {
         if (sessionObject == null) {
             return false;
         }
@@ -408,7 +412,25 @@ public class CameraController implements MediaRecorder.OnInfoListener {
             final boolean flipFront = session.isFlipFront();
             Camera camera = info.camera;
             try {
+                final SladkiyCamera effects = sweet ? new SladkiyCamera() : null;
                 camera.takePicture(null, null, (data, camera1) -> {
+                    if (effects != null && effects.active()) {
+                        threadPool.execute(() -> {
+                            int rotation = 0;
+                            try {
+                                effects.save(data, path, getOrientation(data), info.frontCamera != 0 && flipFront);
+                            } catch (Exception | OutOfMemoryError error) {
+                                FileLog.e(error);
+                                rotation = getOrientation(data);
+                                try (FileOutputStream stream = new FileOutputStream(path)) {
+                                    stream.write(data);
+                                } catch (Exception e) { FileLog.e(e); }
+                            }
+                            final int result = rotation;
+                            if (callback != null) AndroidUtilities.runOnUIThread(() -> callback.run(result));
+                        });
+                        return;
+                    }
                     Bitmap bitmap = null;
                     int orientation = 0;
                     int size = (int) (AndroidUtilities.getPhotoSize() / AndroidUtilities.density);

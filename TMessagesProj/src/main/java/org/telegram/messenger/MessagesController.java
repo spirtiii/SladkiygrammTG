@@ -10665,10 +10665,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             } else {
                 boolean found = false;
-                ArrayList<TLRPC.Dialog> dialogs = getDialogs(folderId);
+                // Local display order must never alter the server pagination offset.
+                boolean useOriginal = folderId == 0 && sgLocalOrder;
+                ArrayList<TLRPC.Dialog> dialogs = useOriginal ? allDialogs : getDialogs(folderId);
                 for (int a = dialogs.size() - 1; a >= 0; a--) {
                     TLRPC.Dialog dialog = dialogs.get(a);
-                    if (dialog.pinned) {
+                    if (dialog.pinned || useOriginal && (dialog.folder_id != 0 || dialog instanceof TLRPC.TL_dialogFolder || isNewsOnlyDialog(dialog.id))) {
                         continue;
                     }
                     if (!DialogObject.isEncryptedDialog(dialog.id) && dialog.top_message > 0) {
@@ -20645,6 +20647,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
     
     
+    private boolean sgLocalOrder;
+
     public void sortDialogs(LongSparseArray<TLRPC.Chat> chatsDict) {
         if (chatsDict == null && ApplicationLoader.mainInterfacePaused) {
             return;
@@ -20863,6 +20867,7 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
 
+        sgLocalOrder = SladkiyPins.order(currentAccount, dialogsByFolder.get(0));
         hasArchivedChats = dialogsByFolder.get(1, null) != null;
 
         for (int b = 0; b < selectedDialogFilter.length; b++) {

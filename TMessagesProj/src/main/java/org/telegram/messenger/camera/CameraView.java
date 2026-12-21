@@ -394,6 +394,8 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
         return true;
     }
 
+    public boolean sladkiyPhotoEffects;
+
     public CameraView(Context context, boolean frontface) {
         this(context, frontface, false);
     }
@@ -1377,7 +1379,8 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
             android.opengl.Matrix.setIdentityM(mSTMatrix[0], 0);
 
             int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, AndroidUtilities.readRes(R.raw.camera_vert));
-            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, AndroidUtilities.readRes(R.raw.camera_frag));
+            String source = AndroidUtilities.readRes(R.raw.camera_frag);
+            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, sladkiyPhotoEffects ? SladkiyCamera.shader(source, "auv") : source);
             if (vertexShader != 0 && fragmentShader != 0) {
                 drawProgram = GLES20.glCreateProgram();
                 GLES20.glAttachShader(drawProgram, vertexShader);

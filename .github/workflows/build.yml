@@ -93,6 +93,7 @@ jobs:
       - name: Выложить в Releases
         uses: softprops/action-gh-release@v2
         with:
+          target_commitish: ${{ github.sha }}
           tag_name: build-${{ github.run_number }}
           name: SladkiyGram сборка ${{ github.run_number }}
           body_path: sladkiy/release-notes.md

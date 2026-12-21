@@ -26,6 +26,7 @@ import java.util.ArrayList;
 /** SladkiyGram: список плагинов. */
 public class SladkiyPluginsActivity extends UniversalFragment {
 
+    private static final int ID_EDITOR = 5;
     private static final int ID_ADD = 1;
     private static final int ID_HOWTO = 2;
     private static final int ID_RELOAD = 3;
@@ -101,6 +102,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             items.add(UItem.asShadow("Переключатель справа включает плагин. Нажми на название — откроются описание и настройки. Удерживай, чтобы удалить."));
         }
         items.add(UItem.asButton(ID_STORE, R.drawable.msg_addbot, "Магазин плагинов"));
+        items.add(UItem.asButton(ID_EDITOR, R.drawable.msg_edit, "Написать плагин"));
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
         items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
         items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
@@ -122,6 +124,11 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             return;
         }
         switch (item.id) {
+            case ID_EDITOR:
+                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle("Новый плагин")
+                        .setItems(new String[]{"Python", "JavaScript"}, (d, i) ->
+                                presentFragment(new SladkiyEditorActivity(null, i == 0))).create());
+                break;
             case ID_ADD:
                 showAddDialog();
                 break;

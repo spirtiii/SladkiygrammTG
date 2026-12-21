@@ -469,6 +469,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         frameLayout.setClipToPadding(false);
         frameLayout.setClipChildren(false);
         setContentView(frameLayout);
+        if (savedInstanceState == null) SladkiySplash.show(this);
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(frameLayout);
         PipCoordinator.getInstance().onActivityCreate(this, createActivityVisibilityController(false));
 
@@ -1261,6 +1262,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (!ApplicationLoader.mainInterfacePaused) {
             ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
+        org.telegram.messenger.SladkiyDelivery.resume();
         }
         if (UserConfig.getInstance(account).unacceptedTermsOfService != null) {
             showTosActivity(account, UserConfig.getInstance(account).unacceptedTermsOfService);
@@ -7289,6 +7291,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         }
         ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
+        org.telegram.messenger.SladkiyDelivery.resume();
+        frameLayout.post(() -> org.telegram.messenger.SladkiyThemes.refreshMaterial(frameLayout, false));
         updateCurrentConnectionState(currentAccount);
         if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
             PhotoViewer.getInstance().onResume();
@@ -7399,6 +7403,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         AndroidUtilities.setPreferredMaxRefreshRate(getWindow());
         super.onConfigurationChanged(newConfig);
         PipCoordinator.getInstance().onConfigurationChanged(newConfig);
+        if (frameLayout != null) frameLayout.post(() -> org.telegram.messenger.SladkiyThemes.refreshMaterial(frameLayout, false));
         AndroidUtilities.resetTabletFlag();
         invalidateTabletMode();
         checkLayout();

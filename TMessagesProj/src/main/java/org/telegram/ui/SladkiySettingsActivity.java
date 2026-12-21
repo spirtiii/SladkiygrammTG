@@ -10,6 +10,7 @@ import org.telegram.messenger.SladkiyFeatures;
 import org.telegram.messenger.SladkiyPet;
 import org.telegram.messenger.SladkiyExtras;
 import org.telegram.messenger.SladkiyJs;
+import org.telegram.messenger.camera.SladkiyCamera;
 import org.telegram.messenger.SladkiyPlugins;
 import org.telegram.messenger.SladkiyThemes;
 import org.telegram.messenger.SladkiyCustom;
@@ -97,6 +98,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_CHECK_UPDATE = 53;
     private static final int ID_RESET_LOOK = 54;
 
+    private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202,
+            ID_PREVIEW = 203, ID_CAMERA = 204, ID_MASK = 205, ID_SWEET = 207;
     private final int page;
 
     public SladkiySettingsActivity() {
@@ -144,6 +147,20 @@ public class SladkiySettingsActivity extends UniversalFragment {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         switch (page) {
             case PAGE_MAIN: {
+                items.add(UItem.asHeader("Связь и звуки"));
+                items.add(UItem.asCheck(ID_DELIVERY, "Постоянная фоновая доставка").setChecked(org.telegram.messenger.SladkiyDelivery.enabled()));
+                items.add(UItem.asButton(ID_NOTIFICATIONS, R.drawable.msg_unmute, "Уведомления Android"));
+                items.add(UItem.asShadow("Если сообщения задерживаются, включи фоновую доставку. В шторке появится тихое уведомление. Это может увеличить расход батареи."));
+                items.add(UItem.asButton(ID_SOUND, R.drawable.msg_unmute, "Звуки сообщений", SladkiyExtras.MODES[SladkiyExtras.soundMode()]));
+                if (SladkiyExtras.soundMode() == 2) {
+                    items.add(UItem.asButton(ID_SWEET, "Мелодия SladkiyGram", SladkiyExtras.SOUND_NAMES[SladkiyExtras.currentSound()]));
+                }
+                items.add(UItem.asButton(ID_PREVIEW, "Прослушать звуки"));
+                items.add(UItem.asShadow("Звуки чата и уведомлений о сообщениях. Настройки отдельных чатов и ограничения Android сохраняются."));
+                items.add(UItem.asHeader("Камера"));
+                items.add(UItem.asButton(ID_CAMERA, "Фильтр", SladkiyCamera.FILTERS[SladkiyCamera.choice(false)]));
+                items.add(UItem.asButton(ID_MASK, "Маска", SladkiyCamera.MASKS[SladkiyCamera.choice(true)]));
+                items.add(UItem.asShadow("Для новых фото в чате и видеокружков. Для маски держи лицо по центру."));
                 items.add(UItem.asHeader("Быстро"));
                 items.add(UItem.asCheck(ID_GHOST_ALL, "Режим призрака").setChecked(SladkiyConfig.isGhostFull()));
                 items.add(UItem.asCheck(ID_ADS, "Без рекламы").setChecked(SladkiyConfig.noAds));
@@ -261,6 +278,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
             }
             case PAGE_LOOK: {
                 items.add(UItem.asHeader("Тема"));
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    items.add(UItem.asCheck(ID_MATERIAL, "Material You").setChecked(SladkiyThemes.materialEnabled()));
+                    items.add(UItem.asShadow("Цвета обоев и светлый или тёмный режим берутся из настроек телефона."));
+                }
                 int current = SladkiyThemes.currentId();
                 for (int i = 0; i < SladkiyThemes.ALL.length; i++) {
                     SladkiyThemes.Sweet st = SladkiyThemes.ALL[i];
@@ -283,9 +304,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_TEXT_SIZE, R.drawable.msg_text_outlined, "Размер текста", pick(SladkiyCustom.TEXT_SIZE_NAMES, SladkiyCustom.textSizeIndex())));
                 items.add(UItem.asButton(ID_FONT, R.drawable.msg_text_outlined, "Шрифт", SladkiyExtras.FONT_NAMES[SladkiyExtras.currentFont()]));
                 items.add(UItem.asShadow(null));
-                items.add(UItem.asHeader("Иконка и звук"));
+                items.add(UItem.asHeader("Иконка"));
                 items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения"));
-                items.add(UItem.asButton(ID_SOUND, R.drawable.msg_unmute, "Звук уведомлений", SladkiyExtras.SOUND_NAMES[SladkiyExtras.currentSound()]));
                 items.add(UItem.asShadow("Иконки — внизу экрана «Оформление»."));
                 items.add(UItem.asButton(ID_RESET_LOOK, R.drawable.msg_retry, "Сбросить внешний вид"));
                 items.add(UItem.asShadow(null));
@@ -431,6 +451,35 @@ public class SladkiySettingsActivity extends UniversalFragment {
 
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.id == ID_CAMERA || item.id == ID_MASK) {
+            boolean mask = item.id == ID_MASK;
+            choose(mask ? "Маска" : "Фильтр", mask ? SladkiyCamera.MASKS : SladkiyCamera.FILTERS, i -> SladkiyCamera.select(mask, i));
+            return;
+        }
+        if (item.id == ID_MATERIAL) {
+            SladkiyThemes.toggleMaterial(view);
+            listView.adapter.update(true);
+            return;
+        }
+        if (item.id == ID_DELIVERY) {
+            org.telegram.messenger.SladkiyDelivery.setEnabled(!org.telegram.messenger.SladkiyDelivery.enabled());
+            listView.adapter.update(true);
+            return;
+        }
+        if (item.id == ID_NOTIFICATIONS) {
+            android.app.Activity activity = getParentActivity();
+            if (activity != null) {
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:" + activity.getPackageName()));
+                if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    android.content.Intent n = new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, activity.getPackageName());
+                    if (n.resolveActivity(activity.getPackageManager()) != null) i = n;
+                }
+                activity.startActivity(i);
+            }
+            return;
+        }
         if (item.id >= ID_THEME && item.id - ID_THEME < SladkiyThemes.ALL.length) {
             SladkiyThemes.apply(SladkiyThemes.ALL[item.id - ID_THEME], view);
             listView.adapter.update(true);
@@ -629,14 +678,14 @@ public class SladkiySettingsActivity extends UniversalFragment {
                         .create());
                 return;
             case ID_SOUND:
-                showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
-                        .setTitle("Звук уведомлений")
-                        .setItems(SladkiyExtras.SOUND_NAMES, (d, which) -> {
-                            SladkiyExtras.setSound(which);
-                            SladkiyExtras.previewSound(which);
-                            listView.adapter.update(true);
-                        })
-                        .create());
+                choose("Звуки сообщений", SladkiyExtras.MODES, SladkiyExtras::setSoundMode);
+                return;
+            case ID_PREVIEW:
+                choose("Прослушать без изменений", SladkiyExtras.SOUND_NAMES, SladkiyExtras::previewSound);
+                return;
+            case ID_SWEET:
+                choose("Мелодия SladkiyGram", java.util.Arrays.copyOfRange(SladkiyExtras.SOUND_NAMES, 1, SladkiyExtras.SOUND_NAMES.length),
+                        i -> SladkiyExtras.setSound(i + 1));
                 return;
             default:
                 return;
@@ -771,12 +820,11 @@ public class SladkiySettingsActivity extends UniversalFragment {
             }
         }
         showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
-                .setTitle("Чаты с PIN")
+                .setTitle("Выбери чат, чтобы снять PIN")
                 .setItems(names, (d, which) -> {
-                    android.os.Bundle args = new android.os.Bundle();
                     long did = ids.get(which);
-                    if (did < 0) args.putLong("chat_id", -did); else args.putLong("user_id", did);
-                    presentFragment(new ChatActivity(args));
+                    org.telegram.messenger.AndroidUtilities.runOnUIThread(() ->
+                            SladkiyFeatures.toggleChatPin(this, did));
                 })
                 .create());
     }

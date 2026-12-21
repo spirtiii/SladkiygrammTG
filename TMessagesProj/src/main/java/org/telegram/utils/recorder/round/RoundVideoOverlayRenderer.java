@@ -246,6 +246,7 @@ final class RoundVideoOverlayRenderer {
     private final boolean compositionEnabled;
     private final boolean explicitTextureLod;
     private final CameraProgram cameraProgram;
+    private final CameraProgram directProgram;
     private final Program copyProgram;
     private final TemporalProgram temporalProgram;
     private final MixProgram mixProgram;
@@ -289,6 +290,8 @@ final class RoundVideoOverlayRenderer {
         this.compositionEnabled = compositionEnabled;
         explicitTextureLod = supportsExplicitTextureLod();
         cameraProgram = new CameraProgram(CAMERA_FRAGMENT_SHADER);
+        String direct = org.telegram.messenger.camera.SladkiyCamera.shader(CAMERA_FRAGMENT_SHADER, "vScreenTextureCoord");
+        directProgram = direct == CAMERA_FRAGMENT_SHADER ? cameraProgram : new CameraProgram(direct);
         copyProgram = new Program(
                 TEXTURE_VERTEX_SHADER,
                 COPY_FRAGMENT_SHADER
@@ -522,6 +525,7 @@ final class RoundVideoOverlayRenderer {
     }
 
     void release() {
+        if (directProgram != cameraProgram) directProgram.release();
         cameraProgram.release();
         copyProgram.release();
         if (temporalProgram != null) temporalProgram.release();
@@ -621,7 +625,7 @@ final class RoundVideoOverlayRenderer {
     ) {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
         GLES20.glViewport(0, 0, width, height);
-        bindCameraProgram(cameraProgram, textureMatrix);
+        bindCameraProgram(directProgram, textureMatrix);
         bindExternalTexture(0, cameraTexture);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
     }
@@ -1335,7 +1339,7 @@ final class RoundVideoOverlayRenderer {
         final int maskTextureHandle;
 
         MixProgram() {
-            super(MIX_FRAGMENT_SHADER);
+            super(org.telegram.messenger.camera.SladkiyCamera.shader(MIX_FRAGMENT_SHADER, "vScreenTextureCoord"));
             blurredTextureHandle = GLES20.glGetUniformLocation(program, "bTexture");
             maskTextureHandle = GLES20.glGetUniformLocation(program, "mTexture");
             GLES20.glUseProgram(program);
@@ -1360,7 +1364,7 @@ final class RoundVideoOverlayRenderer {
         TransitionProgram(boolean compositionEnabled, boolean explicitTextureLod) {
             super(
                     TEXTURE_VERTEX_SHADER,
-                    createTransitionFragmentShader(compositionEnabled, explicitTextureLod)
+                    org.telegram.messenger.camera.SladkiyCamera.shader(createTransitionFragmentShader(compositionEnabled, explicitTextureLod), "vTextureCoord")
             );
             oldMipTextureHandle = GLES20.glGetUniformLocation(program, "omTexture");
             newTextureHandle = GLES20.glGetUniformLocation(program, "nTexture");

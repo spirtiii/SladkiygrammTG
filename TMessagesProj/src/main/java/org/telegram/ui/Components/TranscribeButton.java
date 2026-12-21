@@ -671,6 +671,14 @@ public class TranscribeButton {
         );
     }
 
+    public static boolean requestForSummary(MessageObject message) {
+        if (isTranscribing(message)) return true;
+        if (!useLocal(message) && (isSecret(message) ||
+                !UserConfig.getInstance(message.currentAccount).isPremium() && !canTranscribeTrial(message))) return false;
+        transcribePressed(message, true, null);
+        return true;
+    }
+
     private static void transcribePressed(MessageObject messageObject, boolean open, ChatMessageCell.ChatMessageCellDelegate delegate) {
         if (messageObject == null || messageObject.messageOwner == null || !messageObject.isSent()) {
             return;
