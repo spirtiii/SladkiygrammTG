@@ -296,8 +296,7 @@ public class ConnectionsManager extends BaseController {
         if (preferences.contains("pushConnection")) {
             return preferences.getBoolean("pushConnection", true);
         } else {
-            // This client has its own package and cannot depend on Telegram's FCM delivery.
-            // Keep the native push connection unless the user explicitly switched it off.
+            // SladkiyGram: у мода свой пакет, на push от Telegram рассчитывать нельзя — держим своё соединение, пока его не выключили
             return true;
         }
     }

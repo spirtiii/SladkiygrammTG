@@ -2458,6 +2458,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (dialog == null || !isDialogPinned(dialog) || DialogObject.isFolderDialogId(dialogId)) {
                 return false;
             }
+            if (parentPage.dialogsType != 7 && parentPage.dialogsType != 8 && source.itemView instanceof DialogCell // SladkiyGram: закрепы телефона не мешаем с серверными
+                    && org.telegram.messenger.SladkiyPins.isLocal(currentAccount, dialog) != org.telegram.messenger.SladkiyPins.isLocal(currentAccount, getMessagesController().dialogs_dict.get(((DialogCell) source.itemView).getDialogId()))) {
+                return false;
+            }
             int fromIndex = source.getAdapterPosition();
             int toIndex = target.getAdapterPosition();
             if (parentPage.listView.getItemAnimator() == null) {
@@ -3948,9 +3952,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (undoView != null) {
                         undoView.showWithAction(did, UndoView.ACTION_REMOVED_FROM_FOLDER, neverShow.size(), filter, null, null);
                     }
-                    hideActionMode(false);
-                } else if (id == org.telegram.messenger.SladkiyPins.MENU) {
-                    org.telegram.messenger.SladkiyPins.toggle(currentAccount, new ArrayList<>(selectedDialogs), false);
                     hideActionMode(false);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
@@ -6701,7 +6702,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         ActionBarMenuItem otherItem = actionMode.addItemWithWidth(0, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
         actionMode.addView(new View(getContext()), LayoutHelper.createLinear(5, LayoutHelper.MATCH_PARENT));
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
-        if (folderId == 0) otherItem.addSubItem(org.telegram.messenger.SladkiyPins.MENU, R.drawable.msg_pin, "Закрепить / открепить на устройстве");
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         removeFromFolderItem = otherItem.addSubItem(remove_from_folder, R.drawable.msg_removefolder, LocaleController.getString(R.string.FilterRemoveFrom));
@@ -8731,6 +8731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     maxPinnedCount = getMessagesController().config.maxPinnedDialogsCountDefault.get();
                 }
             }
+            if (folderId == 0 && filter == null) maxPinnedCount = Integer.MAX_VALUE; // SladkiyGram: закреп без лимита
             hasPinAction[0] = !(newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount);
         }
 
@@ -9313,7 +9314,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (filter != null) {
             return filter.pinnedDialogs.indexOfKey(dialog.id) >= 0;
         }
-        return dialog.pinned;
+        return dialog.pinned || org.telegram.messenger.SladkiyPins.isLocal(currentAccount, dialog); // SladkiyGram
     }
 
     private void performSelectedDialogsAction(ArrayList<Long> selectedDialogs, int action, boolean alert, boolean longPress) {
@@ -9411,12 +9412,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 maxPinnedCount = getUserConfig().isPremium() ? getMessagesController().config.dialogFiltersPinnedLimitPremium.get() : getMessagesController().config.dialogFiltersPinnedLimitDefault.get();
             }
+            if (folderId == 0 && filter == null) maxPinnedCount = Integer.MAX_VALUE; // SladkiyGram: закреп без лимита
             if (newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount) {
                 if (folderId != 0 || filter != null) {
                     AlertsCreator.showSimpleAlert(DialogsActivity.this, LocaleController.formatString("PinFolderLimitReached", R.string.PinFolderLimitReached, LocaleController.formatPluralString("Chats", maxPinnedCount)));
                 } else {
-                    org.telegram.messenger.SladkiyPins.toggle(currentAccount, new ArrayList<>(selectedDialogs), true);
-                    hideActionMode(false);
+                    LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(this, getParentActivity(), LimitReachedBottomSheet.TYPE_PIN_DIALOGS, currentAccount, null);
+                    showDialog(limitReachedBottomSheet);
                 }
                 return;
             }

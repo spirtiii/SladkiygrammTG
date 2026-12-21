@@ -469,7 +469,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         frameLayout.setClipToPadding(false);
         frameLayout.setClipChildren(false);
         setContentView(frameLayout);
-        if (savedInstanceState == null) SladkiySplash.show(this);
+        if (savedInstanceState == null) SladkiySplash.show(this); // SladkiyGram: заставка
         rootAnimatedInsetsListener = new WindowAnimatedInsetsProvider(frameLayout);
         PipCoordinator.getInstance().onActivityCreate(this, createActivityVisibilityController(false));
 
@@ -1262,7 +1262,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (!ApplicationLoader.mainInterfacePaused) {
             ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
-        org.telegram.messenger.SladkiyDelivery.resume();
+            org.telegram.messenger.SladkiyDelivery.resume(); // SladkiyGram: доставка
         }
         if (UserConfig.getInstance(account).unacceptedTermsOfService != null) {
             showTosActivity(account, UserConfig.getInstance(account).unacceptedTermsOfService);
@@ -7238,6 +7238,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         org.telegram.messenger.SladkiyFeatures.onActivityResume(this); // SladkiyGram
+        org.telegram.messenger.SladkiyMonet.onResume(this); // SladkiyGram: Material You по обоям
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
@@ -7291,8 +7292,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         }
         ConnectionsManager.getInstance(currentAccount).setAppPaused(false, false);
-        org.telegram.messenger.SladkiyDelivery.resume();
-        frameLayout.post(() -> org.telegram.messenger.SladkiyThemes.refreshMaterial(frameLayout, false));
+        org.telegram.messenger.SladkiyDelivery.resume(); // SladkiyGram: доставка
         updateCurrentConnectionState(currentAccount);
         if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
             PhotoViewer.getInstance().onResume();
@@ -7403,7 +7403,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         AndroidUtilities.setPreferredMaxRefreshRate(getWindow());
         super.onConfigurationChanged(newConfig);
         PipCoordinator.getInstance().onConfigurationChanged(newConfig);
-        if (frameLayout != null) frameLayout.post(() -> org.telegram.messenger.SladkiyThemes.refreshMaterial(frameLayout, false));
+        org.telegram.messenger.SladkiyMonet.onResume(this); // SladkiyGram: сменился светлый/тёмный режим
         AndroidUtilities.resetTabletFlag();
         invalidateTabletMode();
         checkLayout();

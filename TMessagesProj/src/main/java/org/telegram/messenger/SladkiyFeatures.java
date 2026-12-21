@@ -40,11 +40,6 @@ import java.util.Set;
  */
 public class SladkiyFeatures {
 
-    public static final int MENU_PLUGINS = 0x5a1001;
-    public static final int MENU_CHAT_PIN = 0x5a1002;
-    public static final int MENU_TEXT_STYLE = 0x5a1003;
-    public static final int MENU_VOICE = 0x5a1004;
-
     /** Меню чата: быстро выбрать эффект войсченджера. */
     public static void chooseVoice(BaseFragment fragment) {
         if (fragment == null || fragment.getParentActivity() == null) return;

@@ -187,6 +187,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
     private Runnable videoRecordRunnable;
     private DecelerateInterpolator interpolator = new DecelerateInterpolator(1.5f);
     private FrameLayout cameraPanel;
+    private ImageView sgFilterButton; // SladkiyGram
+    private SladkiyCameraPicker sgPicker; // SladkiyGram
     private ShutterButton shutterButton;
     private ZoomControlView zoomControlView;
     private AnimatorSet zoomControlAnimation;
@@ -1243,6 +1245,24 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         container.addView(recordTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 16, 0, 0));
 
         cameraPanel = new FrameLayout(context) {
+            // SladkiyGram: кнопка фильтров появляется и исчезает вместе с панелью камеры
+            @Override
+            public void setAlpha(float alpha) {
+                super.setAlpha(alpha);
+                if (sgFilterButton == null) return;
+                sgFilterButton.setAlpha(alpha);
+                if (alpha < 0.5f) sgPicker.hide(false);
+            }
+
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                if (sgFilterButton == null) return;
+                boolean show = visibility == VISIBLE && org.telegram.messenger.SladkiyCamera.forPhoto();
+                sgFilterButton.setVisibility(show ? VISIBLE : GONE);
+                if (!show) sgPicker.hide(false);
+            }
+
             @Override
             protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                 int cx;
@@ -1279,6 +1299,16 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 }
             }
         };
+        // SladkiyGram: фильтры и маски
+        sgPicker = new SladkiyCameraPicker(context);
+        sgFilterButton = new ImageView(context);
+        sgFilterButton.setScaleType(ImageView.ScaleType.CENTER);
+        sgFilterButton.setImageResource(R.drawable.msg_mask);
+        sgFilterButton.setColorFilter(new PorterDuffColorFilter(0xffffffff, PorterDuff.Mode.SRC_IN));
+        sgFilterButton.setBackground(Theme.createCircleDrawable(dp(44), 0x66000000));
+        sgFilterButton.setContentDescription("Фильтры и маски");
+        sgFilterButton.setOnClickListener(v -> sgPicker.toggle());
+
         cameraPanel.setVisibility(View.GONE);
         cameraPanel.setAlpha(0.0f);
         container.addView(cameraPanel, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 126, Gravity.LEFT | Gravity.BOTTOM));
@@ -1307,6 +1337,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         zoomControlView.setVisibility(View.GONE);
         zoomControlView.setAlpha(0.0f);
         container.addView(zoomControlView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 50, Gravity.LEFT | Gravity.TOP, 0, 0, 0, 100 + 16));
+        container.addView(sgPicker, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT)); // SladkiyGram
+        container.addView(sgFilterButton, LayoutHelper.createFrame(44, 44)); // SladkiyGram
         zoomControlView.setDelegate(zoom -> {
             if (cameraView != null) {
                 cameraView.setZoom(cameraZoom = zoom);
@@ -1428,6 +1460,24 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                         return;
                     }
 //                    Pair<Integer, Integer> orientation = AndroidUtilities.getImageOrientation(cameraFile);
+                    // SladkiyGram: фильтр и маска на снятое фото
+                    if (org.telegram.messenger.SladkiyCamera.photoActive()) {
+                        Utilities.globalQueue.postRunnable(() -> {
+                            boolean ok = org.telegram.messenger.SladkiyCamera.processPhoto(cameraFile, orientation == -1 ? 0 : orientation);
+                            AndroidUtilities.runOnUIThread(() -> sgOnPhotoTaken(cameraFile, ok ? 0 : orientation, sameTakePictureOrientation));
+                        });
+                        return;
+                    }
+                    sgOnPhotoTaken(cameraFile, orientation, sameTakePictureOrientation);
+                });
+                cameraView.startTakePictureAnimation(true);
+            }
+
+            // SladkiyGram: остаток исходного обработчика снимка
+            private void sgOnPhotoTaken(File cameraFile, int orientation, boolean sameTakePictureOrientation) {
+                    if (parentAlert.destroyed) {
+                        return;
+                    }
                     mediaFromExternalCamera = false;
                     int width = 0, height = 0;
                     try {
@@ -1440,8 +1490,6 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                     MediaController.PhotoEntry photoEntry = new MediaController.PhotoEntry(0, lastImageId--, 0, cameraFile.getAbsolutePath(), orientation == -1 ? 0 : orientation, false, width, height, 0);
                     photoEntry.canDeleteAfter = true;
                     openPhotoViewer(photoEntry, sameTakePictureOrientation, false);
-                }, parentAlert.baseFragment instanceof ChatActivity);
-                cameraView.startTakePictureAnimation(true);
             }
 
 
@@ -2835,10 +2883,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         if (cameraView == null) {
             final boolean lazy = !LiteMode.isEnabled(LiteMode.FLAGS_CHAT);
             cameraView = new CameraViewInternal(getContext(), isCameraFrontfaceBeforeEnteringEditMode != null ? isCameraFrontfaceBeforeEnteringEditMode : parentAlert.openWithFrontFaceCamera, lazy);
+            cameraView.sgEffects = true; // SladkiyGram: фильтры и маски
             //if (lazy) {
             //    cameraView.setThumbDrawable(cameraViewItemDecoration.placeholderDrawable);
             //}
-            cameraView.sladkiyPhotoEffects = parentAlert.baseFragment instanceof ChatActivity;
             cameraView.setRecordFile(AndroidUtilities.generateVideoPath(parentAlert.baseFragment instanceof ChatActivity && ((ChatActivity) parentAlert.baseFragment).isSecretChat()));
             cameraView.setFocusable(true);
             cameraView.setFpsLimit(30);
@@ -4465,6 +4513,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 cameraPanel.measure(View.MeasureSpec.makeMeasureSpec(dp(126), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
             }
             return true;
+        } else if (view == sgPicker) { // SladkiyGram
+            int free = isPortrait ? width : width - dp(126 + 96);
+            sgPicker.measure(View.MeasureSpec.makeMeasureSpec(Math.min(free - dp(24), dp(480)), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.AT_MOST));
+            return true;
         } else if (view == zoomControlView) {
             if (isPortrait) {
                 zoomControlView.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(dp(50), View.MeasureSpec.EXACTLY));
@@ -4534,6 +4586,18 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                     zoomControlView.layout(right - dp(126 + 50) - navbar, 0, right - dp(126), height - navbar);
                 }
             }
+            return true;
+        } else if (view == sgFilterButton) { // SladkiyGram: правый верхний угол, в альбомной — левый
+            int x = isPortrait ? right - dp(12 + 44) : left + dp(12);
+            int y = AndroidUtilities.statusBarHeight + dp(10);
+            sgFilterButton.layout(x, y, x + dp(44), y + dp(44));
+            return true;
+        } else if (view == sgPicker) { // SladkiyGram: над кнопкой съёмки
+            int extra = cameraPhotoRecyclerView.getVisibility() == View.VISIBLE ? 96 : 0;
+            int free = isPortrait ? width : right - dp(126 + extra) - navbar;
+            int x = (free - sgPicker.getMeasuredWidth()) / 2;
+            int b = bottom - navbar - (isPortrait ? dp(126 + 8 + extra) : dp(16));
+            sgPicker.layout(x, b - sgPicker.getMeasuredHeight(), x + sgPicker.getMeasuredWidth(), b);
             return true;
         } else if (view == counterTextView) {
             int cx;

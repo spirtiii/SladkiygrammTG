@@ -367,7 +367,7 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                     MessagesController.DialogFilter filter = MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == 8 ? 1 : 0];
                     pinned = filter != null && filter.pinnedDialogs.indexOfKey(dialog.id) >= 0;
                 } else {
-                    pinned = dialog.pinned;
+                    pinned = dialog.pinned || org.telegram.messenger.SladkiyPins.isLocal(currentAccount, dialog); // SladkiyGram
                 }
                 isFolder = dialog.isFolder;
                 isForumCell = MessagesController.getInstance(currentAccount).isForum(dialog.id);
@@ -1271,6 +1271,8 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             int idx2 = filter.pinnedDialogs.get(toDialog.id);
             filter.pinnedDialogs.put(fromDialog.id, idx2);
             filter.pinnedDialogs.put(toDialog.id, idx1);
+        } else if (org.telegram.messenger.SladkiyPins.isLocal(currentAccount, fromDialog)) { // SladkiyGram
+            org.telegram.messenger.SladkiyPins.swap(currentAccount, fromDialog.id, toDialog.id);
         } else {
             int oldNum = fromDialog.pinnedNum;
             fromDialog.pinnedNum = toDialog.pinnedNum;

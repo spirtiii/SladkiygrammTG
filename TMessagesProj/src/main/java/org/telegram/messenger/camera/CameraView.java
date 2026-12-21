@@ -394,8 +394,6 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
         return true;
     }
 
-    public boolean sladkiyPhotoEffects;
-
     public CameraView(Context context, boolean frontface) {
         this(context, frontface, false);
     }
@@ -1206,7 +1204,11 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     private volatile float lastShapeTo;
     private volatile float shapeValue;
 
+    /** SladkiyGram: фильтры и маски только в камере вложений, в историях и сканере их нет. */
+    public volatile boolean sgEffects;
+
     public class CameraGLThread extends DispatchQueue {
+        private final org.telegram.messenger.SladkiyCamera.GlOverlay sgMask = new org.telegram.messenger.SladkiyCamera.GlOverlay(false); // SladkiyGram
 
         private final static int EGL_CONTEXT_CLIENT_VERSION = 0x3098;
         private final static int EGL_OPENGL_ES2_BIT = 4;
@@ -1379,8 +1381,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
             android.opengl.Matrix.setIdentityM(mSTMatrix[0], 0);
 
             int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, AndroidUtilities.readRes(R.raw.camera_vert));
-            String source = AndroidUtilities.readRes(R.raw.camera_frag);
-            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, sladkiyPhotoEffects ? SladkiyCamera.shader(source, "auv") : source);
+            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, org.telegram.messenger.SladkiyCamera.wrap(AndroidUtilities.readRes(R.raw.camera_frag))); // SladkiyGram: фильтр
             if (vertexShader != 0 && fragmentShader != 0) {
                 drawProgram = GLES20.glCreateProgram();
                 GLES20.glAttachShader(drawProgram, vertexShader);
@@ -1744,6 +1745,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 }
 
                 GLES20.glUseProgram(drawProgram);
+                org.telegram.messenger.SladkiyCamera.bind(drawProgram, sgEffects && org.telegram.messenger.SladkiyCamera.forPhoto()); // SladkiyGram: фильтр
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
                 GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, cameraTexture[i][0]);
                 if (drawnCameraTexture == -1) {
@@ -1838,6 +1840,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 GLES20.glUseProgram(0);
             }
 
+            if (sgEffects) sgMask.draw(drawnWidth, drawnHeight); // SladkiyGram: маска
             egl10.eglSwapBuffers(eglDisplay, eglSurface);
 
             if (blurSurfaceTexture != null && blurInited) {
@@ -2346,6 +2349,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
     }
 
     private class VideoRecorder implements Runnable {
+        private final org.telegram.messenger.SladkiyCamera.GlOverlay sgMask = new org.telegram.messenger.SladkiyCamera.GlOverlay(false); // SladkiyGram
 
         private static final String VIDEO_MIME_TYPE = "video/hevc";
         private static final String AUDIO_MIME_TYPE = "audio/mp4a-latm";
@@ -2781,6 +2785,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 }
 
                 GLES20.glUseProgram(drawProgram);
+                org.telegram.messenger.SladkiyCamera.bind(drawProgram, sgEffects && org.telegram.messenger.SladkiyCamera.forPhoto()); // SladkiyGram: фильтр
                 GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 12, vertexBuffer);
                 GLES20.glEnableVertexAttribArray(positionHandle);
                 GLES20.glVertexAttribPointer(textureHandle, 2, GLES20.GL_FLOAT, false, 8, textureBuffer);
@@ -2870,6 +2875,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
                 GLES20.glUseProgram(0);
             }
 
+            if (sgEffects) sgMask.draw(videoWidth, videoHeight); // SladkiyGram: маска
             EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, currentTimestamp);
             EGL14.eglSwapBuffers(eglDisplay, eglSurface);
         }
@@ -3135,7 +3141,7 @@ public class CameraView extends FrameLayout implements TextureView.SurfaceTextur
             textureBuffer.put(texData).position(0);
 
             int vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, AndroidUtilities.readRes(R.raw.camera_vert));
-            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, AndroidUtilities.readRes(R.raw.camera_frag));
+            int fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, org.telegram.messenger.SladkiyCamera.wrap(AndroidUtilities.readRes(R.raw.camera_frag))); // SladkiyGram: фильтр
             if (vertexShader != 0 && fragmentShader != 0) {
                 drawProgram = GLES20.glCreateProgram();
                 GLES20.glAttachShader(drawProgram, vertexShader);

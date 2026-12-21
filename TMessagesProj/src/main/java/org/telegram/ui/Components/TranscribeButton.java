@@ -671,6 +671,7 @@ public class TranscribeButton {
         );
     }
 
+    /** SladkiyGram: расшифровка для пересказа. false — расшифровать нечем. */
     public static boolean requestForSummary(MessageObject message) {
         if (isTranscribing(message)) return true;
         if (!useLocal(message) && (isSecret(message) ||

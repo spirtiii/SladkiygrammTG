@@ -245,16 +245,31 @@ public class SladkiyExtras {
                 .create());
     }
 
-    // ===================== сладкие звуки =====================
+    // ===================== звуки =====================
+    // Уведомления: github.com/akx/Notifications (CC0 / CC BY 3.0). Звуки в чате: github.com/romainsimon/uisfx (CC0).
 
     public static final String[] MODES = {"Выключены", "Telegram", "SladkiyGram"};
-    public static final String[] SOUND_NAMES = {"Telegram", "Конфетка", "Карамель", "Пузырьки", "Волшебство", "Роса", "Слива", "Шёлк"};
-    private static final int[] SOUNDS = {R.raw.sound_in, R.raw.sg_sound_candy, R.raw.sg_sound_caramel, R.raw.sg_sound_bubble,
-            R.raw.sg_sound_magic, R.raw.sg_sound_dew, R.raw.sg_sound_plum, R.raw.sg_sound_silk};
+    public static final String[] TONE_NAMES = {"Вежливый", "Стекло", "Аккорд", "Спокойный", "Облако", "Кото", "Блеск",
+            "Свист", "Как дела", "Сонар", "Тук-тук"};
+    private static final int[] TONES = {R.raw.sg_n_polite, R.raw.sg_n_glass, R.raw.sg_n_chord, R.raw.sg_n_calm, R.raw.sg_n_cloud,
+            R.raw.sg_n_koto, R.raw.sg_n_glisten, R.raw.sg_n_whistle, R.raw.sg_n_wahsup, R.raw.sg_n_sonar, R.raw.sg_n_taptap};
+    public static final String[] PACK_NAMES = {"Мягкий", "Минимал", "Стекло", "Природный", "Резиновый", "Мечта"};
+    private static final int[] PACK_IN = {R.raw.sg_c_soft_in, R.raw.sg_c_minimal_in, R.raw.sg_c_glass_in,
+            R.raw.sg_c_organic_in, R.raw.sg_c_rubber_in, R.raw.sg_c_dreamy_in};
+    private static final int[] PACK_OUT = {R.raw.sg_c_soft_out, R.raw.sg_c_minimal_out, R.raw.sg_c_glass_out,
+            R.raw.sg_c_organic_out, R.raw.sg_c_rubber_out, R.raw.sg_c_dreamy_out};
 
-    public static int currentSound() {
-        int value = prefs().getInt("sound", 5);
-        return value > 0 && value < SOUNDS.length ? value : 5;
+    private static int index(String key, int length) {
+        int value = prefs().getInt(key, 0);
+        return value >= 0 && value < length ? value : 0;
+    }
+
+    public static int tone() {
+        return index("tone", TONES.length);
+    }
+
+    public static int chatPack() {
+        return index("chatPack", PACK_IN.length);
     }
 
     public static int soundMode() {
@@ -262,32 +277,41 @@ public class SladkiyExtras {
         return mode >= 0 && mode < MODES.length ? mode : 1;
     }
 
+    /** Звук в открытом чате. */
     public static int chatSound(boolean sent) {
-        return soundMode() == 2 ? (sent ? R.raw.sg_sound_send : SOUNDS[currentSound()])
-                : (sent ? R.raw.sound_out : R.raw.sound_in);
+        if (soundMode() != 2) return sent ? R.raw.sound_out : R.raw.sound_in;
+        return (sent ? PACK_OUT : PACK_IN)[chatPack()];
     }
 
-    // Local override. Never send device-specific resource IDs to the Telegram server.
+    /** Звук уведомления. Настройки отдельных чатов (custom) не трогаем, на сервер путь не уходит. */
     public static String notificationSound(String original, boolean custom) {
         int mode = soundMode();
         if (mode == 0) return "NoSound";
         if (custom || "NoSound".equalsIgnoreCase(original)) return original;
+        String own = "android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/";
         if (mode == 2) {
-            Context c = ApplicationLoader.applicationContext;
-            return "android.resource://" + c.getPackageName() + "/raw/" + c.getResources().getResourceEntryName(SOUNDS[currentSound()]);
+            return own + "raw/" + ApplicationLoader.applicationContext.getResources().getResourceEntryName(TONES[tone()]);
         }
-        // Older versions saved the built-in SladkiyGram tones in the notification preferences.
-        return original != null && original.startsWith("android.resource://" + ApplicationLoader.applicationContext.getPackageName() + "/")
-                ? "Default" : original;
+        // старые версии записывали свой звук прямо в настройки уведомлений
+        return original != null && original.startsWith(own) ? "Default" : original;
     }
 
-    public static void setSound(int index) {
-        prefs().edit().putInt("sound", index).apply();
-        setSoundMode(2);
+    public static void setTone(int index) {
+        prefs().edit().putInt("tone", index).apply();
+        applySounds();
+    }
+
+    public static void setChatPack(int index) {
+        prefs().edit().putInt("chatPack", index).apply();
+        applySounds();
     }
 
     public static void setSoundMode(int mode) {
         prefs().edit().putInt("soundMode", mode).apply();
+        applySounds();
+    }
+
+    private static void applySounds() {
         int[] types = {NotificationsController.TYPE_PRIVATE, NotificationsController.TYPE_GROUP, NotificationsController.TYPE_CHANNEL};
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (!UserConfig.getInstance(a).isClientActivated()) continue;
@@ -299,18 +323,39 @@ public class SladkiyExtras {
     }
 
     private static android.media.MediaPlayer preview;
-    public static void previewSound(int index) {
-        if (index < 0 || index >= SOUNDS.length) return;
+
+    public static void previewTone(int index) {
+        play(TONES[index], 0);
+    }
+
+    /** Сначала звук отправки, потом звук ответа. */
+    public static void previewPack(int index) {
+        play(PACK_OUT[index], PACK_IN[index]);
+    }
+
+    public static void stopPreview() {
+        if (preview != null) {
+            preview.release();
+            preview = null;
+        }
+    }
+
+    private static void play(int first, int next) {
         try {
-            if (preview != null) preview.release();
-            preview = android.media.MediaPlayer.create(ApplicationLoader.applicationContext, SOUNDS[index]);
-            if (preview != null) {
-                preview.setOnCompletionListener(mp -> {
-                    mp.release();
-                    if (mp == preview) preview = null;
-                });
-                preview.start();
-            }
+            stopPreview();
+            android.media.MediaPlayer player = android.media.MediaPlayer.create(ApplicationLoader.applicationContext, first);
+            preview = player;
+            if (player == null) return;
+            player.setOnCompletionListener(mp -> {
+                if (mp != preview) return;
+                stopPreview();
+                if (next != 0) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (preview == null) play(next, 0);
+                    }, 250);
+                }
+            });
+            player.start();
         } catch (Exception e) {
             FileLog.e(e);
         }

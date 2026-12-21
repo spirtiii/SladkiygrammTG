@@ -26,11 +26,11 @@ import java.util.ArrayList;
 /** SladkiyGram: список плагинов. */
 public class SladkiyPluginsActivity extends UniversalFragment {
 
-    private static final int ID_EDITOR = 5;
     private static final int ID_ADD = 1;
     private static final int ID_HOWTO = 2;
     private static final int ID_RELOAD = 3;
     private static final int ID_STORE = 4;
+    private static final int ID_NEW = 5; // SladkiyGram 6.2: редактор кода
     private static final int ID_PLUGIN = 1000;
 
     private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
@@ -99,10 +99,10 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         if (plugins.isEmpty()) {
             items.add(UItem.asShadow("Плагинов пока нет."));
         } else {
-            items.add(UItem.asShadow("Переключатель справа включает плагин. Нажми на название — откроются описание и настройки. Удерживай, чтобы удалить."));
+            items.add(UItem.asShadow("Переключатель справа включает плагин. Нажми на название — откроются описание и настройки. Удерживай, чтобы править код или удалить."));
         }
         items.add(UItem.asButton(ID_STORE, R.drawable.msg_addbot, "Магазин плагинов"));
-        items.add(UItem.asButton(ID_EDITOR, R.drawable.msg_edit, "Написать плагин"));
+        items.add(UItem.asButton(ID_NEW, R.drawable.msg_edit, "Написать новый плагин"));
         items.add(UItem.asButton(ID_ADD, R.drawable.msg_add, "Добавить по ссылке"));
         items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
         items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
@@ -124,13 +124,11 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             return;
         }
         switch (item.id) {
-            case ID_EDITOR:
-                showDialog(new AlertDialog.Builder(getParentActivity()).setTitle("Новый плагин")
-                        .setItems(new String[]{"Python", "JavaScript"}, (d, i) ->
-                                presentFragment(new SladkiyEditorActivity(null, i == 0))).create());
-                break;
             case ID_ADD:
                 showAddDialog();
+                break;
+            case ID_NEW:
+                SladkiyPluginEditorActivity.createNew(this);
                 break;
             case ID_STORE:
                 presentFragment(new SladkiyStoreActivity());
@@ -155,13 +153,22 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         if (item.id >= ID_PLUGIN && item.id - ID_PLUGIN < plugins.size()) {
             SladkiyJs.Plugin p = plugins.get(item.id - ID_PLUGIN);
             showDialog(new AlertDialog.Builder(getParentActivity())
-                    .setTitle("Удалить плагин?")
-                    .setMessage(p.name)
-                    .setPositiveButton("Удалить", (d, w) -> {
-                        SladkiyPlugins.delete(p.id);
-                        refresh();
+                    .setTitle(p.name)
+                    .setItems(new CharSequence[]{"Редактировать код", "Удалить"}, (d, w) -> {
+                        if (w == 0) {
+                            presentFragment(new SladkiyPluginEditorActivity(p.id));
+                            return;
+                        }
+                        showDialog(new AlertDialog.Builder(getParentActivity())
+                                .setTitle("Удалить плагин?")
+                                .setMessage(p.name)
+                                .setPositiveButton("Удалить", (d2, w2) -> {
+                                    SladkiyPlugins.delete(p.id);
+                                    refresh();
+                                })
+                                .setNegativeButton("Отмена", null)
+                                .create());
                     })
-                    .setNegativeButton("Отмена", null)
                     .create());
             return true;
         }

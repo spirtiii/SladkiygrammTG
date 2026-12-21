@@ -3399,6 +3399,7 @@ public class NotificationsController extends BaseController implements Notificat
         }
     }
 
+    /** SladkiyGram: забыть загруженные звуки чата, чтобы взять новые. */
     public void resetSladkiySounds() {
         notificationsQueue.postRunnable(() -> {
             if (soundPool != null) {
@@ -3411,7 +3412,7 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void playInChatSound() {
-        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) {
+        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) { // SladkiyGram
             return;
         }
         try {
@@ -3447,7 +3448,7 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     if (soundIn == 0 && !soundInLoaded) {
                         soundInLoaded = true;
-                        soundIn = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(false), 1);
+                        soundIn = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(false), 1); // SladkiyGram
                     }
                     if (soundIn != 0) {
                         try {
@@ -4576,7 +4577,7 @@ public class NotificationsController extends BaseController implements Notificat
                 soundPath = customSoundPath;
                 isDefault = false;
             }
-            if (!story) {
+            if (!story) { // SladkiyGram: свой звук уведомлений
                 String localSound = SladkiyExtras.notificationSound(soundPath, !TextUtils.isEmpty(customSoundPath));
                 if (!TextUtils.equals(soundPath, localSound)) isInternalSoundFile = false;
                 soundPath = localSound;
@@ -6016,7 +6017,7 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     public void playOutChatSound() {
-        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) {
+        if (!inChatSoundEnabled || SladkiyExtras.soundMode() == 0 || MediaController.getInstance().isRecordingAudio()) { // SladkiyGram
             return;
         }
         try {
@@ -6046,7 +6047,7 @@ public class NotificationsController extends BaseController implements Notificat
                 }
                 if (soundOut == 0 && !soundOutLoaded) {
                     soundOutLoaded = true;
-                    soundOut = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(true), 1);
+                    soundOut = soundPool.load(ApplicationLoader.applicationContext, SladkiyExtras.chatSound(true), 1); // SladkiyGram
                 }
                 if (soundOut != 0) {
                     try {

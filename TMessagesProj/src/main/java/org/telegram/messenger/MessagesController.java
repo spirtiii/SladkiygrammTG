@@ -10665,7 +10665,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             } else {
                 boolean found = false;
-                // Local display order must never alter the server pagination offset.
+                // SladkiyGram: закрепы телефона не должны сбивать подгрузку чатов с сервера
                 boolean useOriginal = folderId == 0 && sgLocalOrder;
                 ArrayList<TLRPC.Dialog> dialogs = useOriginal ? allDialogs : getDialogs(folderId);
                 for (int a = dialogs.size() - 1; a >= 0; a--) {
@@ -15463,6 +15463,7 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean pinDialog(long dialogId, boolean pin, TLRPC.InputPeer peer, long taskId) {
         TLRPC.Dialog dialog = dialogs_dict.get(dialogId);
+        if (SladkiyPins.onPin(this, dialog, pin)) return true; // SladkiyGram: закреп без лимита
         if (dialog == null || dialog.pinned == pin) {
             return dialog != null;
         }
@@ -20647,7 +20648,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
     
     
-    private boolean sgLocalOrder;
+    private boolean sgLocalOrder; // SladkiyGram: список чатов показан с закрепами телефона
 
     public void sortDialogs(LongSparseArray<TLRPC.Chat> chatsDict) {
         if (chatsDict == null && ApplicationLoader.mainInterfacePaused) {
@@ -20867,7 +20868,7 @@ public class MessagesController extends BaseController implements NotificationCe
             }
         }
 
-        sgLocalOrder = SladkiyPins.order(currentAccount, dialogsByFolder.get(0));
+        sgLocalOrder = SladkiyPins.order(currentAccount, dialogsByFolder.get(0)); // SladkiyGram: закреп без лимита
         hasArchivedChats = dialogsByFolder.get(1, null) != null;
 
         for (int b = 0; b < selectedDialogFilter.length; b++) {

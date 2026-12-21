@@ -49,7 +49,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
   - `SladkiyThemes`: 10 сладких тем.
   - `SladkiyEdits`: «было:» под изменёнными сообщениями.
-  - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, звуки, пузыри.
+  - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, пузыри, звуки (мелодии `res/raw/sg_n_*`, наборы чата `sg_c_*_in/out`).
   - `SladkiyParticles`: живой фон.
   - `SladkiyBackup`: резервная копия и значки 🍬.
   - `SladkiyTranslate`: ML Kit с запасным онлайн-переводом.
@@ -65,7 +65,15 @@ SladkiyGram — мод официального Telegram для Android (фор�
     `JavaAudioDeviceModule.sgCaptureProcessor` в `TMessagesProj_Modules/webrtc` (вызов в `WebRtcAudioRecord`),
     при включённом эффекте `CallAudioDevice.getMode` форсирует Java-модуль; голосовые — `MediaController` и
     `AudioCapture`; кружки — `RoundVideoCodecRecorder` и `CameraView`.
+  - `SladkiyChatTools`: единый пункт «SladkiyGram» в меню ⋮ чата (новое для чата добавляй туда, а не отдельными пунктами),
+    шаблоны ответов, действие на двойной тап.
+  - `SladkiySummary`: пересказ на устройстве, расшифровку голосовых берёт через `TranscribeButton.requestForSummary`.
+  - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay`, лицо ищет FaceDetector).
+    Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
+  - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
+  - `SladkiyDelivery`: служба фоновой доставки (по желанию).
 - `TMessagesProj/src/main/java/org/telegram/ui/`:
+  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка. `Components/SladkiyCameraPicker`: панель фильтров и масок.
   - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
   - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
 - `TMessagesProj_AppStandalone/src/main/python/`:
@@ -84,6 +92,8 @@ SladkiyGram — мод официального Telegram для Android (фор�
 ## Решения и ограничения
 - Сохранять исчезающие и одноразовые фото и видео **не делаем**: это нарушает ожидания отправителя.
   Владелец просил дважды, ответ остаётся тем же.
+- Звуки **сами не генерируем**, так решил владелец: только готовые из открытых библиотек. Сейчас это akx/Notifications
+  (CC BY 3.0 / CC0) и UISFX (CC0), указаны в README. bencho.dev не подходит: скачивание только в платной версии.
 - Реализовано на устройстве не всё проверено. Бесплатная расшифровка голосовых зависит от моделей,
   которые выдаёт сервер. Размытие в движении работает только на Android 12+.
 - В песочнице `gh secret` недоступен через прокси, а запуск и просмотр сборок работают.
@@ -92,16 +102,14 @@ SladkiyGram — мод официального Telegram для Android (фор�
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 
 ## Предложено, но ещё не сделано (ждёт выбора владельца)
-1. Действие на двойной тап по сообщению (ответить / копировать / переслать).
-2. Таймер самоуничтожения своих сообщений.
-3. Прослушать голосовое без отметки «прослушано».
-4. Свои вкладки-папки с эмодзи.
-5. Автосмена тёмной и светлой темы по времени.
-6. Тема дня.
-7. Шаблоны быстрых ответов.
-8. Поиск по удалённым и изменённым.
-9. Счётчик сообщений за день.
-10. Конфетная анимация при отправке.
-11. Пароль на приложение (отпечаток пальца).
+1. Таймер самоуничтожения своих сообщений.
+2. Прослушать голосовое без отметки «прослушано».
+3. Свои вкладки-папки с эмодзи.
+4. Автосмена тёмной и светлой темы по времени.
+5. Тема дня.
+6. Поиск по удалённым и изменённым.
+7. Счётчик сообщений за день.
+8. Конфетная анимация при отправке.
+9. Пароль на приложение (отпечаток пальца).
 
-Последний выпуск: 6.1 (войсченджер), сборка build-14.
+Последний выпуск: 6.2, сборка build-15. Готовится 6.3.

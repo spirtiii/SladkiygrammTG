@@ -11,11 +11,15 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+/** SladkiyGram: короткая заставка при холодном запуске (выключается в «Анимациях»). */
 final class SladkiySplash {
+    static final String KEY = "splash";
     private static boolean shown;
+
     static void show(Activity activity) {
         if (shown) return;
         shown = true;
+        if (!org.telegram.messenger.SladkiyFeatures.bool(KEY, true)) return;
         if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
         FrameLayout root = new FrameLayout(activity);
         root.setImportantForAccessibility(FrameLayout.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);

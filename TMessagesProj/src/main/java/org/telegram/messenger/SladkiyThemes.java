@@ -72,72 +72,11 @@ public class SladkiyThemes {
                 info.addSladkiyAccent(s.id, s.accent, s.out1, s.out2, s.out3, s.out4, s.bg, s.bg1, s.bg2, s.bg3);
             }
         }
-        if (android.os.Build.VERSION.SDK_INT >= 31) materialAccent(info, night);
         SladkiyFeatures.addCustomAccent(info, night); // 🎨 «Своя» тема из конструктора
+        SladkiyMonet.addAccent(info, night); // Material You
     }
 
     /** Включить тему с красивой анимацией «раскрытия» из точки нажатия. */
-    private static void materialAccent(Theme.ThemeInfo info, boolean night) {
-        android.content.Context c = ApplicationLoader.applicationContext;
-        if (c == null || android.os.Build.VERSION.SDK_INT < 31) return;
-        int id = night ? 74 : 73;
-        int accent = c.getColor(night ? android.R.color.system_accent1_200 : android.R.color.system_accent1_600);
-        int out = c.getColor(night ? android.R.color.system_accent1_700 : android.R.color.system_accent1_100);
-        int out2 = c.getColor(night ? android.R.color.system_accent2_700 : android.R.color.system_accent2_100);
-        int bg = c.getColor(night ? android.R.color.system_neutral1_900 : android.R.color.system_neutral1_50);
-        int bg2 = c.getColor(night ? android.R.color.system_neutral2_800 : android.R.color.system_neutral2_100);
-        int bg3 = c.getColor(night ? android.R.color.system_accent2_900 : android.R.color.system_accent2_50);
-        Theme.ThemeAccent a = info.themeAccentsMap.get(id);
-        if (a == null) {
-            info.addSladkiyAccent(id, accent, out, out2, out, out2, bg, bg2, bg3, bg);
-        } else {
-            a.accentColor = accent;
-            a.myMessagesAccentColor = a.myMessagesGradientAccentColor2 = out;
-            a.myMessagesGradientAccentColor1 = a.myMessagesGradientAccentColor3 = out2;
-            a.backgroundOverrideColor = a.backgroundGradientOverrideColor3 = bg;
-            a.backgroundGradientOverrideColor1 = bg2;
-            a.backgroundGradientOverrideColor2 = bg3;
-        }
-    }
-
-    public static boolean materialEnabled() {
-        return android.os.Build.VERSION.SDK_INT >= 31 && (currentId() == 73 || currentId() == 74);
-    }
-
-    public static void toggleMaterial(View from) {
-        if (materialEnabled()) {
-            int previous = MessagesController.getGlobalMainSettings().getInt("sgBeforeMaterial", 0);
-            if (previous == SladkiyFeatures.THEME_DAY_ID || previous == SladkiyFeatures.THEME_NIGHT_ID) {
-                SladkiyFeatures.applyCustomTheme(from);
-                return;
-            }
-            for (Sweet s : ALL) if (s.id == previous) { apply(s, from); return; }
-            apply(Theme.isCurrentThemeDark() ? ALL[0] : ALL[5], from);
-        } else {
-            MessagesController.getGlobalMainSettings().edit().putInt("sgBeforeMaterial", currentId()).putInt("sladkiy_theme", 73).apply();
-            refreshMaterial(from, true);
-        }
-    }
-
-    public static void refreshMaterial(View view, boolean force) {
-        if (!materialEnabled() || android.os.Build.VERSION.SDK_INT < 31) return;
-        android.content.Context c = ApplicationLoader.applicationContext;
-        boolean night = (c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        int id = night ? 74 : 73;
-        Theme.ThemeInfo info = Theme.getTheme(night ? "Night" : "Day");
-        if (info == null) return;
-        int palette = java.util.Arrays.hashCode(new int[]{c.getColor(android.R.color.system_accent1_600),
-                c.getColor(android.R.color.system_accent2_100), c.getColor(android.R.color.system_neutral1_900), id});
-        android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
-        if (!force && prefs.getInt("sgPalette", 0) == palette && info.currentAccentId == id && Theme.getActiveTheme() == info) return;
-        materialAccent(info, night);
-        info.setCurrentAccentId(id);
-        prefs.edit().putInt("sgPalette", palette).putInt("sladkiy_theme", id).apply();
-        Theme.saveThemeAccents(info, true, false, true, false);
-        Theme.switchThemeWithReveal(info, false, id, view);
-    }
-
     public static void apply(Sweet s, View from) {
         Theme.ThemeInfo info = Theme.getTheme(s.dark ? "Night" : "Day");
         if (info == null) return;
@@ -153,9 +92,9 @@ public class SladkiyThemes {
 
     /** Название включённой сладкой темы для подписи в настройках. */
     public static String currentName() {
-        if (materialEnabled()) return "Material You";
         int id = currentId();
         if (id == SladkiyFeatures.THEME_DAY_ID || id == SladkiyFeatures.THEME_NIGHT_ID) return "своя тема";
+        if (SladkiyMonet.isMonetId(id)) return "Material You";
         for (Sweet st : ALL) {
             if (st.id == id) return st.name;
         }
