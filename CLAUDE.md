@@ -24,6 +24,8 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Веб-версия: `web/sladkiy-web.patch` накладывается поверх Ajaxy/telegram-tt
   (коммит 37a8b9bbb9e62ca712076eb5a40799ebfd5405e9). `web.yml` выкладывает её на
   https://spirtiii.github.io/SladkiygrammTG/ (Node 24, `npx -y npm@12 install`).
+  Свои модули лежат в `src/sladkiy` (config, ghost, candy, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
+  Веб можно выложить отдельно от приложения: в `main` должны попасть только `web/**` и `web.yml`, тогда APK не собирается.
 
 ## Перенос на новые версии Telegram
 - `sladkiy/UPSTREAM` хранит коммит и версию upstream, на которых основан мод.
@@ -57,7 +59,11 @@ SladkiyGram — мод официального Telegram для Android (фор�
     Скрытые чаты, чаты под PIN и исчезающие сообщения туда не попадают.
   - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка).
   - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
-  - `SladkiyThemes`: 10 сладких тем.
+  - `SladkiyThemes`: 10 сладких тем — рисованный фон (`assets/sladkiy_themes`) и палитра на всё приложение. Хуки в `Theme.java`:
+    `fillAccentColors` (серые цвета стандартной темы переходят на палитру), `createBackgroundDrawable` и `getThemedWallpaper` (фон
+    узнаётся по цветам, свои обои пользователя главнее). Выбор — `Components/SladkiyThemePicker`.
+    Исходники рисунков и цветов — `sladkiy/art`: `themes.json`, `art.js`, `node render.js out` рисует WebP,
+    `python3 check.py` проверяет контраст и сверяет цвета с Java. Меняешь тему — меняй её и в приложении, и в вебе.
   - `SladkiyEdits`: «было:» под изменёнными сообщениями.
   - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, пузыри, звуки (мелодии `res/raw/sg_n_*`, наборы чата `sg_c_*_in/out`).
   - `SladkiyParticles`: живой фон.
@@ -120,4 +126,5 @@ SladkiyGram — мод официального Telegram для Android (фор�
 
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 6.5 (следом за 6.4, build-17). В рабочей ветке 6.6: заставка в цвет темы.
+Последний выпуск: 6.5 (build-18), веб 1.2. В рабочей ветке 6.6 (заставка в цвет темы, новые темы) и веб 1.3 (новый запуск,
+конфета вместо крутилки, отдельный тумблер для голосовых, анимации, новые темы).

@@ -628,6 +628,7 @@ public class Theme {
             applyCalculatedArticleCodeColors(currentColorsNoAccent, currentColors, isDarkTheme);
             org.telegram.messenger.SladkiyFeatures.applyThemeOverrides(id, currentColors); // SladkiyGram: конструктор темы
             org.telegram.messenger.SladkiyMonet.applyOverrides(id, currentColors); // SladkiyGram: Material You
+            org.telegram.messenger.SladkiyThemes.applyOverrides(id, currentColorsNoAccent, currentColors, themeAccentExclusionKeys); // SladkiyGram: палитры сладких тем
 
             return !isMyMessagesGradientColorsNear;
         }
@@ -9285,7 +9286,13 @@ public class Theme {
             int gradientToColor2 = currentColors.get(key_chat_wallpaper_gradient_to2);
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
 
-            if (backgroundColor != 0) {
+            final Drawable sladkiyWallpaper = backgroundColor != 0 ? org.telegram.messenger.SladkiyThemes.wallpaper(currentColors, false) : null; // SladkiyGram: рисованный фон темы
+            if (sladkiyWallpaper != null) {
+                settings.wallpaper = sladkiyWallpaper;
+                settings.isWallpaperMotion = false;
+                settings.isPatternWallpaper = false;
+                settings.isCustomTheme = true;
+            } else if (backgroundColor != 0) {
                 int rotation = currentColors.get(key_chat_wallpaper_gradient_rotation, -1);
                 if (rotation == -1) {
                     rotation = 45;
@@ -9555,6 +9562,10 @@ public class Theme {
         File file = null;
         int offset = 0;
         if (backgroundColor != 0) {
+            final Drawable sladkiyWallpaper = org.telegram.messenger.SladkiyThemes.wallpaper(currentColors, thumb); // SladkiyGram: рисованный фон темы
+            if (sladkiyWallpaper != null) {
+                return sladkiyWallpaper;
+            }
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
             int gradientToColor2 = currentColors.get(key_chat_wallpaper_gradient_to2);
             int gradientToColor3 = currentColors.get(key_chat_wallpaper_gradient_to3);

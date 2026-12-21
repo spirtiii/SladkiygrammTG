@@ -61,7 +61,6 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int REQ_IMPORT = 7731;
     private static final int ID_FREE_TRANSLATE = 29;
     private static final int ID_FREE_VOICE = 30;
-    private static final int ID_THEME = 500;
 
     // ---- разделы ----
     private static final int PAGE_MAIN = 0, PAGE_LOOK = 1, PAGE_CHATS = 2, PAGE_ANIM = 3, PAGE_PRIVACY = 4,
@@ -112,6 +111,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
     private org.telegram.ui.Components.SladkiyAnimPreview animPreview;
+    private org.telegram.ui.Components.SladkiyThemePicker themePicker;
 
     // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
     private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
@@ -368,13 +368,14 @@ public class SladkiySettingsActivity extends UniversalFragment {
             }
             case PAGE_LOOK: {
                 items.add(UItem.asHeader("Тема"));
-                int current = SladkiyThemes.currentId();
-                if (SladkiyMonet.supported()) {
-                    items.add(UItem.asButton(ID_MATERIAL, "🎨  Material You", SladkiyMonet.active() ? "✓" : "цвета обоев"));
+                if (themePicker == null) {
+                    themePicker = new org.telegram.ui.Components.SladkiyThemePicker(getContext());
+                    themePicker.setOnPick(() -> listView.adapter.update(true));
                 }
-                for (int i = 0; i < SladkiyThemes.ALL.length; i++) {
-                    SladkiyThemes.Sweet st = SladkiyThemes.ALL[i];
-                    items.add(UItem.asButton(ID_THEME + i, st.emoji + "  " + st.name, st.id == current ? "✓" : (st.dark ? "тёмная" : "светлая")));
+                themePicker.refresh();
+                items.add(UItem.asCustom(themePicker, org.telegram.ui.Components.SladkiyThemePicker.HEIGHT));
+                if (SladkiyMonet.supported()) {
+                    items.add(UItem.asButton(ID_MATERIAL, R.drawable.msg_photo_settings, "Material You", SladkiyMonet.active() ? "включена" : "цвета обоев"));
                 }
                 items.add(UItem.asButton(ID_PAGE + PAGE_THEME_BUILDER, R.drawable.msg_palette, "Собрать свою тему", "пузыри, фон, шапка"));
                 items.add(UItem.asShadow("Material You берёт цвета обоев и меняется вместе с ними, а светлый или тёмный режим повторяет за телефоном."));
@@ -608,11 +609,6 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 }
                 activity.startActivity(i);
             }
-            return;
-        }
-        if (item.id >= ID_THEME && item.id - ID_THEME < SladkiyThemes.ALL.length) {
-            SladkiyThemes.apply(SladkiyThemes.ALL[item.id - ID_THEME], view);
-            listView.adapter.update(true);
             return;
         }
         if (item.id > ID_PAGE && item.id <= ID_PAGE + PAGE_LAST) {
