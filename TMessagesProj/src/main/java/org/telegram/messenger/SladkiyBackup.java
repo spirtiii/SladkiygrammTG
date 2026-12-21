@@ -24,7 +24,13 @@ import java.util.Set;
 /** SladkiyGram: резервная копия настроек мода и значки 🍬 для пользователей SladkiyGram. */
 public class SladkiyBackup {
 
-    private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits"};
+    private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits",
+            "sladkiy_features", "sg_local_pins"};
+
+    /** Что остаётся только на этом телефоне: PIN чатов и отпечаток обоев для темы Material You. */
+    private static boolean localOnly(String prefs, String key) {
+        return "sladkiy_features".equals(prefs) && (key.startsWith("pin_") || SladkiyMonet.KEY_HASH.equals(key));
+    }
 
     // ===================== резервная копия =====================
 
@@ -40,6 +46,7 @@ public class SladkiyBackup {
             for (String name : PREFS) {
                 JSONObject one = new JSONObject();
                 for (Map.Entry<String, ?> e : ctx.getSharedPreferences(name, Context.MODE_PRIVATE).getAll().entrySet()) {
+                    if (localOnly(name, e.getKey())) continue;
                     Object v = e.getValue();
                     JSONObject item = new JSONObject();
                     if (v instanceof Boolean) item.put("t", "b").put("v", v);
@@ -86,10 +93,15 @@ public class SladkiyBackup {
             for (String name : PREFS) {
                 JSONObject one = prefs.optJSONObject(name);
                 if (one == null) continue;
-                SharedPreferences.Editor ed = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear();
+                SharedPreferences now = ctx.getSharedPreferences(name, Context.MODE_PRIVATE);
+                SharedPreferences.Editor ed = now.edit();
+                for (String k : now.getAll().keySet()) {
+                    if (!localOnly(name, k)) ed.remove(k);
+                }
                 Iterator<String> keys = one.keys();
                 while (keys.hasNext()) {
                     String k = keys.next();
+                    if (localOnly(name, k)) continue;
                     JSONObject item = one.getJSONObject(k);
                     switch (item.getString("t")) {
                         case "b": ed.putBoolean(k, item.getBoolean("v")); break;
@@ -108,6 +120,7 @@ public class SladkiyBackup {
                 }
                 ed.commit();
             }
+            SladkiyConfig.reload(); // иначе перезапуск запишет поверх старые значения из памяти
             MessagesController.getGlobalMainSettings().edit()
                     .putInt("sladkiy_theme", root.optInt("theme", 0))
                     .putInt("bubbleRadius", root.optInt("bubbleRadius", SharedConfig.bubbleRadius))

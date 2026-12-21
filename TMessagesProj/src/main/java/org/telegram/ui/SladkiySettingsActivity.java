@@ -508,7 +508,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Резервная копия"));
                 items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить в файл"));
                 items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
-                items.add(UItem.asShadow("Настройки, темы и плагины. Отправь файл себе в «Избранное»."));
+                items.add(UItem.asShadow("Настройки, темы, шаблоны, закрепы и плагины. Отправь файл себе в «Избранное». PIN отдельных чатов в копию не попадает."));
                 if (org.telegram.messenger.SladkiyCrash.has(getContext())) {
                     items.add(UItem.asButton(ID_CRASH, R.drawable.msg_report, "Последний отчёт об ошибке"));
                     items.add(UItem.asShadow("Если приложение вылетит, отчёт появится сам при следующем запуске."));

@@ -68,6 +68,15 @@ public class SladkiyConfig {
         if (set != null) deleted.addAll(set);
     }
 
+    /** Прочитать заново: настройки заменили из резервной копии. */
+    public static synchronized void reload() {
+        synchronized (deleted) {
+            deleted.clear();
+        }
+        loaded = false;
+        load();
+    }
+
     public static void save() {
         prefs().edit()
                 .putBoolean("ghostOnline", ghostOnline)

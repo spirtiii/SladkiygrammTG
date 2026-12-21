@@ -212,7 +212,7 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..ffe86411
+index 00000000..fc5291ba
 --- /dev/null
 +++ b/CLAUDE.md
 @@ -0,0 +1,123 @@
@@ -279,7 +279,7 @@ index 00000000..ffe86411
 +  - `SladkiyEdits`: «было:» под изменёнными сообщениями.
 +  - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, пузыри, звуки (мелодии `res/raw/sg_n_*`, наборы чата `sg_c_*_in/out`).
 +  - `SladkiyParticles`: живой фон.
-+  - `SladkiyBackup`: резервная копия и значки 🍬.
++  - `SladkiyBackup`: резервная копия и значки 🍬. Новый файл настроек (prefs) добавляй в `PREFS`, иначе он не попадёт в копию.
 +  - `SladkiyTranslate`: ML Kit с запасным онлайн-переводом.
 +  - `SladkiyLogoDrawable`: надпись в шапке.
 +  - `SladkiyPlugins`, `SladkiyJs` (Rhino, плагины .js), `SladkiyPython`: плагины.
@@ -1391,10 +1391,10 @@ index 00000000..6826997e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java
 new file mode 100644
-index 00000000..c95e0456
+index 00000000..b79a1e09
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyBackup.java
-@@ -0,0 +1,211 @@
+@@ -0,0 +1,224 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -1421,7 +1421,13 @@ index 00000000..c95e0456
 +/** SladkiyGram: резервная копия настроек мода и значки 🍬 для пользователей SladkiyGram. */
 +public class SladkiyBackup {
 +
-+    private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits"};
++    private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits",
++            "sladkiy_features", "sg_local_pins"};
++
++    /** Что остаётся только на этом телефоне: PIN чатов и отпечаток обоев для темы Material You. */
++    private static boolean localOnly(String prefs, String key) {
++        return "sladkiy_features".equals(prefs) && (key.startsWith("pin_") || SladkiyMonet.KEY_HASH.equals(key));
++    }
 +
 +    // ===================== резервная копия =====================
 +
@@ -1437,6 +1443,7 @@ index 00000000..c95e0456
 +            for (String name : PREFS) {
 +                JSONObject one = new JSONObject();
 +                for (Map.Entry<String, ?> e : ctx.getSharedPreferences(name, Context.MODE_PRIVATE).getAll().entrySet()) {
++                    if (localOnly(name, e.getKey())) continue;
 +                    Object v = e.getValue();
 +                    JSONObject item = new JSONObject();
 +                    if (v instanceof Boolean) item.put("t", "b").put("v", v);
@@ -1483,10 +1490,15 @@ index 00000000..c95e0456
 +            for (String name : PREFS) {
 +                JSONObject one = prefs.optJSONObject(name);
 +                if (one == null) continue;
-+                SharedPreferences.Editor ed = ctx.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear();
++                SharedPreferences now = ctx.getSharedPreferences(name, Context.MODE_PRIVATE);
++                SharedPreferences.Editor ed = now.edit();
++                for (String k : now.getAll().keySet()) {
++                    if (!localOnly(name, k)) ed.remove(k);
++                }
 +                Iterator<String> keys = one.keys();
 +                while (keys.hasNext()) {
 +                    String k = keys.next();
++                    if (localOnly(name, k)) continue;
 +                    JSONObject item = one.getJSONObject(k);
 +                    switch (item.getString("t")) {
 +                        case "b": ed.putBoolean(k, item.getBoolean("v")); break;
@@ -1505,6 +1517,7 @@ index 00000000..c95e0456
 +                }
 +                ed.commit();
 +            }
++            SladkiyConfig.reload(); // иначе перезапуск запишет поверх старые значения из памяти
 +            MessagesController.getGlobalMainSettings().edit()
 +                    .putInt("sladkiy_theme", root.optInt("theme", 0))
 +                    .putInt("bubbleRadius", root.optInt("bubbleRadius", SharedConfig.bubbleRadius))
@@ -2728,10 +2741,10 @@ index 00000000..28b0ef77
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
 new file mode 100644
-index 00000000..e44c8c2e
+index 00000000..82ec8ff2
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyConfig.java
-@@ -0,0 +1,326 @@
+@@ -0,0 +1,335 @@
 +package org.telegram.messenger;
 +
 +import android.content.Context;
@@ -2800,6 +2813,15 @@ index 00000000..e44c8c2e
 +        freeVoice = p.getBoolean("freeVoice", true);
 +        Set<String> set = p.getStringSet("deleted", null);
 +        if (set != null) deleted.addAll(set);
++    }
++
++    /** Прочитать заново: настройки заменили из резервной копии. */
++    public static synchronized void reload() {
++        synchronized (deleted) {
++            deleted.clear();
++        }
++        loaded = false;
++        load();
 +    }
 +
 +    public static void save() {
@@ -5676,7 +5698,7 @@ index 00000000..a91c13ec
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMonet.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMonet.java
 new file mode 100644
-index 00000000..2b7e5115
+index 00000000..125dc401
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMonet.java
 @@ -0,0 +1,219 @@
@@ -5705,7 +5727,7 @@ index 00000000..2b7e5115
 +public class SladkiyMonet {
 +
 +    public static final int DAY_ID = 73, NIGHT_ID = 74;
-+    private static final String KEY_HASH = "monetHash";
++    static final String KEY_HASH = "monetHash";
 +
 +    private static boolean listening;
 +
@@ -12470,7 +12492,7 @@ index 00000000..71095b49
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 new file mode 100644
-index 00000000..c9cb07b9
+index 00000000..1428bd66
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySettingsActivity.java
 @@ -0,0 +1,1041 @@
@@ -12984,7 +13006,7 @@ index 00000000..c9cb07b9
 +                items.add(UItem.asHeader("Резервная копия"));
 +                items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить в файл"));
 +                items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
-+                items.add(UItem.asShadow("Настройки, темы и плагины. Отправь файл себе в «Избранное»."));
++                items.add(UItem.asShadow("Настройки, темы, шаблоны, закрепы и плагины. Отправь файл себе в «Избранное». PIN отдельных чатов в копию не попадает."));
 +                if (org.telegram.messenger.SladkiyCrash.has(getContext())) {
 +                    items.add(UItem.asButton(ID_CRASH, R.drawable.msg_report, "Последний отчёт об ошибке"));
 +                    items.add(UItem.asShadow("Если приложение вылетит, отчёт появится сам при следующем запуске."));

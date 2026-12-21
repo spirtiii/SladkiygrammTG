@@ -61,7 +61,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyEdits`: «было:» под изменёнными сообщениями.
   - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, пузыри, звуки (мелодии `res/raw/sg_n_*`, наборы чата `sg_c_*_in/out`).
   - `SladkiyParticles`: живой фон.
-  - `SladkiyBackup`: резервная копия и значки 🍬.
+  - `SladkiyBackup`: резервная копия и значки 🍬. Новый файл настроек (prefs) добавляй в `PREFS`, иначе он не попадёт в копию.
   - `SladkiyTranslate`: ML Kit с запасным онлайн-переводом.
   - `SladkiyLogoDrawable`: надпись в шапке.
   - `SladkiyPlugins`, `SladkiyJs` (Rhino, плагины .js), `SladkiyPython`: плагины.
