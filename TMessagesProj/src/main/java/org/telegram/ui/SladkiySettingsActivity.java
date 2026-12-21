@@ -106,20 +106,21 @@ public class SladkiySettingsActivity extends UniversalFragment {
     // звуки, камера, шаблоны; у списков id = начало + номер
     private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
-            ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212;
+            ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
+            ID_ARCHIVE = 215, ID_CRASH = 216;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
     private org.telegram.ui.Components.SladkiyAnimPreview animPreview;
 
-    // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие
+    // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
     private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
-    private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0}, {2, 1, 3, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1}};
+    private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0, 1}, {2, 1, 3, 1, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1, 1}};
 
     private static int[] animNow() {
         return new int[]{SladkiyFeatures.msgAnim(), org.telegram.messenger.SladkiyBurst.kind(), org.telegram.messenger.SladkiyMotion.styleIndex(),
                 org.telegram.messenger.SladkiyMotion.speedIndex(), org.telegram.messenger.SladkiyMotion.blurIndex(),
-                SladkiyFeatures.cascade() ? 1 : 0, SladkiyFeatures.pressBounce() ? 1 : 0};
+                SladkiyFeatures.cascade() ? 1 : 0, SladkiyFeatures.pressBounce() ? 1 : 0, SladkiyFeatures.candySpinner() ? 1 : 0};
     }
 
     private static String animSetName() {
@@ -139,6 +140,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
         org.telegram.messenger.SladkiyMotion.set("motionBlur", s[4]);
         SladkiyFeatures.put(SladkiyFeatures.CASCADE, s[5] == 1);
         SladkiyFeatures.put(SladkiyFeatures.PRESS, s[6] == 1);
+        SladkiyFeatures.put(SladkiyFeatures.SPINNER, s[7] == 1);
         replayAnim();
     }
 
@@ -430,6 +432,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asCheck(ID_CASCADE, "Строки всплывают по очереди").setChecked(SladkiyFeatures.cascade()));
                 items.add(UItem.asCheck(ID_PRESS, "Чат пружинит при нажатии").setChecked(SladkiyFeatures.pressBounce()));
                 items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Загрузка"));
+                items.add(UItem.asCheck(ID_SPINNER, "Конфета вместо крутилки").setChecked(SladkiyFeatures.candySpinner()));
+                items.add(UItem.asShadow("Крутится, пока грузится чат, бежит по кольцу загрузки файла и прыгает, когда тянешь список чатов до архива."));
                 items.add(UItem.asHeader("Переходы между экранами"));
                 items.add(UItem.asButton(ID_MOTION_BLUR, R.drawable.msg_photo_settings, "Размытие в движении", pick(org.telegram.messenger.SladkiyMotion.BLUR_NAMES, org.telegram.messenger.SladkiyMotion.blurIndex())));
                 items.add(UItem.asButton(ID_ANIM_STYLE, R.drawable.msg_customize, "Стиль", pick(org.telegram.messenger.SladkiyMotion.STYLE_NAMES, org.telegram.messenger.SladkiyMotion.styleIndex())));
@@ -455,8 +460,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asCheck(ID_ONLINE, "Не показывать «в сети»").setChecked(SladkiyConfig.ghostOnline));
                 items.add(UItem.asCheck(ID_TYPING, "Не показывать «печатает…»").setChecked(SladkiyConfig.ghostTyping));
                 items.add(UItem.asCheck(ID_READ, "Не ставить «прочитано»").setChecked(SladkiyConfig.ghostRead));
+                items.add(UItem.asCheck(ID_GHOST_VOICE, "Слушать голосовые незаметно").setChecked(SladkiyConfig.ghostVoice));
                 items.add(UItem.asCheck(ID_STORIES, "Смотреть истории незаметно").setChecked(SladkiyConfig.ghostStories));
-                items.add(UItem.asShadow("Если ответишь в чате, он всё равно станет прочитанным."));
+                items.add(UItem.asShadow("Если ответишь в чате, он всё равно станет прочитанным. Незаметно слушаются и кружки. Одноразовые сообщения отмечаются открытыми всегда."));
                 items.add(UItem.asHeader("Тайник"));
                 items.add(UItem.asButton(ID_HIDDEN, R.drawable.msg_secret, "Скрытые чаты", SladkiyExtras.unlocked ? "открыт" : "🔒"));
                 items.add(UItem.asShadow("Спрятать чат — напиши в нём .hide"));
@@ -465,6 +471,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 break;
             }
             case PAGE_DELETED: {
+                items.add(UItem.asButton(ID_ARCHIVE, R.drawable.msg_search, "Все сохранённые", "поиск"));
+                items.add(UItem.asShadow("Удалённые и изменённые сообщения из всех чатов на одном экране."));
                 items.add(UItem.asHeader("Удалённые"));
                 items.add(UItem.asCheck(ID_DELETED, "Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
                 items.add(UItem.asCheck(ID_FADED, "Делать прозрачными").setChecked(SladkiyConfig.deletedFaded));
@@ -500,7 +508,11 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Резервная копия"));
                 items.add(UItem.asButton(ID_EXPORT, R.drawable.msg_photo_settings, "Сохранить в файл"));
                 items.add(UItem.asButton(ID_IMPORT, R.drawable.msg_photo_settings, "Восстановить из файла"));
-                items.add(UItem.asShadow("Настройки, темы и плагины. Отправь файл себе в «Избранное»."));
+                items.add(UItem.asShadow("Настройки, темы, шаблоны, закрепы и плагины. Отправь файл себе в «Избранное». PIN отдельных чатов в копию не попадает."));
+                if (org.telegram.messenger.SladkiyCrash.has(getContext())) {
+                    items.add(UItem.asButton(ID_CRASH, R.drawable.msg_report, "Последний отчёт об ошибке"));
+                    items.add(UItem.asShadow("Если приложение вылетит, отчёт появится сам при следующем запуске."));
+                }
                 break;
             }
         }
@@ -688,6 +700,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_STORIES:
                 SladkiyConfig.ghostStories = !SladkiyConfig.ghostStories;
                 break;
+            case ID_GHOST_VOICE:
+                SladkiyConfig.ghostVoice = !SladkiyConfig.ghostVoice;
+                break;
             case ID_DELETED:
                 SladkiyConfig.keepDeleted = !SladkiyConfig.keepDeleted;
                 break;
@@ -778,6 +793,12 @@ public class SladkiySettingsActivity extends UniversalFragment {
             }
             case ID_STORE:
                 presentFragment(new SladkiyStoreActivity());
+                return;
+            case ID_ARCHIVE:
+                presentFragment(new SladkiyArchiveActivity());
+                return;
+            case ID_CRASH:
+                org.telegram.messenger.SladkiyCrash.show(getParentActivity(), "Последний отчёт об ошибке");
                 return;
             case ID_HIDDEN:
                 presentFragment(new SladkiyHiddenActivity());
@@ -882,6 +903,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_SEND_FX: choose("При отправке", org.telegram.messenger.SladkiyBurst.NAMES, w -> { SladkiyFeatures.put(org.telegram.messenger.SladkiyBurst.KEY, w); replayAnim(); }); return true;
             case ID_ANIM_SET: choose("Готовый набор", ANIM_SETS, this::applyAnimSet); return true;
             case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
+            case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
             case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;
             case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
             case ID_CT_APPLY:

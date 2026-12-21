@@ -90,6 +90,13 @@ jobs:
           name: SladkiyGram
           path: out/SladkiyGram.apk
 
+      - name: Сохранить таблицу имён (для чтения отчётов о вылетах)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping
+          path: TMessagesProj_AppStandalone/build/outputs/mapping/**/mapping.txt
+          if-no-files-found: ignore
+
       - name: Выложить в Releases
         uses: softprops/action-gh-release@v2
         with:

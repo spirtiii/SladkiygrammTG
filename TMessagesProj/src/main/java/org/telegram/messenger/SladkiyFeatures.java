@@ -134,7 +134,8 @@ public class SladkiyFeatures {
     public static boolean wordFx() { return bool(WORD_FX, true); }
     public static boolean pet() { return bool(PET, false); }
     public static boolean compact() { return bool(COMPACT, false); }
-    public static final String CASCADE = "cascade", PRESS = "pressBounce";
+    public static final String CASCADE = "cascade", PRESS = "pressBounce", SPINNER = "candySpinner";
+    public static boolean candySpinner() { return bool(SPINNER, true); }
     public static boolean cascade() { return bool(CASCADE, true); }
     public static boolean pressBounce() { return bool(PRESS, true); }
 

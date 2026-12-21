@@ -57,6 +57,7 @@ public class PullForegroundDrawable {
 
     private float textSwappingProgress = 1f;
     private float arrowRotateProgress = 1f;
+    private final Paint sgPaint = new Paint(Paint.ANTI_ALIAS_FLAG); // SladkiyGram
     private boolean animateToEndText;
     private boolean arrowAnimateTo;
     private ValueAnimator textSwipingAnimator;
@@ -335,8 +336,17 @@ public class PullForegroundDrawable {
         }
         if (outProgress == 0f || isTopic) {
             paintWhite.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
-            canvas.drawCircle(smallCircleX, smallCircleY, radius, paintWhite);
+            final boolean sgCandy = org.telegram.messenger.SladkiyFeatures.candySpinner(); // SladkiyGram: в кружке конфета, на пороге прыгает
+            final float sgTurn = Math.max(0, Math.min(1f, 1f - arrowRotateProgress));
+            final float sgY = smallCircleY - (sgCandy ? (float) Math.sin(Math.PI * sgTurn) * AndroidUtilities.dp(14) : 0);
+            canvas.drawCircle(smallCircleX, sgY, radius, paintWhite);
 
+            final int sgColor = animateToColorize ? paintBackgroundAccent.getColor() : Theme.getColor(backgroundColorKey);
+            if (sgCandy) { // SladkiyGram
+                sgPaint.setColor(sgColor);
+                sgPaint.setAlpha((int) (startPullProgress * 255 * (1f - outProgress)));
+                org.telegram.messenger.SladkiyCandy.drawFlat(canvas, smallCircleX, sgY, AndroidUtilities.dpf2(3.8f), 90 * getPullProgress() + 360 * sgTurn, sgPaint);
+            } else {
             int ih = arrowDrawable.getIntrinsicHeight();
             int iw = arrowDrawable.getIntrinsicWidth();
 
@@ -350,10 +360,11 @@ public class PullForegroundDrawable {
             canvas.save();
             canvas.rotate(180 * rotateProgress, smallCircleX, smallCircleY);
             canvas.translate(0, AndroidUtilities.dpf2(1f) * 1f - rotateProgress);
-            arrowDrawable.setColor(animateToColorize ? paintBackgroundAccent.getColor() : Theme.getColor(backgroundColorKey));
+            arrowDrawable.setColor(sgColor);
             arrowDrawable.setAlpha((int) (255 * (1f - outProgress)));
             arrowDrawable.draw(canvas);
             canvas.restore();
+            }
         }
 
         if (getPullProgress() > 0f) {

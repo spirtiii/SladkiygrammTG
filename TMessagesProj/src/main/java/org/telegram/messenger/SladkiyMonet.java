@@ -23,7 +23,7 @@ import org.telegram.ui.ActionBar.Theme;
 public class SladkiyMonet {
 
     public static final int DAY_ID = 73, NIGHT_ID = 74;
-    private static final String KEY_HASH = "monetHash";
+    static final String KEY_HASH = "monetHash";
 
     private static boolean listening;
 
