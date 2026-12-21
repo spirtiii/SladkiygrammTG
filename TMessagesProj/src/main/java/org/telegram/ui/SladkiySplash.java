@@ -16,17 +16,20 @@ import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.widget.FrameLayout;
 
+import androidx.core.graphics.ColorUtils;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SladkiyBurst;
 import org.telegram.messenger.SladkiyCandy;
 import org.telegram.messenger.SladkiyFeatures;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 
 /**
  * SladkiyGram: заставка при холодном запуске (выключается в «Анимациях»).
  * На Android 12+ конфету сначала собирает системная заставка (sg_splash_icon), эта подхватывает её на том же месте:
- * прыжок, волна цвета, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
+ * прыжок, волна в цвет темы, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
  */
 final class SladkiySplash extends FrameLayout {
     static final String KEY = "splash";
@@ -72,12 +75,15 @@ final class SladkiySplash extends FrameLayout {
     private boolean started, landed, leaving, placed;
     private float ms; // до ASSEMBLE — сборка, дальше прыжок
     private long last;
+    private int[] colors; // цвета темы, известны к началу прыжка
+    private int iconStripe;
 
     private SladkiySplash(Activity activity) {
         super(activity);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         back.setColor(SladkiyCandy.DARK);
+        iconStripe = candy.stripe;
         text.setColor(0xFFFFFFFF);
         text.setTypeface(AndroidUtilities.bold());
         text.setTextSize(dp(28));
@@ -129,7 +135,7 @@ final class SladkiySplash extends FrameLayout {
             cx = w / 2f;
             cy = h / 2f;
         }
-        wave.setShader(SladkiyCandy.gradient(w, h));
+        colors = null;
     }
 
     @Override
@@ -144,6 +150,14 @@ final class SladkiySplash extends FrameLayout {
         float m = ms - SladkiyCandy.ASSEMBLE, land = SladkiyCandy.LAND, far = far();
         if (m < 0) candy.assemble(ms);
         else candy.jump(m);
+        if (m >= 0) {
+            if (colors == null) {
+                colors = SladkiyCandy.palette(Theme.getColor(Theme.key_featuredStickers_addButton));
+                wave.setShader(SladkiyCandy.gradient(getWidth(), getHeight(), colors[0], colors[1]));
+            }
+            // системная заставка всегда фиолетовая, поэтому полоски перекрашиваются в полёте
+            candy.stripe = ColorUtils.blendARGB(iconStripe, colors[2], SladkiyCandy.part(m, 90, land));
+        }
 
         if (m > land - 20) {
             wave.setAlpha(115);

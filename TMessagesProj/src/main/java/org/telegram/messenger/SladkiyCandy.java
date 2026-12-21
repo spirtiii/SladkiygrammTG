@@ -1,11 +1,14 @@
 package org.telegram.messenger;
 
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
+
+import androidx.core.graphics.ColorUtils;
 
 /**
  * SladkiyGram: конфета с иконки, нарисованная кодом, и её движения: собраться, прыгнуть с оборотом.
@@ -23,6 +26,9 @@ public class SladkiyCandy {
 
     /** Сколько длится сборка и когда в прыжке конфета касается земли, мс. */
     public static final int ASSEMBLE = 480, LAND = 380, JUMP = 760;
+
+    /** Цвет полосок, обычно как на иконке. */
+    public int stripe = STRIPE;
 
     // состояние кадра
     private float rotation, ball, wings, twist, roll, stripes, scaleX, scaleY;
@@ -45,7 +51,35 @@ public class SladkiyCandy {
     }
 
     public static Shader gradient(float width, float height) {
-        return new LinearGradient(0, 0, width, height, LIGHT, DEEP, Shader.TileMode.CLAMP);
+        return gradient(width, height, LIGHT, DEEP);
+    }
+
+    public static Shader gradient(float width, float height, int light, int deep) {
+        return new LinearGradient(0, 0, width, height, light, deep, Shader.TileMode.CLAMP);
+    }
+
+    /** Цвета под тему: светлый и тёмный край фона, полоски. Для фиолетовых тем — родные, как на иконке. */
+    public static int[] palette(int accent) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(accent, hsv);
+        float h = hsv[0], s = hsv[1], v = hsv[2];
+        if (h >= 250 && h <= 285 && s > 0.35f) return new int[]{LIGHT, DEEP, STRIPE};
+        return new int[]{
+                readable(h + 8, s * 0.75f, Math.max(v, 0.92f), 2.2),
+                readable(h - 4, Math.min(1f, s * 1.1f), v * 0.85f, 4),
+                readable(h, s, v, 3)};
+    }
+
+    /** Конфета и название белые: делаем цвет сочнее, потом темнее, пока белое на нём не станет хорошо видно. */
+    private static int readable(float h, float s, float v, double contrast) {
+        float[] hsv = {(h + 360) % 360, s, v};
+        int color = Color.HSVToColor(hsv);
+        while (hsv[2] > 0.1f && ColorUtils.calculateContrast(0xFFFFFFFF, color) < contrast) {
+            if (hsv[1] > 0.12f && hsv[1] < 0.8f) hsv[1] += 0.03f;
+            else hsv[2] -= 0.02f;
+            color = Color.HSVToColor(hsv);
+        }
+        return color;
     }
 
     // ---------- движения ----------
@@ -111,7 +145,7 @@ public class SladkiyCandy {
         canvas.rotate(rotation);
         canvas.scale(r * ball, r * ball);
         fill.setColor(0xFFFFFFFF);
-        stroke.setColor(STRIPE);
+        stroke.setColor(stripe);
         if (wings > 0) {
             for (int side = -1; side <= 1; side += 2) {
                 canvas.save();

@@ -83,7 +83,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).
 - `TMessagesProj/src/main/java/org/telegram/ui/`:
-  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную. `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
+  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную и красит волну в цвет темы (`SladkiyCandy.palette`). `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
   - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
   - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
 - `TMessagesProj_AppStandalone/src/main/python/`:
@@ -120,4 +120,4 @@ SladkiyGram — мод официального Telegram для Android (фор�
 
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 6.4, сборка build-17. В рабочей ветке готова 6.5 (отчёт о вылете, архив, голосовые, крутилка).
+Последний выпуск: 6.5 (следом за 6.4, build-17). В рабочей ветке 6.6: заставка в цвет темы.

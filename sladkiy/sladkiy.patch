@@ -212,7 +212,7 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..fc5291ba
+index 00000000..f2961a78
 --- /dev/null
 +++ b/CLAUDE.md
 @@ -0,0 +1,123 @@
@@ -301,7 +301,7 @@ index 00000000..fc5291ba
 +  - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
 +  - `SladkiyDelivery`: служба фоновой доставки (по желанию).
 +- `TMessagesProj/src/main/java/org/telegram/ui/`:
-+  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную. `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
++  - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную и красит волну в цвет темы (`SladkiyCandy.palette`). `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
 +  - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
 +  - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
 +- `TMessagesProj_AppStandalone/src/main/python/`:
@@ -338,7 +338,7 @@ index 00000000..fc5291ba
 +
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 6.4, сборка build-17. В рабочей ветке готова 6.5 (отчёт о вылете, архив, голосовые, крутилка).
++Последний выпуск: 6.5 (следом за 6.4, build-17). В рабочей ветке 6.6: заставка в цвет темы.
 diff --git a/README.md b/README.md
 index f42b0063..11930106 100644
 --- a/README.md
@@ -2333,18 +2333,21 @@ index 00000000..7213c183
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
 new file mode 100644
-index 00000000..b35601a6
+index 00000000..0c6ce508
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCandy.java
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,250 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Canvas;
++import android.graphics.Color;
 +import android.graphics.LinearGradient;
 +import android.graphics.Paint;
 +import android.graphics.Path;
 +import android.graphics.RectF;
 +import android.graphics.Shader;
++
++import androidx.core.graphics.ColorUtils;
 +
 +/**
 + * SladkiyGram: конфета с иконки, нарисованная кодом, и её движения: собраться, прыгнуть с оборотом.
@@ -2362,6 +2365,9 @@ index 00000000..b35601a6
 +
 +    /** Сколько длится сборка и когда в прыжке конфета касается земли, мс. */
 +    public static final int ASSEMBLE = 480, LAND = 380, JUMP = 760;
++
++    /** Цвет полосок, обычно как на иконке. */
++    public int stripe = STRIPE;
 +
 +    // состояние кадра
 +    private float rotation, ball, wings, twist, roll, stripes, scaleX, scaleY;
@@ -2384,7 +2390,35 @@ index 00000000..b35601a6
 +    }
 +
 +    public static Shader gradient(float width, float height) {
-+        return new LinearGradient(0, 0, width, height, LIGHT, DEEP, Shader.TileMode.CLAMP);
++        return gradient(width, height, LIGHT, DEEP);
++    }
++
++    public static Shader gradient(float width, float height, int light, int deep) {
++        return new LinearGradient(0, 0, width, height, light, deep, Shader.TileMode.CLAMP);
++    }
++
++    /** Цвета под тему: светлый и тёмный край фона, полоски. Для фиолетовых тем — родные, как на иконке. */
++    public static int[] palette(int accent) {
++        float[] hsv = new float[3];
++        Color.colorToHSV(accent, hsv);
++        float h = hsv[0], s = hsv[1], v = hsv[2];
++        if (h >= 250 && h <= 285 && s > 0.35f) return new int[]{LIGHT, DEEP, STRIPE};
++        return new int[]{
++                readable(h + 8, s * 0.75f, Math.max(v, 0.92f), 2.2),
++                readable(h - 4, Math.min(1f, s * 1.1f), v * 0.85f, 4),
++                readable(h, s, v, 3)};
++    }
++
++    /** Конфета и название белые: делаем цвет сочнее, потом темнее, пока белое на нём не станет хорошо видно. */
++    private static int readable(float h, float s, float v, double contrast) {
++        float[] hsv = {(h + 360) % 360, s, v};
++        int color = Color.HSVToColor(hsv);
++        while (hsv[2] > 0.1f && ColorUtils.calculateContrast(0xFFFFFFFF, color) < contrast) {
++            if (hsv[1] > 0.12f && hsv[1] < 0.8f) hsv[1] += 0.03f;
++            else hsv[2] -= 0.02f;
++            color = Color.HSVToColor(hsv);
++        }
++        return color;
 +    }
 +
 +    // ---------- движения ----------
@@ -2450,7 +2484,7 @@ index 00000000..b35601a6
 +        canvas.rotate(rotation);
 +        canvas.scale(r * ball, r * ball);
 +        fill.setColor(0xFFFFFFFF);
-+        stroke.setColor(STRIPE);
++        stroke.setColor(stripe);
 +        if (wings > 0) {
 +            for (int side = -1; side <= 1; side += 2) {
 +                canvas.save();
@@ -5387,7 +5421,7 @@ index 00000000..60c9651a
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 00000000..fc7df515
+index 00000000..0af3150b
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,220 @@
@@ -5450,7 +5484,7 @@ index 00000000..fc7df515
 +        }
 +    }
 +
-+    public static final String VERSION = "6.5";
++    public static final String VERSION = "6.6";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -13539,10 +13573,10 @@ index 00000000..1428bd66
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java
 new file mode 100644
-index 00000000..f69fc9ee
+index 00000000..aeff4072
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/SladkiySplash.java
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,240 @@
 +package org.telegram.ui;
 +
 +import static org.telegram.messenger.AndroidUtilities.dp;
@@ -13561,17 +13595,20 @@ index 00000000..f69fc9ee
 +import android.view.animation.AccelerateInterpolator;
 +import android.widget.FrameLayout;
 +
++import androidx.core.graphics.ColorUtils;
++
 +import org.telegram.messenger.AndroidUtilities;
 +import org.telegram.messenger.SladkiyBurst;
 +import org.telegram.messenger.SladkiyCandy;
 +import org.telegram.messenger.SladkiyFeatures;
++import org.telegram.ui.ActionBar.Theme;
 +
 +import java.util.ArrayList;
 +
 +/**
 + * SladkiyGram: заставка при холодном запуске (выключается в «Анимациях»).
 + * На Android 12+ конфету сначала собирает системная заставка (sg_splash_icon), эта подхватывает её на том же месте:
-+ * прыжок, волна цвета, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
++ * прыжок, волна в цвет темы, название — и экран сжимается в круг, открывая чаты. Нажатие пропускает.
 + */
 +final class SladkiySplash extends FrameLayout {
 +    static final String KEY = "splash";
@@ -13617,12 +13654,15 @@ index 00000000..f69fc9ee
 +    private boolean started, landed, leaving, placed;
 +    private float ms; // до ASSEMBLE — сборка, дальше прыжок
 +    private long last;
++    private int[] colors; // цвета темы, известны к началу прыжка
++    private int iconStripe;
 +
 +    private SladkiySplash(Activity activity) {
 +        super(activity);
 +        setWillNotDraw(false);
 +        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
 +        back.setColor(SladkiyCandy.DARK);
++        iconStripe = candy.stripe;
 +        text.setColor(0xFFFFFFFF);
 +        text.setTypeface(AndroidUtilities.bold());
 +        text.setTextSize(dp(28));
@@ -13674,7 +13714,7 @@ index 00000000..f69fc9ee
 +            cx = w / 2f;
 +            cy = h / 2f;
 +        }
-+        wave.setShader(SladkiyCandy.gradient(w, h));
++        colors = null;
 +    }
 +
 +    @Override
@@ -13689,6 +13729,14 @@ index 00000000..f69fc9ee
 +        float m = ms - SladkiyCandy.ASSEMBLE, land = SladkiyCandy.LAND, far = far();
 +        if (m < 0) candy.assemble(ms);
 +        else candy.jump(m);
++        if (m >= 0) {
++            if (colors == null) {
++                colors = SladkiyCandy.palette(Theme.getColor(Theme.key_featuredStickers_addButton));
++                wave.setShader(SladkiyCandy.gradient(getWidth(), getHeight(), colors[0], colors[1]));
++            }
++            // системная заставка всегда фиолетовая, поэтому полоски перекрашиваются в полёте
++            candy.stripe = ColorUtils.blendARGB(iconStripe, colors[2], SladkiyCandy.part(m, 90, land));
++        }
 +
 +        if (m > land - 20) {
 +            wave.setAlpha(115);
