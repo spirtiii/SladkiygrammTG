@@ -228,7 +228,7 @@ public class VideoCapturerDevice {
                             return;
                         }
                         nativeCapturerObserver = nativeGetJavaVideoCapturerObserver(nativePtr);
-                        cameraRotationObserver = new CameraRotationObserver(nativeCapturerObserver, enumerator.isFrontFacing(cameraName));
+                        cameraRotationObserver = new CameraRotationObserver(new org.telegram.messenger.SladkiyCallCamera(nativeCapturerObserver, videoCapturerSurfaceTextureHelper), enumerator.isFrontFacing(cameraName));
                         videoCapturer.initialize(videoCapturerSurfaceTextureHelper, ApplicationLoader.applicationContext, cameraRotationObserver);
                         FileLog.d("VideoCapturerDevice init(" + ptr + "): videoCapturer.startCapture CAMERA");
                         videoCapturer.startCapture(CAPTURE_WIDTH, CAPTURE_HEIGHT, CAPTURE_FPS);

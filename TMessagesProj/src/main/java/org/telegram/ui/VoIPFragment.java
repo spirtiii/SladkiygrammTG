@@ -119,6 +119,7 @@ import org.telegram.ui.Components.voip.EndCloseLayout;
 import org.telegram.ui.Components.voip.PrivateVideoPreviewDialogNew;
 import org.telegram.ui.Components.voip.RateCallLayout;
 import org.telegram.ui.Components.voip.VoIPBackgroundProvider;
+import org.telegram.ui.Components.voip.SladkiyCallPanel;
 import org.telegram.ui.Components.voip.VoIPButtonsLayout;
 import org.telegram.ui.Components.voip.VoIPFloatingLayout;
 import org.telegram.ui.Components.voip.VoIPHelper;
@@ -179,6 +180,8 @@ public class VoIPFragment implements
     private ConferenceParticipantsView participantsView;
     private ImageView backIcon;
     private ImageView addIcon;
+    private SladkiyCallPanel sgPanel; // SladkiyGram: звуки, голос и камера
+    private View sgButton;
     private int speakerPhoneIconResId;
     private ImageView speakerPhoneIcon;
     private int selectedRating;
@@ -268,7 +271,7 @@ public class VoIPFragment implements
     Runnable hideUIRunnable = () -> {
         hideUiRunnableWaiting = false;
         boolean tapToVideoTooltipVisible = tapToVideoTooltip != null && tapToVideoTooltip.shown();
-        if (canHideUI && uiVisible && !emojiExpanded && !tapToVideoTooltipVisible) {
+        if (canHideUI && uiVisible && !emojiExpanded && !tapToVideoTooltipVisible && !sgPanel.isOpen()) {
             lastContentTapTime = System.currentTimeMillis();
             showUi(false);
             previousState = currentState;
@@ -459,7 +462,10 @@ public class VoIPFragment implements
             updateViewState();
             return;
         }
-        if (emojiExpanded) {
+        if (sgPanel != null && sgPanel.isOpen()) { // SladkiyGram
+            sgPanel.hide();
+            startWaitingFoHideUi();
+        } else if (emojiExpanded) {
             expandEmoji(false);
         } else {
             if (emojiRationalLayout.getVisibility() != View.GONE) {
@@ -509,6 +515,8 @@ public class VoIPFragment implements
         ((FrameLayout.LayoutParams) acceptDeclineView.getLayoutParams()).bottomMargin = lastInsets.getSystemWindowInsetBottom();
         ((FrameLayout.LayoutParams) backIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) addIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
+        ((FrameLayout.LayoutParams) sgButton.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop(); // SladkiyGram
+        sgPanel.setLayoutParams(SladkiyCallPanel.params(lastInsets.getSystemWindowInsetBottom()));
         ((FrameLayout.LayoutParams) speakerPhoneIcon.getLayoutParams()).topMargin = dp(56) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) statusLayout.getLayoutParams()).topMargin = dp(135) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) emojiLayout.getLayoutParams()).topMargin = dp(17) + lastInsets.getSystemWindowInsetTop();
@@ -783,7 +791,10 @@ public class VoIPFragment implements
                             long currentTime = System.currentTimeMillis();
                             if (dx * dx + dy * dy < touchSlop * touchSlop && currentTime - pressedTime < 300 && currentTime - lastContentTapTime > 300) {
                                 lastContentTapTime = System.currentTimeMillis();
-                                if (emojiExpanded) {
+                                if (sgPanel.isOpen()) { // SladkiyGram
+                                    sgPanel.hide();
+                                    startWaitingFoHideUi();
+                                } else if (emojiExpanded) {
                                     expandEmoji(false);
                                 } else if (canHideUI) {
                                     showUi(!uiVisible);
@@ -1155,6 +1166,15 @@ public class VoIPFragment implements
         frameLayout.addView(addIcon, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.RIGHT));
         ScaleStateListAnimator.apply(addIcon);
 
+        sgButton = new SladkiyCallPanel.CandyButton(context); // SladkiyGram
+        sgButton.setBackground(Theme.createSelectorDrawable(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.3f))));
+        sgButton.setOnClickListener(v -> {
+            sgPanel.toggle();
+            if (!sgPanel.isOpen()) startWaitingFoHideUi();
+        });
+        sgButton.setVisibility(View.GONE);
+        frameLayout.addView(sgButton, LayoutHelper.createFrame(56, 56, Gravity.TOP | Gravity.RIGHT, 0, 0, 56, 0));
+
         backIcon = new ImageView(context);
         backIcon.setBackground(Theme.createSelectorDrawable(ColorUtils.setAlphaComponent(Color.WHITE, (int) (255 * 0.3f))));
         backIcon.setImageResource(R.drawable.msg_call_minimize_shadow);
@@ -1256,6 +1276,14 @@ public class VoIPFragment implements
                 .setRounding(8);
         encryptionTooltip.setText(LocaleController.getString(R.string.VoipHintEncryptionKey));
         frameLayout.addView(encryptionTooltip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
+
+        sgPanel = new SladkiyCallPanel(context); // SladkiyGram
+        sgPanel.setOnMoved(() -> {
+            if (currentState != VoIPService.STATE_ESTABLISHED || switchingToPip) return;
+            previousState = currentState;
+            updateViewState();
+        });
+        frameLayout.addView(sgPanel, SladkiyCallPanel.params(0));
 
         updateViewState();
 
@@ -2051,6 +2079,11 @@ public class VoIPFragment implements
 
         final boolean showBack = currentState != VoIPService.STATE_ENDED && !lockOnScreen && uiVisible;
         final boolean showAdd = !showAcceptDeclineView && currentState != VoIPService.STATE_RINGING && currentState != VoIPService.STATE_ENDED && currentState != VoIPService.STATE_EXCHANGING_KEYS && currentState != VoIPService.STATE_REQUESTING && currentState != VoIPService.STATE_CREATING && !lockOnScreen && uiVisible && service != null && service.privateCall != null && service.privateCall.conference_supported;
+        final boolean sgShow = currentState == VoIPService.STATE_ESTABLISHED && !lockOnScreen && uiVisible && org.telegram.messenger.SladkiyCall.enabled(); // SladkiyGram
+        sgButton.setVisibility(sgShow ? View.VISIBLE : View.GONE);
+        sgButton.setTranslationX(showAdd ? 0 : dp(56));
+        if (!sgShow) sgPanel.hide();
+        else if (sgPanel.isOpen()) sgPanel.update();
         if (animated) {
             if (showBack) {
                 backIcon.animate().alpha(1f).start();
@@ -2175,7 +2208,7 @@ public class VoIPFragment implements
             }
         }
 
-        floatingViewsOffset = notificationsLayout.getChildsHight();
+        floatingViewsOffset = Math.max(notificationsLayout.getChildsHight(), sgPanel.space()); // SladkiyGram: окошко с камерой встаёт над панелью
 
         callingUserMiniFloatingLayout.setBottomOffset(floatingViewsOffset, animated);
         currentUserCameraFloatingLayout.setBottomOffset(floatingViewsOffset, animated);

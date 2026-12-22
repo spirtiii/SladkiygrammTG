@@ -108,7 +108,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
             ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
-            ID_HOME_ART = 223, ID_HOME_DECOR = 224;
+            ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -348,6 +348,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asShadow("Нажми «Послушать себя», скажи что-нибудь — и услышишь, как тебя слышат другие."));
                 items.add(UItem.asHeader("Где менять голос"));
                 items.add(UItem.asCheck(ID_V_CALLS, "В звонках").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_CALLS, true)));
+                items.add(UItem.asCheck(ID_CALL_PANEL, "Конфета на экране звонка").setChecked(org.telegram.messenger.SladkiyCall.enabled()));
                 items.add(UItem.asCheck(ID_V_VOICE, "В голосовых").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_VOICE, true)));
                 items.add(UItem.asCheck(ID_V_ROUND, "В кружках").setChecked(org.telegram.messenger.SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_ROUND, true)));
                 items.add(UItem.asShadow("Голос меняется сразу, пока говоришь. В звонке эффект включится со следующего звонка. Быстро сменить: ⋮ в чате → SladkiyGram."));
@@ -853,6 +854,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 return true;
             }
             case ID_V_CALLS: toggle(org.telegram.messenger.SladkiyVoice.IN_CALLS, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_CALLS, true)); return true;
+            case ID_CALL_PANEL: toggle(org.telegram.messenger.SladkiyCall.KEY, org.telegram.messenger.SladkiyCall.enabled()); return true;
             case ID_V_VOICE: toggle(org.telegram.messenger.SladkiyVoice.IN_VOICE, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_VOICE, true)); return true;
             case ID_V_ROUND: toggle(org.telegram.messenger.SladkiyVoice.IN_ROUND, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_ROUND, true)); return true;
             case ID_DOUBLE_TAP: choose("Двойной тап по сообщению", SladkiyChatTools.TAP_NAMES, w -> SladkiyFeatures.put(SladkiyChatTools.DOUBLE_TAP, w)); return true;

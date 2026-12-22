@@ -36,8 +36,16 @@ public class SladkiyVoice {
         return Math.max(0, Math.min(NAMES.length - 1, SladkiyFeatures.integer(EFFECT, 0)));
     }
 
+    /** Голос, выбранный прямо в звонке: действует до его конца. -1 — как в настройках. */
+    public static volatile int callEffect = -1;
+
     public static boolean forCalls() {
-        return effect() != FX_OFF && SladkiyFeatures.bool(IN_CALLS, true);
+        return callEffect() != FX_OFF;
+    }
+
+    public static int callEffect() {
+        int own = callEffect;
+        return own >= 0 ? own : SladkiyFeatures.bool(IN_CALLS, true) ? effect() : FX_OFF;
     }
 
     public static boolean forVoice() {
@@ -60,6 +68,7 @@ public class SladkiyVoice {
     /** Звонки: вызывается из потока записи WebRTC. */
     public static void processCall(ByteBuffer buf, int bytes, int sampleRate, int channels) {
         process(buf, 0, bytes, sampleRate, channels, SRC_CALL);
+        SladkiyCall.mix(buf, bytes, sampleRate, channels);
     }
 
     /** Обработать байты [offset, offset+bytes) буфера на месте. */
@@ -67,7 +76,7 @@ public class SladkiyVoice {
         if (buf == null || bytes < 2 || sampleRate <= 0 || !enabledFor(src)) return;
         try {
             Chain c = chains[src];
-            int fx = effect();
+            int fx = src == SRC_CALL ? callEffect() : effect();
             long now = System.currentTimeMillis();
             channels = Math.max(1, Math.min(2, channels));
             if (c == null || c.fx != fx || c.sampleRate != sampleRate || c.channels != channels || now - c.lastUse > 400) {

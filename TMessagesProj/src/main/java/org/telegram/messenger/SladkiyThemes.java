@@ -304,7 +304,7 @@ public class SladkiyThemes {
         return load(s.art + (s == NEW_YEAR ? "-banner" : "-card"), 1);
     }
 
-    private static Bitmap load(String name, int sample) {
+    static Bitmap load(String name, int sample) {
         try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("sladkiy_themes/" + name + ".webp")) {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = sample;
