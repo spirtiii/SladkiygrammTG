@@ -1,4 +1,5 @@
 [
+  {"id":"newyear","android":75,"emoji":"🎄","name":"Новый год","dark":true,"accent":"#ffcb52","onAccent":"#2b1d02","out":["#cb3143","#961f38"],"outText":"#ffffff","outSub":"#ffd6d3","in":"#10363a","bg":"#06181b","bar":"#0b2427","hover":"#16393d","text":"#f0f8f4","sub":"#8fb0ab","line":"#1c4246"},
   {"id":"space","android":61,"emoji":"🌌","name":"Космос","dark":true,"accent":"#b79bff","onAccent":"#170f38","out":["#7c4fd0","#5a3bb8"],"outText":"#ffffff","outSub":"#d9cbff","in":"#272054","bg":"#0f0c27","bar":"#171334","hover":"#241e4c","text":"#f3efff","sub":"#a39bc9","line":"#2b2556"},
   {"id":"sunset","android":62,"emoji":"🌇","name":"Закат","dark":true,"accent":"#ff9d63","onAccent":"#3a1222","out":["#c4503f","#a23a5c"],"outText":"#ffffff","outSub":"#ffd9cc","in":"#3b1a3a","bg":"#200e25","bar":"#2b1330","hover":"#45203f","text":"#fff1ea","sub":"#c49fb0","line":"#4a2446"},
   {"id":"dark","android":63,"emoji":"🍫","name":"Шоколад","dark":true,"accent":"#e6ab66","onAccent":"#2c190f","out":["#99612f","#7d4a29"],"outText":"#ffffff","outSub":"#f6dcc2","in":"#1c100b","bg":"#1b110d","bar":"#271913","hover":"#422b20","text":"#f8ede3","sub":"#b99c88","line":"#432d22"},

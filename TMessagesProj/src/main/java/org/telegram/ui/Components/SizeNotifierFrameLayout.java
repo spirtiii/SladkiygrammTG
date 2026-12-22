@@ -260,6 +260,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
                         canvas.clipRect(0, actionBarHeight, width, getMeasuredHeight() - bottomClip);
                         drawable.setBounds(x, y, x + width, y + height);
                         drawable.draw(canvas);
+                        if (a == 1) sladkiyLive.draw(this, canvas, drawable); // SladkiyGram: живой фон темы
                         checkSnowflake(canvas);
                         canvas.restore();
                     }
@@ -662,6 +663,8 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             }
         }
     }
+
+    private final org.telegram.messenger.SladkiyLive sladkiyLive = new org.telegram.messenger.SladkiyLive(); // SladkiyGram: живой фон темы
 
     private void checkSnowflake(Canvas canvas) {
         if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {

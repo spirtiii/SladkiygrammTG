@@ -52,7 +52,12 @@ public class SladkiyThemes {
         }
     }
 
+    /** Сезонная тема: в выборе стоит отдельной широкой карточкой, при отправке летят мандарины и снежинки. */
+    public static final Sweet NEW_YEAR = new Sweet(75, "newyear", "Новый год", true, 0xFFFFCB52, 0xFFCB3143, 0xFF961F38, 0xFFFFD6D3, 0xFF10363A,
+            0xFF06181B, 0xFF0B2427, 0xFF16393D, 0xFF1C4246, 0xFFF0F8F4, 0xFF8FB0AB);
+
     public static final Sweet[] ALL = {
+            NEW_YEAR,
             new Sweet(61, "space", "Космос", true, 0xFFB79BFF, 0xFF7C4FD0, 0xFF5A3BB8, 0xFFD9CBFF, 0xFF272054,
                     0xFF0F0C27, 0xFF171334, 0xFF241E4C, 0xFF2B2556, 0xFFF3EFFF, 0xFFA39BC9),
             new Sweet(62, "sunset", "Закат", true, 0xFFFF9D63, 0xFFC4503F, 0xFFA23A5C, 0xFFFFD9CC, 0xFF3B1A3A,
@@ -104,6 +109,10 @@ public class SladkiyThemes {
         return MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0);
     }
 
+    public static boolean isNewYear() {
+        return currentId() == NEW_YEAR.id;
+    }
+
     /** Название включённой сладкой темы для подписи в настройках. */
     public static String currentName() {
         int id = currentId();
@@ -122,6 +131,17 @@ public class SladkiyThemes {
 
     // ---------- рисованный фон ----------
 
+    /** Рисунок темы. По нему SladkiyLive узнаёт, что оживлять. */
+    public static class Art extends BitmapDrawable {
+        final Sweet theme;
+
+        @SuppressWarnings("deprecation")
+        Art(Sweet theme, Bitmap bitmap) {
+            super(bitmap);
+            this.theme = theme;
+        }
+    }
+
     private static int cachedId;
     private static SoftReference<Bitmap> cached;
 
@@ -134,7 +154,7 @@ public class SladkiyThemes {
         for (Sweet s : ALL) {
             if (s.bg != bg || s.hover != to) continue;
             Bitmap b = thumb ? load(s.art, 4) : full(s);
-            return b != null ? new BitmapDrawable(b) : null;
+            return b != null ? new Art(s, b) : null;
         }
         return null;
     }
@@ -151,7 +171,7 @@ public class SladkiyThemes {
 
     /** Маленькая картинка для выбора темы. Вызывать не из главного потока. */
     public static Bitmap card(Sweet s) {
-        return load(s.art + "-card", 1);
+        return load(s.art + (s == NEW_YEAR ? "-banner" : "-card"), 1);
     }
 
     private static Bitmap load(String name, int sample) {
