@@ -212,10 +212,10 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..9cb02513
+index 00000000..9dde7f87
 --- /dev/null
 +++ b/CLAUDE.md
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,168 @@
 +# SladkiyGram — заметки для Claude
 +
 +SladkiyGram — мод официального Telegram для Android (форк DrKLO/Telegram 13.4.6), плюс веб-версия.
@@ -332,6 +332,7 @@ index 00000000..9cb02513
 +  - `SladkiyRules`: правила «если → то» и режимы (плитка в шторке — `SladkiyModeTile`). Хуки: `MessagesController`, `NotificationsController`.
 +    Экран — `SladkiyRulesActivity`, карточка — `Components/SladkiyRuleCard`.
 +  - `SladkiyLook`: «Собери свой Telegram» — порядок вкладок, кнопок шапки, меню сообщения и вложений (prefs `sladkiy_look`) и файл вида `.sglook`.
++    Пересобираешь экран через `clearViews()` — верни ему окно (`setParentLayout`), как в `ViewPagerActivity.sgRebuildAt`: иначе жест «назад» роняет приложение.
 +    Файл друга проверяет `check`, незнакомое отбрасывается. Доска — `Components/SladkiyLookBoard`, экран — `SladkiyLookActivity`.
 +    Хуки: `MainTabsActivity`, `ViewPagerActivity.sgRebuildAt`, `GlassTabView.sgButton`, `ChatAttachAlert`, `ChatActivity.fillMessageMenu`/`sgAddHeaderButtons`, `AndroidUtilities.openDocument`.
 +  - `SladkiyFind`, `SladkiyFindQuery` (разбор запроса, чистая Java), `SladkiyFindPhotos` (метки фото через ML Kit, своя база `sladkiy_find.db`):
@@ -366,12 +367,15 @@ index 00000000..9cb02513
 +- В песочнице `gh secret` недоступен через прокси, а запуск и просмотр сборок работают.
 +- Рисование можно посмотреть и без телефона: Robolectric с `GraphicsMode.NATIVE` запускает наши классы (темы, живой фон, открытка, взрыв)
 +  настоящим рендером Android. Классы берутся из `TMessagesProj/build/intermediates/javac`, `AndroidUtilities` и `SladkiyFeatures` подменяются заглушками.
++- Экраны тоже: с `@Config(instrumentedPackages={"org.telegram.tgnet","org.telegram.SQLite","org.telegram.messenger"})` нативные методы становятся пустыми,
++  и настоящие `ActionBarLayout` с `MainTabsActivity` запускаются без телефона (поля `R` заполни сам, `ResLottieMeta` подмени).
 +- В песочнице можно проверить компиляцию: Android SDK в /opt/android-sdk, нужны `local.properties` (sdk.dir, в .gitignore)
 +  и сабмодули `git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath`. Команда:
 +  `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 +
 +## Что дальше
-+8.0 и веб 1.5 готовы в рабочей ветке, ждут разрешения владельца на выпуск. На телефоне не проверено: маски и фон в видеозвонке (могут греть телефон),
++8.0.1 (вылет после «Собери свой Telegram») готова в рабочей ветке, ждёт разрешения владельца на выпуск.
++8.0 и веб 1.5 вышли. На телефоне не проверено, жди отзывов владельца: маски и фон в видеозвонке (могут греть телефон),
 +звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
 +От живых обоев телефона (рабочий стол) владелец отказался.
 +
@@ -379,7 +383,7 @@ index 00000000..9cb02513
 +свои пузыри, тема из фото и своя тема на каждый чат, книга переписки, дела и напоминания из чатов.
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 7.0 (build-21) и веб 1.4.
++Последний выпуск: 8.0 (build-22) и веб 1.5.
 diff --git a/README.md b/README.md
 index f42b0063..a1548f5c 100644
 --- a/README.md
@@ -31714,7 +31718,7 @@ index 00000000..e6e19dfa
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 00000000..bfce5eea
+index 00000000..1c167631
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,220 @@
@@ -31777,7 +31781,7 @@ index 00000000..bfce5eea
 +        }
 +    }
 +
-+    public static final String VERSION = "8.0";
++    public static final String VERSION = "8.0.1";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
@@ -45293,7 +45297,7 @@ index 49bf8215..144278e7 100644
          public final String key;
          public final int background;
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
-index ff1bbd63..fa506564 100644
+index ff1bbd63..d39d4d4f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/MainTabsActivity.java
 @@ -101,9 +101,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
@@ -45358,7 +45362,7 @@ index ff1bbd63..fa506564 100644
 +    public void sgTabsChanged() {
 +        if (destroyed || viewPager == null || java.util.Arrays.equals(sgTabs, sgLoadTabs())) return;
 +        final FragmentState[] pages = new FragmentState[INDEX_PROFILE + 1];
-+        final int current = positionToIndex(viewPager.getCurrentPosition());
++        final int current = positionToIndex(sgPosition());
 +        final ArrayList<Integer> shown = new ArrayList<>();
 +        for (int i = 0; i < getFragmentsCount(); i++) {
 +            final int index = positionToIndex(i);
@@ -51335,22 +51339,49 @@ index a5a31180..da9965c0 100644
                          return 2;
                      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-index c81a9132..7141e75d 100644
+index c81a9132..a7bf0b52 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ViewPagerActivity.java
-@@ -159,6 +159,12 @@ public abstract class ViewPagerActivity extends BaseFragment {
+@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
+ import org.telegram.messenger.AndroidUtilities;
+ import org.telegram.ui.ActionBar.ActionBar;
+ import org.telegram.ui.ActionBar.BaseFragment;
++import org.telegram.ui.ActionBar.INavigationLayout;
+ import org.telegram.ui.ActionBar.SimpleActionBar;
+ import org.telegram.ui.ActionBar.Theme;
+ import org.telegram.ui.ActionBar.ThemeBind;
+@@ -159,6 +160,22 @@ public abstract class ViewPagerActivity extends BaseFragment {
          }
      }
  
 +    /** SladkiyGram: экран соберётся заново и откроется на этой странице. */
 +    protected void sgRebuildAt(int position) {
++        final INavigationLayout layout = getParentLayout();
 +        clearViews();
 +        initialFragmentPosition = position;
++        if (layout == null) return;
++        // clearViews() отвязывает экран от окна, а жест «назад» сам его обратно не привязывает: без этого вылет
++        setParentLayout(layout);
++        if (layout.getLastFragment() == this) layout.showLastFragment(); // экран сейчас на виду
++    }
++
++    /** SladkiyGram: на какой странице экран стоит или откроется. Без вида старый viewPager помнит прежний порядок. */
++    protected int sgPosition() {
++        return viewPager != null && fragmentView != null ? viewPager.getCurrentPosition() : initialFragmentPosition;
 +    }
 +
      protected boolean canScrollBackward(MotionEvent ev) {
          return true;
      }
+@@ -208,7 +225,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
+ 
+     @Override
+     public void clearViews() {
+-        if (viewPager != null) {
++        if (viewPager != null && fragmentView != null) { // SladkiyGram: без вида место уже записано
+             initialFragmentPosition = viewPager.getCurrentPosition();
+         }
+         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java b/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java
 index a715f702..82ff2612 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/VoIPFragment.java

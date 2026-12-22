@@ -164,7 +164,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public void sgTabsChanged() {
         if (destroyed || viewPager == null || java.util.Arrays.equals(sgTabs, sgLoadTabs())) return;
         final FragmentState[] pages = new FragmentState[INDEX_PROFILE + 1];
-        final int current = positionToIndex(viewPager.getCurrentPosition());
+        final int current = positionToIndex(sgPosition());
         final ArrayList<Integer> shown = new ArrayList<>();
         for (int i = 0; i < getFragmentsCount(); i++) {
             final int index = positionToIndex(i);
