@@ -1,8 +1,8 @@
-// Проверка программы на Windows: открылась ли наша веб-версия, работает ли связь с окном. Снимок — page.png.
-// WebView2 слушает отладочный порт, если задать WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9222
+// Проверка программы на Windows: открылись ли страницы внутри программы, работает ли связь с окном. Снимок — page.png.
+// Отладочный порт WebView2 открывает политика в реестре, её ставит check.ps1
 import { chromium } from 'playwright-core';
 
-const SITE = 'https://spirtiii.github.io/SladkiygrammTG/';
+const SITE = 'http://localhost:47823/';
 let browser;
 for (let i = 0; i < 40 && !browser; i++) {
   browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => undefined);
@@ -21,7 +21,8 @@ await page.screenshot({ path: 'page.png' });
 const state = await page.evaluate(async () => {
   await window.tauri.setNotificationsCount(3, false); // связь страницы с окном: ошибка здесь уронит проверку
   await window.tauri.setNotificationsCount(0, false);
-  return { title: document.title, version: window.tauri.version, qr: Boolean(document.querySelector('#auth-qr-form')) };
+  return { title: document.title, version: window.tauri.version, qr: Boolean(document.querySelector('#auth-qr-form')),
+    worker: Boolean(navigator.serviceWorker?.controller) };
 });
 console.log(JSON.stringify(state));
 await browser.close();

@@ -1,7 +1,9 @@
 name: Собрать SladkiyGram для Windows
 
-# Программа — окно с нашей веб-версией (Tauri из telegram-tt), поэтому обновляется вместе с сайтом сама.
-# Пересобирать нужно, только если менялась папка tauri в патче веба. Из рабочей ветки собирает и проверяет, но не выкладывает.
+# Программа — окно Tauri из telegram-tt, страницы веб-версии лежат внутри неё. С сайта грузить нельзя:
+# Microsoft SmartScreen считает github.io с входом в Telegram фишингом и показывает красный экран.
+# Поэтому после заметных изменений веба запускай эту сборку руками: программа сама увидит новую и покажет кнопку.
+# Из рабочей ветки собирает и проверяет, но не выкладывает.
 on:
   workflow_dispatch:
   push:
@@ -16,27 +18,64 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  exe:
-    runs-on: windows-latest
-    timeout-minutes: 90
-    defaults:
-      run:
-        shell: bash
-    env:
-      BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
-      APP_TITLE: SladkiyGram
+  web:
+    runs-on: ubuntu-latest
     steps:
       - name: Скачать мод
         uses: actions/checkout@v4
 
       - name: Скачать Telegram Web A
         run: |
-          git config --global core.autocrlf false
           git clone https://github.com/Ajaxy/telegram-tt tt
           cd tt
-          git checkout "$(tr -d '\r' < ../web/UPSTREAM)"
-          git -C .. show HEAD:web/sladkiy-web.patch > ../web.patch
-          git apply --binary ../web.patch
+          git checkout "$(cat ../web/UPSTREAM)"
+          git apply --binary ../web/sladkiy-web.patch
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Страницы
+        env:
+          TELEGRAM_API_ID: ${{ secrets.API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.API_HASH }}
+          BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
+          APP_TITLE: SladkiyGram
+          APP_NAME: SladkiyGram Web
+          APP_ENV: production
+        run: |
+          cd tt
+          npx -y npm@12 install --no-audit --no-fund
+          npx vite build
+          find dist -name '*.map' -delete
+          rm -rf dist/get dist/share
+          tar czf ../desktop.tgz dist tauri
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-src
+          path: desktop.tgz
+          compression-level: 0
+          retention-days: 3
+
+  exe:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_URL: http://localhost:47823/
+      APP_TITLE: SladkiyGram
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-src
+
+      - name: Распаковать
+        run: mkdir tt && tar xzf desktop.tgz -C tt
 
       - name: Node 24
         uses: actions/setup-node@v4
@@ -57,7 +96,7 @@ jobs:
       - name: Сборка
         run: |
           cd tt
-          echo "{\"build\":{\"frontendDist\":\"$BASE_URL\",\"devUrl\":null}}" > ../tauri-extra.json
+          echo "{\"version\":\"1.0.$GITHUB_RUN_NUMBER\",\"build\":{\"frontendDist\":\"../dist\",\"devUrl\":null}}" > ../tauri-extra.json
           npx -y @tauri-apps/cli@2.12.6 build --bundles nsis --config ../tauri-extra.json
           mkdir -p ../out
           cp tauri/target/release/bundle/nsis/*-setup.exe ../out/SladkiyGram-Setup.exe
@@ -92,6 +131,21 @@ jobs:
           path: check/*.png
           if-no-files-found: ignore
 
+  # Что показывают браузеры на Windows вместо сайта: после жалобы в Microsoft пометка должна пропасть
+  site:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - shell: pwsh
+        run: ./web/desktop/site.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: check/*.png
+
   release:
     needs: check
     if: github.ref == 'refs/heads/main'
@@ -109,7 +163,7 @@ jobs:
         with:
           tag_name: windows
           target_commitish: ${{ github.sha }}
-          name: SladkiyGram для Windows
+          name: SladkiyGram 1.0.${{ github.run_number }} для Windows
           body_path: web/desktop/notes.md
           files: SladkiyGram-Setup.exe
           make_latest: 'false'

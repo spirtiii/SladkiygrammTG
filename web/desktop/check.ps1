@@ -22,7 +22,9 @@ function Fail($why) {
 Start-Process SladkiyGram-Setup.exe -ArgumentList '/S' -Wait
 if (-not (Test-Path $exe)) { Fail "Не установилось: $exe" }
 if (Test-Path 'HKCU:\Software\Classes\tg') { Fail 'Забрали ссылки tg:// у обычного Telegram' }
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+# переменная среды до WebView2 не доходит, когда программа запущена с правами администратора, а политика доходит
+$policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+New-Item $policy -Force | Out-Null; Set-ItemProperty $policy 'SladkiyGram.exe' '--remote-debugging-port=9222'
 Start-Process $exe -RedirectStandardError check\err.txt -RedirectStandardOutput check\out.txt
 Push-Location check
 npm init -y | Out-Null; npm install --no-audit --no-fund playwright-core@1.56.1 | Out-Null
