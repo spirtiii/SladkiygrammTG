@@ -212,7 +212,7 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..0dfe3177
+index 00000000..d001f2ca
 --- /dev/null
 +++ b/CLAUDE.md
 @@ -0,0 +1,136 @@
@@ -351,7 +351,7 @@ index 00000000..0dfe3177
 +
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 6.6 (build-19) и веб 1.3.
++Последний выпуск: 6.7 (build-20) и веб 1.4.
 diff --git a/README.md b/README.md
 index f42b0063..ad2bca4d 100644
 --- a/README.md
