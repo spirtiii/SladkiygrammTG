@@ -19,6 +19,8 @@ public class SladkiyBurst extends View {
     public static final String KEY = "sendFx";
     public static final String[] NAMES = {"Выключено", "Конфеты", "Сердечки", "Искры"};
     public static final int CANDY = 1, HEARTS = 2, SPARKS = 3;
+    /** С новогодней темой вместо конфет. */
+    private static final int MANDARIN = 4, SNOWFLAKE = 5;
 
     private static final int[] COLORS = {0xFFFF4FA3, 0xFFFFD452, 0xFF4ADE80, 0xFF4A9BFF, 0xFFB57BFF, 0xFFFF7043};
     private static final int[] PINKS = {0xFFFF4FA3, 0xFFFF7EB3, 0xFFE53970, 0xFFB57BFF};
@@ -31,7 +33,8 @@ public class SladkiyBurst extends View {
     private final float cx, cy, ring;
     private final float[] dx, dy;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path wings = new Path(), heart = new Path();
+    private final Path wings = new Path(), heart = new Path(), leaf = new Path(), flake = new Path();
+    private final int[] shape;
     private long start;
     private boolean counted;
 
@@ -82,6 +85,8 @@ public class SladkiyBurst extends View {
         spin = new float[count];
         life = new float[count];
         color = new int[count];
+        shape = new int[count];
+        boolean newYear = kind == CANDY && SladkiyThemes.isNewYear();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         Random rnd = new Random();
         float dp = AndroidUtilities.density;
@@ -98,6 +103,7 @@ public class SladkiyBurst extends View {
             life[i] = 0.65f + rnd.nextFloat() * 0.3f;
             int[] palette = kind == HEARTS ? PINKS : COLORS;
             color[i] = palette[rnd.nextInt(palette.length)];
+            shape[i] = !newYear ? kind : i % 2 == 0 ? MANDARIN : SNOWFLAKE;
         }
         // фигуры в долях радиуса, центр в нуле
         wings.moveTo(0.75f, 0);
@@ -108,6 +114,19 @@ public class SladkiyBurst extends View {
         wings.lineTo(-1.95f, -0.8f);
         wings.lineTo(-1.95f, 0.8f);
         wings.close();
+        leaf.moveTo(0, -0.9f);
+        leaf.quadTo(0.25f, -1.75f, 1.2f, -1.6f);
+        leaf.quadTo(0.95f, -0.85f, 0, -0.9f);
+        leaf.close();
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI * i / 3;
+            float s = (float) Math.sin(a), c = (float) Math.cos(a);
+            flake.moveTo(0, 0);
+            flake.lineTo(1.3f * s, -1.3f * c);
+            flake.moveTo(1.12f * s - 0.35f * c, -1.12f * c - 0.35f * s);
+            flake.lineTo(0.78f * s, -0.78f * c);
+            flake.lineTo(1.12f * s + 0.35f * c, -1.12f * c + 0.35f * s);
+        }
         heart.moveTo(0, 1.05f);
         heart.cubicTo(-1.9f, -0.15f, -1.05f, -1.5f, 0, -0.55f);
         heart.cubicTo(1.05f, -1.5f, 1.9f, -0.15f, 0, 1.05f);
@@ -132,6 +151,11 @@ public class SladkiyBurst extends View {
         }
     }
 
+    private void fill(int color, int alpha) {
+        paint.setColor(color);
+        paint.setAlpha(alpha);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         long now = android.os.SystemClock.uptimeMillis();
@@ -154,6 +178,20 @@ public class SladkiyBurst extends View {
             canvas.scale(size[i] * grow, size[i] * grow);
             if (kind == HEARTS) {
                 canvas.drawPath(heart, paint);
+            } else if (shape[i] == MANDARIN) {
+                fill(0xFFFF9326, alpha);
+                canvas.drawOval(-1.15f, -1.02f, 1.15f, 1.02f, paint);
+                fill(0xFFFFC36B, alpha);
+                canvas.drawCircle(-0.42f, -0.36f, 0.22f, paint);
+                fill(0xFF4FA64A, alpha);
+                canvas.drawPath(leaf, paint);
+            } else if (shape[i] == SNOWFLAKE) {
+                fill(0xFFEAF7FF, alpha);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+                paint.setStrokeWidth(0.2f);
+                canvas.drawPath(flake, paint);
+                paint.setStyle(Paint.Style.FILL);
             } else {
                 canvas.drawCircle(0, 0, 1f, paint);
                 if (kind == CANDY) {

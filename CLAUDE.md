@@ -24,7 +24,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Веб-версия: `web/sladkiy-web.patch` накладывается поверх Ajaxy/telegram-tt
   (коммит 37a8b9bbb9e62ca712076eb5a40799ebfd5405e9). `web.yml` выкладывает её на
   https://spirtiii.github.io/SladkiygrammTG/ (Node 24, `npx -y npm@12 install`).
-  Свои модули лежат в `src/sladkiy` (config, ghost, candy, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
+  Свои модули лежат в `src/sladkiy` (config, ghost, candy, live, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
   Веб можно выложить отдельно от приложения: в `main` должны попасть только `web/**` и `web.yml`, тогда APK не собирается.
 
 ## Перенос на новые версии Telegram
@@ -57,13 +57,18 @@ SladkiyGram — мод официального Telegram для Android (фор�
     Таблица имён R8 для чтения отчётов — артефакт `mapping` у сборки в Actions.
   - `SladkiyArchive`: собирает удалённые и изменённые из базы Telegram по сохранённым номерам. Экран — `SladkiyArchiveActivity`.
     Скрытые чаты, чаты под PIN и исчезающие сообщения туда не попадают.
-  - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка).
+  - `SladkiyBurst`: взрыв конфет, сердечек или искр (отправка, заставка). С новогодней темой вместо конфет мандарины и снежинки.
   - `SladkiyUpdater`: проверка GitHub Releases, скачивание и установка APK.
-  - `SladkiyThemes`: 10 сладких тем — рисованный фон (`assets/sladkiy_themes`) и палитра на всё приложение. Хуки в `Theme.java`:
+  - `SladkiyThemes`: 11 сладких тем (новогодняя, id 75, стоит отдельной широкой карточкой) — рисованный фон (`assets/sladkiy_themes`) и палитра на всё приложение. Хуки в `Theme.java`:
     `fillAccentColors` (серые цвета стандартной темы переходят на палитру), `createBackgroundDrawable` и `getThemedWallpaper` (фон
     узнаётся по цветам, свои обои пользователя главнее). Выбор — `Components/SladkiyThemePicker`.
     Исходники рисунков и цветов — `sladkiy/art`: `themes.json`, `art.js`, `node render.js out` рисует WebP,
     `python3 check.py` проверяет контраст и сверяет цвета с Java. Меняешь тему — меняй её и в приложении, и в вебе.
+  - `SladkiyLive`: живой фон темы поверх рисунка (огоньки, звёзды, капли, неон, снег), 30 кадров в секунду, хук в `SizeNotifierFrameLayout`.
+    Выключатель — `liveBg` в `SladkiyFeatures`, при энергосбережении замирает сам. Точки и картинки (`live.json`, `*-live.webp`) делает
+    `node render.js live`: запускай сразу для всех тем, он перезаписывает `live.json` целиком. В вебе то же самое в `live.ts` и `LiveLayer.tsx`.
+  - `SladkiyYear`: итоги года по своим сообщениям из базы телефона (в январе — за прошлый год). Скрытые, секретные чаты, чаты под PIN
+    и «Избранное» не входят. Открытка — `Components/SladkiyYearCard`, экран — `SladkiyYearActivity`, фон `year.webp` из `art.js`. В вебе их нет: там нет базы сообщений.
   - `SladkiyEdits`: «было:» под изменёнными сообщениями.
   - `SladkiyExtras`: скрытые чаты с PIN, `.hide`, `.stats`, шрифты, пузыри, звуки (мелодии `res/raw/sg_n_*`, наборы чата `sg_c_*_in/out`).
   - `SladkiyParticles`: живой фон.
@@ -113,6 +118,8 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Реализовано на устройстве не всё проверено. Бесплатная расшифровка голосовых зависит от моделей,
   которые выдаёт сервер. Размытие в движении работает только на Android 12+.
 - В песочнице `gh secret` недоступен через прокси, а запуск и просмотр сборок работают.
+- Рисование можно посмотреть и без телефона: Robolectric с `GraphicsMode.NATIVE` запускает наши классы (темы, живой фон, открытка, взрыв)
+  настоящим рендером Android. Классы берутся из `TMessagesProj/build/intermediates/javac`, `AndroidUtilities` и `SladkiyFeatures` подменяются заглушками.
 - В песочнице можно проверить компиляцию: Android SDK в /opt/android-sdk, нужны `local.properties` (sdk.dir, в .gitignore)
   и сабмодули `git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath`. Команда:
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
@@ -122,9 +129,8 @@ SladkiyGram — мод официального Telegram для Android (фор�
 2. Свои вкладки-папки с эмодзи.
 3. Тема дня.
 4. «Напомнить» на сообщении.
-5. Итоги недели карточкой с картинкой.
+5. Своя тема из фотографии и своя тема на каждый чат.
 
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 6.5 (build-18), веб 1.2. В рабочей ветке 6.6 (заставка в цвет темы, новые темы) и веб 1.3 (новый запуск,
-конфета вместо крутилки, отдельный тумблер для голосовых, анимации, новые темы).
+Последний выпуск: 6.6 (build-19) и веб 1.3.

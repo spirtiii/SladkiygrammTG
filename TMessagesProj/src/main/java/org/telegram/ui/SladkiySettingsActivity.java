@@ -106,7 +106,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
-            ID_ARCHIVE = 215, ID_CRASH = 216;
+            ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -205,6 +205,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_PAGE + PAGE_ANIM, R.drawable.msg_emoji_activities, "Анимации", animSetName()));
                 items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Переписка"));
+                items.add(UItem.asButton(ID_YEAR, R.drawable.msg_stats, "Итоги года", "открытка за " + org.telegram.messenger.SladkiyYear.year()));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MESSAGES, R.drawable.msg_edit, "Сообщения", SladkiyFeatures.textStyle() == 0 ? "шаблоны, жесты" : "стиль включён"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_FUN, R.drawable.msg_reactions2, "Весёлое", SladkiyFeatures.pet() ? "питомец с тобой" : "эффекты, питомец"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_translate, "Без Premium", "перевод, голосовые"));
@@ -374,6 +375,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 }
                 themePicker.refresh();
                 items.add(UItem.asCustom(themePicker, org.telegram.ui.Components.SladkiyThemePicker.HEIGHT));
+                items.add(UItem.asCheck(ID_LIVE_BG, "Живой фон темы").setChecked(SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)));
+                items.add(UItem.asShadow("Гирлянда мигает, карамель стекает, звёзды мерцают. В режиме энергосбережения фон замирает сам."));
                 if (SladkiyMonet.supported()) {
                     items.add(UItem.asButton(ID_MATERIAL, R.drawable.msg_photo_settings, "Material You", SladkiyMonet.active() ? "включена" : "цвета обоев"));
                 }
@@ -406,7 +409,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_BUBBLE_ALPHA, R.drawable.msg_photo_settings, "Прозрачность", SladkiyExtras.BUBBLE_ALPHA_NAMES[Math.max(0, Math.min(4, SladkiyExtras.bubbleAlphaIndex()))]));
                 items.add(UItem.asButton(ID_RADIUS, R.drawable.msg_photo_settings, "Скругление", SladkiyExtras.radiusName()));
                 items.add(UItem.asShadow(null));
-                items.add(UItem.asHeader("Живой фон"));
+                items.add(UItem.asHeader("Летают в чате"));
                 items.add(UItem.asButton(ID_PARTICLES, R.drawable.msg_customize, "Что летает", pick(org.telegram.messenger.SladkiyParticles.NAMES, org.telegram.messenger.SladkiyParticles.kind())));
                 items.add(UItem.asButton(ID_P_DENSITY, R.drawable.msg_customize, "Сколько", pick(SladkiyCustom.DENSITY_NAMES, SladkiyCustom.densityIndex())));
                 items.add(UItem.asButton(ID_P_SPEED, R.drawable.msg_customize, "Скорость", pick(SladkiyCustom.PSPEED_NAMES, SladkiyCustom.pspeedIndex())));
@@ -900,6 +903,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_ANIM_SET: choose("Готовый набор", ANIM_SETS, this::applyAnimSet); return true;
             case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
             case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
+            case ID_YEAR: presentFragment(new SladkiyYearActivity()); return true;
+            case ID_LIVE_BG: toggle(org.telegram.messenger.SladkiyLive.KEY, SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)); return true;
             case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;
             case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
             case ID_CT_APPLY:

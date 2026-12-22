@@ -29,7 +29,7 @@ public class SladkiyThemePicker extends LinearLayout {
 
     private static final int COLUMNS = 5;
     private static final int CARD = 92, CELL = CARD + 32;
-    public static final int HEIGHT = CELL * 2 + 16;
+    public static final int HEIGHT = CELL * 3 + 16;
 
     private Runnable onPick;
 
@@ -38,12 +38,15 @@ public class SladkiyThemePicker extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(dp(12), dp(8), dp(12), dp(8));
         LinearLayout row = null;
-        for (int i = 0; i < SladkiyThemes.ALL.length; i++) {
-            if (i % COLUMNS == 0) {
+        for (SladkiyThemes.Sweet theme : SladkiyThemes.ALL) {
+            // сезонная тема занимает весь ряд, остальные по пять
+            if (row == null || row.getChildCount() == COLUMNS || row.getChildAt(0).getTag() == SladkiyThemes.NEW_YEAR) {
                 row = new LinearLayout(context);
                 addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, CELL));
             }
-            row.addView(new Card(context, SladkiyThemes.ALL[i]), LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+            Card card = new Card(context, theme);
+            card.setTag(theme);
+            row.addView(card, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
         }
     }
 
@@ -137,9 +140,10 @@ public class SladkiyThemePicker extends LinearLayout {
             boolean selected = selected();
             fill.setColor(theme.in);
             canvas.drawRoundRect(rect, dp(12), dp(12), bitmap != null ? art : fill);
-            float left = rect.left + dp(7), right = rect.right - dp(7), bottom = rect.bottom - dp(10);
-            canvas.drawRoundRect(left, bottom - dp(38), left + rect.width() * 0.48f, bottom - dp(21), dp(8), dp(8), fill);
-            canvas.drawRoundRect(right - rect.width() * 0.56f, bottom - dp(17), right, bottom, dp(8), dp(8), mine);
+            // на широкой карточке пузыри стоят посередине, между домиком и ёлкой
+            float cell = Math.min(rect.width(), dp(72)), left = rect.centerX() - cell / 2 + dp(7), right = rect.centerX() + cell / 2 - dp(7), bottom = rect.bottom - dp(10);
+            canvas.drawRoundRect(left, bottom - dp(38), left + cell * 0.48f, bottom - dp(21), dp(8), dp(8), fill);
+            canvas.drawRoundRect(right - cell * 0.56f, bottom - dp(17), right, bottom, dp(8), dp(8), mine);
             if (selected) {
                 ring.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
                 canvas.drawRoundRect(rect.left - dp(3), rect.top - dp(3), rect.right + dp(3), rect.bottom + dp(3), dp(15), dp(15), ring);
