@@ -97,6 +97,7 @@ jobs:
         run: |
           cd tt
           echo "{\"version\":\"1.0.$GITHUB_RUN_NUMBER\",\"build\":{\"frontendDist\":\"../dist\",\"devUrl\":null}}" > ../tauri-extra.json
+          rm -rf tauri/target/release/bundle # из кэша приезжает прошлый установщик
           npx -y @tauri-apps/cli@2.12.6 build --bundles nsis --config ../tauri-extra.json
           mkdir -p ../out
           cp tauri/target/release/bundle/nsis/*-setup.exe ../out/SladkiyGram-Setup.exe
