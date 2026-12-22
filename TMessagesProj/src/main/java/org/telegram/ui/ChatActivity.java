@@ -18687,6 +18687,37 @@ public class ChatActivity extends BaseFragment implements
             });
         }
 
+        // SladkiyGram: пустое место между сообщениями, где живой фон отвечает на касание
+        @Override
+        protected boolean sgEmptyAt(float x, float y) {
+            if (chatListView == null || chatActivityEnterView == null || scrimView != null || isInPreviewMode() || actionBar == null || actionBar.isActionModeShowed()) return false;
+            for (int i = getChildCount() - 1; i >= 0; i--) {
+                View child = getChildAt(i);
+                if (child != chatListView && child != backgroundView && sgPressable(child, x - child.getX(), y - child.getY())) return false;
+            }
+            float cx = x - chatListView.getX(), cy = y - chatListView.getY();
+            if (cy < 0 || cy > chatListView.getHeight()) return false;
+            View cell = chatListView.findChildViewUnder(cx, cy);
+            if (cell == null) return true;
+            cx -= cell.getX();
+            if (cell instanceof ChatMessageCell) {
+                ChatMessageCell message = (ChatMessageCell) cell;
+                return cx < message.getBackgroundDrawableLeft() - dp(44) || cx > message.getBackgroundDrawableRight() + dp(44);
+            }
+            return cell instanceof ChatActionCell && Math.abs(cx - cell.getWidth() / 2f) > dp(130);
+        }
+
+        private boolean sgPressable(View v, float x, float y) {
+            if (v.getVisibility() != View.VISIBLE || v.getAlpha() < 0.1f || x < 0 || y < 0 || x > v.getWidth() || y > v.getHeight()) return false;
+            if (v.isClickable() || v == chatActivityEnterView || v == actionBar) return true;
+            if (!(v instanceof ViewGroup)) return false;
+            for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
+                View child = ((ViewGroup) v).getChildAt(i);
+                if (sgPressable(child, x - child.getX() + v.getScrollX(), y - child.getY() + v.getScrollY())) return true;
+            }
+            return false;
+        }
+
         private float x, y;
         private long pressTime;
         private boolean pressActionBar;

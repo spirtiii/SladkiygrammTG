@@ -45,6 +45,34 @@
         <item name="android:windowSplashScreenBackground">#752a17</item>
         <item name="sgSplashStripe">#d44c29</item>
     </style>
+    <style name="SgSplash.Sakura" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#75304d</item>
+        <item name="sgSplashStripe">#bb4c7a</item>
+    </style>
+    <style name="SgSplash.Ocean" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#05404c</item>
+        <item name="sgSplashStripe">#0b86a1</item>
+    </style>
+    <style name="SgSplash.Halloween" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c1f05</item>
+        <item name="sgSplashStripe">#ce520c</item>
+    </style>
+    <style name="SgSplash.Aurora" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#0d4c42</item>
+        <item name="sgSplashStripe">#168372</item>
+    </style>
+    <style name="SgSplash.Rain" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#21334c</item>
+        <item name="sgSplashStripe">#476da3</item>
+    </style>
+    <style name="SgSplash.Strawberry" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#751720</item>
+        <item name="sgSplashStripe">#d82a3a</item>
+    </style>
+    <style name="SgSplash.Autumn" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#753111</item>
+        <item name="sgSplashStripe">#b54c1b</item>
+    </style>
     <style name="SgSplash.Teal" parent="Theme.TMessages.Start">
         <item name="android:windowSplashScreenBackground">#136e6a</item>
         <item name="sgSplashStripe">#1a9892</item>

@@ -468,11 +468,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
         tabs = new GlassTabView[INDEX_MUSIC + 1];
-        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
-        tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
-        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
-        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
-        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
+        tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats).sgIcon(org.telegram.messenger.SladkiyIcons.CHATS); // SladkiyGram: sgIcon — значок под тему
+        tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle).sgIcon(org.telegram.messenger.SladkiyIcons.NEWS);
+        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts).sgIcon(org.telegram.messenger.SladkiyIcons.CONTACTS);
+        tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings).sgIcon(org.telegram.messenger.SladkiyIcons.SETTINGS);
+        tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls).sgIcon(org.telegram.messenger.SladkiyIcons.CALLS);
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
         tabs[INDEX_CHATS].setOnLongClickListener(this::openFoldersSelector);
         tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
@@ -480,10 +480,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
         // SladkiyGram: свои вкладки-кнопки
-        tabs[INDEX_SAVED] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_saved, "Избранное");
-        tabs[INDEX_FIND] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_search, "Найди мне");
-        tabs[INDEX_MUSIC] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_filled_data_music, "Музыка");
-        tabs[INDEX_SLADKIY] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_customize, "SladkiyGram");
+        tabs[INDEX_SAVED] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_saved, "Избранное").sgIcon(org.telegram.messenger.SladkiyIcons.SAVED);
+        tabs[INDEX_FIND] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_search, "Найди мне").sgIcon(org.telegram.messenger.SladkiyIcons.FIND);
+        tabs[INDEX_MUSIC] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_filled_data_music, "Музыка").sgIcon(org.telegram.messenger.SladkiyIcons.MUSIC);
+        tabs[INDEX_SLADKIY] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_customize, "SladkiyGram").sgIcon(org.telegram.messenger.SladkiyIcons.SLADKIY);
         tabs[INDEX_SAVED].setOnLongClickListener(this::sgSavedLongClick);
         for (int index : new int[]{INDEX_SETTINGS, INDEX_FIND, INDEX_SLADKIY, INDEX_MUSIC}) {
             tabs[index].setOnLongClickListener(v -> {

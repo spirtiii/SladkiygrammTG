@@ -9,12 +9,16 @@ function lin(x0,y0,x1,y1,st){const g=c.createLinearGradient(x0,y0,x1,y1);st.forE
 function radg(x,y,r,st,fx=x,fy=y){const g=c.createRadialGradient(fx,fy,0,x,y,r);st.forEach((s,i)=>Array.isArray(s)?g.addColorStop(s[0],s[1]):g.addColorStop(i/(st.length-1),s));return g}
 function bg(st,x1=0,y1=1){c.fillStyle=lin(0,0,W*x1,H*y1,st);c.fillRect(0,0,W,H)}
 function blur(px,f){c.save();c.filter=`blur(${px*U}px)`;f();c.restore()}
-function at(x,y,ang,s,f){c.save();c.translate(x,y);c.rotate(rad(ang));c.scale(s,s);f();c.restore()}
+function at(x,y,ang,s,f){c.save();c.translate(x,y);c.rotate(rad(ang));c.scale(s,s);const m=c.getTransform(),q=DEEP;if(!q)SPAN=null;DEEP++;f();DEEP--;if(!q&&c.filter==='none')toy(m,...(SPAN||[0,1]));c.restore()}
 function glow(x,y,r,col,a,op='screen'){c.save();c.globalCompositeOperation=op;c.fillStyle=radg(x,y,r,[[0,hex(col,a)],[.45,hex(col,a*.38)],[1,hex(col,0)]]);c.fillRect(x-r,y-r,2*r,2*r);c.restore()}
 function shadow(col,b,dx,dy,f){c.save();c.shadowColor=col;c.shadowBlur=b*U;c.shadowOffsetX=dx*U;c.shadowOffsetY=dy*U;f();c.restore()}
 const circle=(x,y,r)=>{c.beginPath();c.arc(x,y,r,0,TAU)};
 // Точки, которые оживают поверх картинки: место в пикселях холста, размер в 1/1080 короткой стороны. Уходят в live.json
-let LIVE={},TIPS=null,CARD=false;
+let LIVE={},TIPS=null,CARD=false,DEEP=0,SPAN=null;
+// Предметы, которые качнутся от касания: место и размер записывает сама at(), мелочь и огромное не считаются
+function toy(m,y,k){const r=Math.hypot(m.a,m.b)/U*k,u=m.e+m.c*y,v=m.f+m.d*y;if(r>=40&&r<=460&&u>0&&u<W&&v>0&&v<H)mark('toys',u,v,Math.min(300,r))}
+/** Предмет растёт из нуля: где у него середина и сколько он занимает. */
+const span=(y,r)=>{if(DEEP===1)SPAN=[y,r]};
 function mark(kind,x,y,...rest){(LIVE[kind]=LIVE[kind]||[]).push([+(x/W).toFixed(4),+(y/H).toFixed(4),...rest.map(v=>typeof v==='number'?Math.round(v*10)/10:v)])}
 
 // ------------------------------------------------------------ предметы
@@ -38,7 +42,7 @@ function lollipop(a,b,stick='#fff7f2'){
 function leafPath(w,serr=0){c.beginPath();c.moveTo(0,0);const N=serr||1;const pt=(t,d)=>[d*w*Math.sin(Math.PI*Math.pow(t,.78))*(1-.18*t),-t];
   for(const d of[1,-1]){const arr=[];for(let i=0;i<=60;i++){let t=i/60;if(d<0)t=1-t;let[x,y]=pt(t,d);if(serr){const s=(t*serr)%1;const k=.042*w/.42*(1-s)*Math.sin(Math.PI*t);x+=d*k;y+=-.01}arr.push([x,y])}arr.forEach(p=>c.lineTo(...p))}c.closePath()}
 // Лист длиной 1 вверх от нуля
-function leaf(col1,col2,vein,w=.36,serr=0,crinkle=false){
+function leaf(col1,col2,vein,w=.36,serr=0,crinkle=false){span(-.5,.55);
   leafPath(w,serr);c.fillStyle=lin(-w,0,w,-.4,[col1,col2]);c.fill();c.save();leafPath(w,serr);c.clip();
   c.fillStyle=lin(0,0,w,0,[hex('#000000',.13),hex('#000000',0)]);c.fillRect(0,-1.1,w*1.4,1.2);
   if(crinkle)for(let i=1;i<9;i++)for(const d of[-1,1]){const y=-i/9;c.fillStyle=radg(d*w*.42,y-.03,.13,[hex('#ffffff',.2),hex('#ffffff',0)]);c.fillRect(d*w*.42-.15,y-.18,.3,.3)}
@@ -193,9 +197,9 @@ space(){bg(['#05071a','#0d0b2c','#1d1145','#2b1650']);
   for(let i=0;i<9;i++){const x=rnd()*W,y=rnd()*H*.8;glow(x,y,26*U,'#cdd6ff',.7);c.fillStyle='#fff';circle(x,y,2.6*U);c.fill();mark('stars',x,y,2.8,'#ffffff')}
   for(let i=0;i<16;i++)mark('stars',rnd()*W,rnd()*H*.95,R(1.4,2.3),pick(['#ffffff','#cfd8ff','#ffe2c4','#f3c9ff']));
   // луна
-  {const x=W*(wide()?.13:.2),y=H*.17,r=78*U;glow(x,y,r*2.6,'#8f8cff',.28);c.fillStyle=radg(x,y,r,[[0,'#f6ead9'],[.55,'#cdb9c9'],[1,'#6d5a92']],x-r*.4,y-r*.4);circle(x,y,r);c.fill();c.save();circle(x,y,r);c.clip();for(const[dx,dy,q]of[[-.2,-.1,.2],[.3,.25,.26],[.1,-.5,.13],[-.45,.4,.16],[.45,-.25,.1]]){c.fillStyle=hex('#7d6a96',.4);circle(x+dx*r,y+dy*r,q*r);c.fill();c.fillStyle=hex('#fff3e2',.22);circle(x+dx*r+q*r*.12,y+dy*r+q*r*.14,q*r*.86);c.fill()}c.restore()}
+  {const x=W*(wide()?.13:.2),y=H*.17,r=78*U;mark('toys',x,y,r/U);glow(x,y,r*2.6,'#8f8cff',.28);c.fillStyle=radg(x,y,r,[[0,'#f6ead9'],[.55,'#cdb9c9'],[1,'#6d5a92']],x-r*.4,y-r*.4);circle(x,y,r);c.fill();c.save();circle(x,y,r);c.clip();for(const[dx,dy,q]of[[-.2,-.1,.2],[.3,.25,.26],[.1,-.5,.13],[-.45,.4,.16],[.45,-.25,.1]]){c.fillStyle=hex('#7d6a96',.4);circle(x+dx*r,y+dy*r,q*r);c.fill();c.fillStyle=hex('#fff3e2',.22);circle(x+dx*r+q*r*.12,y+dy*r+q*r*.14,q*r*.86);c.fill()}c.restore()}
   // карамельная планета с кольцом
-  {const x=W*(wide()?.83:.76),y=H*(wide()?.7:.73),r=(wide()?270:285)*U,tilt=-20;glow(x,y,r*2,'#c56bff',.34);
+  {const x=W*(wide()?.83:.76),y=H*(wide()?.7:.73),r=(wide()?270:285)*U,tilt=-20;mark('toys',x,y,r/U);glow(x,y,r*2,'#c56bff',.34);
     const ring=(a0,a1)=>{for(const[q,w,col,al]of[[1.42,.05,'#ffd9b0',.55],[1.55,.13,'#f7a7c4',.72],[1.72,.09,'#c99bff',.6],[1.86,.035,'#8fa4ff',.5]]){c.strokeStyle=hex(col,al);c.lineWidth=r*w*.55;c.beginPath();c.ellipse(0,0,r*q,r*q*.27,0,a0,a1);c.stroke()}};
     c.save();c.translate(x,y);c.rotate(rad(tilt));ring(Math.PI,TAU);
     c.save();circle(0,0,r);c.clip();c.fillStyle='#f3a6bd';c.fillRect(-r,-r,2*r,2*r);let yy=-r*1.15;for(const[h,col]of[[.3,'#8f5bd6'],[.16,'#c983e2'],[.2,'#f3a6bd'],[.12,'#ffd6b8'],[.26,'#ef7fa8'],[.13,'#ffd6b8'],[.22,'#c86fcf'],[.16,'#8f5bd6'],[.4,'#5e3bb0']]){c.fillStyle=col;c.beginPath();c.ellipse(0,yy,r*1.3,r*.32,0,0,Math.PI);c.lineTo(-r*1.3,yy+r*2);c.lineTo(r*1.3,yy+r*2);c.closePath();c.fill();yy+=h*r}
@@ -253,6 +257,7 @@ neon(){bg(['#150f22','#0f0b19','#0a0812']);const bw=150*U,bh=56*U;seed(9);
 light(){bg(['#5fa8ee','#93c6f6','#c9e2fa','#fde9e0']);glow(W*.86,H*.05,760*U,'#fff1c4',.8);
   const L=wide()?[[.2,.24,460,.75,21],[.6,.16,330,.6,5],[.9,.42,560,.85,7],[.03,.6,600,.85,33],[.45,.56,430,.7,14],[.72,.8,900,1,3],[.16,1.0,1050,1,17],[.98,1.02,860,1,9],[.52,1.1,900,1,40]]
     :[[.74,.17,430,.75,21],[.14,.27,560,.85,5],[.93,.38,520,.8,7],[.42,.47,330,.6,33],[.08,.6,640,.9,14],[.86,.68,720,.95,3],[.14,.83,860,1,17],[.88,.93,940,1,9],[.3,1.03,1000,1,40]];
+  for(const[x,y,w,a,q]of L)if(y<1)mark('toys',x*W,y*H,Math.min(260,w*.36));
   for(const[x,y,w,a,q]of L)cloud(x*W,y*H,w*U*1.1,mix('#86b2e6','#dcb6c4',Math.min(1,y*.75)),a,q);
 },
 candy(){bg(['#ffe9f2','#ffd6e6','#ffc7dd'],.6,1);seed(6);
@@ -282,7 +287,7 @@ caramel(){bg(['#fff3df','#ffe6c2','#fcd6a2'],.4,1);seed(2);
 },
 mint(){bg(['#effcf3','#d9f6e4','#bfecd2'],.5,1);seed(7);
   blur(50,()=>{for(const[x,y,a,s]of[[.15,.45,30,420],[.8,.62,-40,460],[.5,.1,100,380],[.6,.95,-10,400]]){c.globalAlpha=.4;at(x*W,y*H,a,s*U,()=>leaf('#8fdcbd','#5fc39d','rgba(0,0,0,0)',.38))}});
-  const sprig=(x,y,ang,s)=>{const g=[['#8fe3a6','#36a566'],['#a4ebb4','#47b574'],['#7bd796','#2a9458']];c.save();c.translate(x*W,y*H);c.rotate(rad(ang));c.scale(s*U,s*U);
+  const sprig=(x,y,ang,s)=>{const g=[['#8fe3a6','#36a566'],['#a4ebb4','#47b574'],['#7bd796','#2a9458']];mark('toys',x*W,y*H,s*1.1);c.save();c.translate(x*W,y*H);c.rotate(rad(ang));c.scale(s*U,s*U);
     c.strokeStyle=lin(0,.6,0,-1.5,['#3f9c63','#7fd79a']);c.lineWidth=.045;c.lineCap='round';c.beginPath();c.moveTo(0,1.6);c.quadraticCurveTo(.06,.3,0,-1.1);c.stroke();
     const row=[[.92,1.22,84],[.12,1.08,68],[-.52,.8,50]];row.forEach(([y,l,a],i)=>{for(const d of[-1,1]){const[p,q]=g[(i+(d>0))%3];c.save();c.shadowColor='rgba(20,96,70,.34)';c.shadowBlur=30*U;c.shadowOffsetY=14*U;c.translate(.01*d,y);c.rotate(rad(d*a+R(-5,5)));c.scale(l,l);leafPath(.43,8);c.fillStyle=q;c.fill();c.shadowColor='transparent';leaf(p,q,hex('#efffee',.5),.43,8,true);c.restore()}});
     for(const[a,l]of[[-26,.52],[26,.52],[0,.5]]){c.save();c.translate(0,-1);c.rotate(rad(a));c.scale(l,l);leaf('#c4f5cb','#6dd08e',hex('#ffffff',.5),.42,7,true);c.restore()}c.restore()};
@@ -384,6 +389,8 @@ function stickers(name,edge){
 function alive(name){
   const paintAt=(w,h)=>{const v=document.createElement('canvas');v.width=w;v.height=h;paint(v.getContext('2d'),name,w,h);return v};
   const out={};paintAt(1080,2400);out.tall=LIVE;paintAt(1920,1200);out.wide=LIVE;
+  // из кучи листьев качается верхний крупный: соседей ближе половины размера пропускаем
+  for(const[k,w,h]of[['tall',1080,2400],['wide',1920,1200]]){const l=out[k].toys;if(l)out[k].toys=l.sort((a,b)=>b[2]-a[2]).filter((p,i,a)=>!a.slice(0,i).some(q=>Math.hypot((p[0]-q[0])*w,(p[1]-q[1])*h)<q[2]*.55)).slice(0,36)}
   const strip=[],cell=(w,h,f)=>{const v=document.createElement('canvas');v.width=Math.ceil(w);v.height=Math.ceil(h);f(v.getContext('2d'),v);strip.push(v)};
   if(DROPS[name]){for(const[w,h]of[[1080,2400],[1920,1200]]){TIPS=[];const v=paintAt(w,h);for(const[x,y,a,b]of TIPS)cell(a,b,g=>g.drawImage(v,-x,-y));TIPS=null}
     cell(66,104,g=>{c=g;U=1;c.translate(33,63);c.scale(60,60);drop(DROPS[name])})}

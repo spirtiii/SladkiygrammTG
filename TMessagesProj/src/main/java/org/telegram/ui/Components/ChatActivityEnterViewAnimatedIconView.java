@@ -108,6 +108,43 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
         return formatMode;
     }
 
+    // SladkiyGram: значок из материала темы. Старый уменьшается и гаснет, новый выпрыгивает.
+    public boolean sgThemed;
+    private State sgShown, sgBefore;
+    private long sgChangedAt;
+
+    private static int sgIcon(State state) {
+        if (state == null) return -1;
+        switch (state) {
+            case VOICE: return org.telegram.messenger.SladkiyIcons.MIC;
+            case VIDEO: return org.telegram.messenger.SladkiyIcons.VIDEO;
+            case STICKER: return org.telegram.messenger.SladkiyIcons.STICKER;
+            case KEYBOARD: return org.telegram.messenger.SladkiyIcons.KEYBOARD;
+            case SMILE: return org.telegram.messenger.SladkiyIcons.EMOJI;
+        }
+        return -1; // у GIF остаётся обычный
+    }
+
+    private boolean sgDraw(Canvas canvas, float cx, float cy) {
+        if (!sgThemed || sgIcon(currentState) < 0 || !org.telegram.messenger.SladkiyIcons.on()) return false;
+        final long now = android.os.SystemClock.uptimeMillis();
+        if (sgShown != currentState) {
+            sgBefore = sgShown;
+            sgShown = currentState;
+            sgChangedAt = sgBefore == null ? 0 : now;
+        }
+        final float t = Math.min(1, (now - sgChangedAt) / 260f), size = AndroidUtilities.dp(33);
+        if (t < 1) {
+            final int before = sgIcon(sgBefore);
+            if (before >= 0) org.telegram.messenger.SladkiyIcons.draw(canvas, before, cx, cy, size * (1 - 0.6f * t), 1 - t * 1.6f, 0);
+            org.telegram.messenger.SladkiyIcons.draw(canvas, sgIcon(currentState), cx, cy, size * CubicBezierInterpolator.EASE_OUT_BACK.getInterpolation(t), t * 2, 0);
+            invalidate();
+        } else {
+            org.telegram.messenger.SladkiyIcons.draw(canvas, sgIcon(currentState), cx, cy, size);
+        }
+        return true;
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         final float p = formatProgress.set(formatMode);
@@ -121,7 +158,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
             }
             final float s = 0.4f + 0.6f * (1f - p);
             canvas.scale(s, s, cx, cy);
-            super.onDraw(canvas);
+            if (!sgDraw(canvas, cx, cy)) super.onDraw(canvas); // SladkiyGram
             canvas.restore();
         }
         if (p > 0) {

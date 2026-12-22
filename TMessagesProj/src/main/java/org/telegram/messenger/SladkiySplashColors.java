@@ -30,6 +30,13 @@ public final class SladkiySplashColors {
             {R.style.SgSplash_Caramel, 0xFFAB5F17, 0xFF75400E, 0xFFB56315},
             {R.style.SgSplash_Mint, 0xFF177F52, 0xFF127048, 0xFF168756},
             {R.style.SgSplash_Peach, 0xFFC84A2A, 0xFF752A17, 0xFFD44C29},
+            {R.style.SgSplash_Sakura, 0xFFB04A74, 0xFF75304D, 0xFFBB4C7A},
+            {R.style.SgSplash_Ocean, 0xFF0D7F98, 0xFF05404C, 0xFF0B86A1},
+            {R.style.SgSplash_Halloween, 0xFFC2500F, 0xFF4C1F05, 0xFFCE520C},
+            {R.style.SgSplash_Aurora, 0xFF177C6C, 0xFF0D4C42, 0xFF168372},
+            {R.style.SgSplash_Rain, 0xFF45689A, 0xFF21334C, 0xFF476DA3},
+            {R.style.SgSplash_Strawberry, 0xFFCC2B3A, 0xFF751720, 0xFFD82A3A},
+            {R.style.SgSplash_Autumn, 0xFFAB4A1C, 0xFF753111, 0xFFB54C1B},
             {R.style.SgSplash_Teal, 0xFF1B8F8A, 0xFF136E6A, 0xFF1A9892},
             {R.style.SgSplash_Grey, 0xFF66707C, 0xFF5A636E, 0xFF6C7683},
         };

@@ -39,6 +39,16 @@ public class TypingDotsDrawable extends StatusDrawable {
         }
     }
 
+    private boolean sgPlain; // SladkiyGram: на кнопке остаются обычные точки
+
+    public void sgPlain() {
+        sgPlain = true;
+    }
+
+    private boolean sgCandy() {
+        return !sgPlain && org.telegram.messenger.SladkiyIcons.typing();
+    }
+
     public void setIgnoreAnimationLocks() {
         this.ignoreAnimationLocks = true;
     }
@@ -121,6 +131,12 @@ public class TypingDotsDrawable extends StatusDrawable {
             paint = currentPaint;
         }
 
+        if (sgCandy()) { // SladkiyGram: вместо точек прыгают украшения темы
+            org.telegram.messenger.SladkiyIcons.type(canvas, x, y, paint.getAlpha() / 255f, started ? System.currentTimeMillis() : 0);
+            checkUpdate();
+            return;
+        }
+
         canvas.drawCircle(x + AndroidUtilities.dp(3), y, scales[0] * AndroidUtilities.density, paint);
         canvas.drawCircle(x + AndroidUtilities.dp(9), y, scales[1] * AndroidUtilities.density, paint);
         canvas.drawCircle(x + AndroidUtilities.dp(15), y, scales[2] * AndroidUtilities.density, paint);
@@ -160,6 +176,7 @@ public class TypingDotsDrawable extends StatusDrawable {
 
     @Override
     public int getIntrinsicWidth() {
+        if (sgCandy()) return org.telegram.messenger.SladkiyIcons.typingWidth(); // SladkiyGram
         return AndroidUtilities.dp(18);
     }
 

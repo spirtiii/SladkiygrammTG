@@ -62,10 +62,12 @@ public class SladkiyHome extends View {
         switch (s.art) {
             case "dark": v = 0.46f; break;
             case "blueberry": v = 0.6f; break;
-            case "space": case "light": v = 0.7f; break;
+            case "space": case "light": case "rain": v = 0.7f; break;
+            case "sakura": v = 0.72f; break;
             case "neon": v = 0.72f; break;
             case "peach": v = 0.78f; break;
-            case "candy": v = 0.8f; break;
+            case "candy": case "autumn": v = 0.8f; break;
+            case "strawberry": v = 0.82f; break;
             case "caramel": v = 0.84f; break;
             default: v = 0.76f;
         }

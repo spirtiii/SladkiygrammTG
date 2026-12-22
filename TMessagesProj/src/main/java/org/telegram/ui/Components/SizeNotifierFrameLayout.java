@@ -666,6 +666,18 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
 
     private final org.telegram.messenger.SladkiyLive sladkiyLive = new org.telegram.messenger.SladkiyLive(); // SladkiyGram: живой фон темы
 
+    // SladkiyGram: живой фон отвечает на касание, само касание идёт дальше как обычно
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+        sladkiyLive.touch(ev, ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && sgEmptyAt(ev.getX(), ev.getY()));
+        return super.dispatchTouchEvent(ev);
+    }
+
+    /** SladkiyGram: под пальцем только фон, без сообщений и кнопок. */
+    protected boolean sgEmptyAt(float x, float y) {
+        return false;
+    }
+
     private void checkSnowflake(Canvas canvas) {
         if (backgroundView != null && Theme.canStartHolidayAnimation() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
             if (snowflakesEffect == null) {

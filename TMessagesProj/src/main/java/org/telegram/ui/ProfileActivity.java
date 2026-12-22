@@ -1616,6 +1616,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private org.telegram.messenger.SladkiyProfileArt sgArt; // SladkiyGram: рисунок темы за аватаркой
+
     private class TopView extends FrameLayout {
 
         private int currentColor;
@@ -1778,6 +1780,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             int y1 = (int) (v * (1.0f - mediaHeaderAnimationProgress));
 
+            if (sgArt != null) { // SladkiyGram: рисунок темы лежит сразу над шапкой, под аватаркой
+                final float shown = (playProfileAnimation == 0 ? 1f : avatarAnimationProgress) * (1f - headerBlurFactor);
+                sgArt.place(y1, height + getHeaderExtraHeight(), isPulledDown && expandProgress >= 1f ? 0 : shown, hasColorById);
+            }
             final boolean fading = headerBlurFactor > 0 && y1 != 0;
             if (fading) {
                 canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), y1, (int) (0xFF * (1f - headerBlurFactor)));
@@ -5669,6 +5675,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         topView.setBackgroundColorId(peerColor, false);
         topView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         frameLayout.addView(topView);
+        sgArt = org.telegram.messenger.SladkiyProfileArt.enabled() && org.telegram.messenger.SladkiyThemes.hasArt() ? new org.telegram.messenger.SladkiyProfileArt(context) : null; // SladkiyGram
+        if (sgArt != null) frameLayout.addView(sgArt, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         animatedStatusView = new AnimatedStatusView(context, 20, 60);
         animatedStatusView.setPivotX(dp(30));

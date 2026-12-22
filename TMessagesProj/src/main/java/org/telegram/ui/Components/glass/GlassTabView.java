@@ -103,6 +103,29 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         counter.setTextSize(dp(10));
     }
 
+    // SladkiyGram: значок вкладки из материала темы. Невыбранный бледнее, выбранный подпрыгивает.
+    private int sgIcon = -1;
+
+    public GlassTabView sgIcon(int icon) {
+        sgIcon = icon;
+        return this;
+    }
+
+    @Override
+    protected boolean drawChild(@NonNull Canvas canvas, android.view.View child, long drawingTime) {
+        if (child == imageView && sgIcon >= 0 && org.telegram.messenger.SladkiyIcons.on()) {
+            final float f = hasGestureSelectedOverride ? gestureSelectedOverride : isSelectedAnimator.getFloatValue();
+            final float cx = imageView.getX() + imageView.getWidth() / 2f, cy = imageView.getY() + imageView.getHeight() / 2f;
+            final float hop = isSelectedAnimator.getValue() ? (float) Math.sin(Math.PI * f) : 0;
+            canvas.save();
+            canvas.rotate(-9 * hop * (1 - f), cx, cy);
+            org.telegram.messenger.SladkiyIcons.draw(canvas, sgIcon, cx, cy, dpf2(31) * (0.94f + 0.06f * f + 0.14f * hop) * attachScale, 1, 1 - f);
+            canvas.restore();
+            return false;
+        }
+        return super.drawChild(canvas, child, drawingTime);
+    }
+
     private boolean hasVisualWidth;
     private float visualWidth;
     public void setVisualWidth(float width) {

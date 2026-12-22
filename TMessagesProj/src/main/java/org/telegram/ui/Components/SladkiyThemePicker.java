@@ -29,7 +29,7 @@ public class SladkiyThemePicker extends LinearLayout {
 
     private static final int COLUMNS = 5;
     private static final int CARD = 92, CELL = CARD + 32;
-    public static final int HEIGHT = CELL * 3 + 16;
+    public static final int HEIGHT = CELL * (1 + (SladkiyThemes.ALL.length - 1 + COLUMNS - 1) / COLUMNS) + 16;
 
     private Runnable onPick;
 

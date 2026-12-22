@@ -34,6 +34,7 @@ public class SendButtonBlockedByTypingView extends View {
         this.resourcesProvider = resourcesProvider;
 
         typingDotsDrawable = new TypingDotsDrawable(true);
+        typingDotsDrawable.sgPlain(); // SladkiyGram
         typingDotsDrawable.setCallback(this);
         typingDotsDrawable.setColor(0xFFFFFFFF);
         typingDotsDrawable.setIgnoreAnimationLocks();

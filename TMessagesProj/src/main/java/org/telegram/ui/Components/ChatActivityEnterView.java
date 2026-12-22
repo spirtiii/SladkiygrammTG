@@ -3057,6 +3057,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             tinyWaveDrawable.setValue((float) (Math.min(WaveDrawable.MAX_AMPLITUDE, value) / WaveDrawable.MAX_AMPLITUDE), false);
 
             animateToAmplitude = (float) (Math.min(WaveDrawable.MAX_AMPLITUDE, value) / WaveDrawable.MAX_AMPLITUDE);
+            if (sgWaves != null) sgWaves.hear(animateToAmplitude); // SladkiyGram
             animateAmplitudeDiff = (animateToAmplitude - amplitude) / (100 + 500.0f * WaveDrawable.animationSpeedCircle);
 
             invalidate();
@@ -3370,6 +3371,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (Math.abs((voiceLiveMenuOpen ? 1f : 0f) - liveHoldK) > 0.01f) invalidate();
                 if (!voiceEnterTransitionInProgress && liveHoldK < 0.99f) {
                     float enter = CubicBezierInterpolator.EASE_OUT.getInterpolation(wavesEnterAnimation) * (1f - liveHoldK);
+                    if (parentFragment != null && org.telegram.messenger.SladkiyVoiceWaves.recording()) { // SladkiyGram
+                        if (sgWaves == null) sgWaves = org.telegram.messenger.SladkiyVoiceWaves.forRecording();
+                        if (sgWaves != null) sgWaves.draw(this, canvas, cx + slideDelta, cy, radius, dictWaveK * Math.min(1f, scale) * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter);
+                    } else sgWaves = null;
+                    if (sgWaves == null) {
                     int waveSave = canvas.save();
                     float s = dictWaveK * scale * (1f - progressToSeekbarStep1) * slideToCancelProgress1 * enter * (BlobDrawable.SCALE_BIG_MIN + 1.4f * bigWaveDrawable.amplitude);
                     canvas.scale(s, s, cx + slideDelta, cy);
@@ -3380,6 +3386,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                     canvas.scale(s, s, cx + slideDelta, cy);
                     tinyWaveDrawable.draw(cx + slideDelta, cy, canvas, tinyWaveDrawable.paint);
                     canvas.restoreToCount(waveSave);
+                    } // SladkiyGram
                 }
             }
 
@@ -3438,7 +3445,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                             canvas.drawCircle(cx + slideDelta, cy, radius * (1f - progressToSeekbarStep3), paint);
                         }
                     } else {
-                        canvas.drawCircle(cx + slideDelta, cy, radius, paint);
+                        sgCircle(canvas, cx + slideDelta, cy, radius); // SladkiyGram
                     }
                     if (!dropMode) { // [DICTATION] the drop draws its own icon on the moving circle
                         final int iconSave = canvas.save();
@@ -3475,7 +3482,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             if (scale != 1f) {
-                canvas.drawCircle(cx + slideDelta, cy, radius, paint);
+                sgCircle(canvas, cx + slideDelta, cy, radius); // SladkiyGram
                 float a = (canceledByGesture ? (1f - slideToCancelProgress) : 1);
                 final int iconSave = canvas.save();
                 canvas.translate(slideDelta, 0);
@@ -3487,6 +3494,16 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private float liveHoldK; // [VOICE-LIVE-AI]
+
+        // SladkiyGram: запись голосового в духе темы — от круга расходятся волны и искры, сам он из её материала
+        private org.telegram.messenger.SladkiyVoiceWaves sgWaves;
+
+        private void sgCircle(Canvas canvas, float cx, float cy, float radius) {
+            if (parentFragment == null || !org.telegram.messenger.SladkiyIcons.send(canvas, cx, cy, radius, paint.getAlpha() / 255f)) {
+                canvas.drawCircle(cx, cy, radius, paint);
+            }
+        }
+
         private final Paint holdSquarePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         // [DICTATION] ---------------------------------------------------------------- liquid drop (circle → strip)
@@ -3616,6 +3633,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (!handedOff) dropPath.addRoundRect(dropPill, capR, capR, Path.Direction.CW);
             }
             canvas.drawPath(dropPath, dropPaint);
+            if (p < 0.2f && parentFragment != null) org.telegram.messenger.SladkiyIcons.send(canvas, ccx, ccy, rc, 1f - p / 0.2f); // SladkiyGram
 
             // the send icon rides the circle the whole way (scaled with it) and hands over together with the circle to the
             // native send button underneath — it never blinks out mid-morph
@@ -4072,6 +4090,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         };
+        emojiButton.sgThemed = parentFragment != null; // SladkiyGram: значок под тему
         emojiButton.setContentDescription(getString(R.string.AccDescrEmojiButton));
         emojiButton.setFocusable(true);
         int padding = dp(7.5f);
@@ -4229,6 +4248,12 @@ public class ChatActivityEnterView extends FrameLayout implements
                         return;
                     }
                     super.draw(canvas);
+                }
+
+                @Override
+                protected void onDraw(@NonNull Canvas canvas) { // SladkiyGram: скрепка под тему
+                    if (parentFragment != null && org.telegram.messenger.SladkiyIcons.draw(canvas, org.telegram.messenger.SladkiyIcons.ATTACH, getWidth() / 2f, getHeight() / 2f, dp(33))) return;
+                    super.onDraw(canvas);
                 }
             };
             attachButton.setScaleType(ImageView.ScaleType.CENTER);
@@ -4880,6 +4905,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         };
+        audioVideoSendButton.sgThemed = parentFragment != null; // SladkiyGram: значок под тему
         audioVideoSendButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 //        audioVideoSendButton.setFocusable(true);
 //        audioVideoSendButton.setAccessibilityDelegate(mediaMessageButtonsDelegate);
@@ -4941,6 +4967,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
         };
         sendButton.setVisibility(INVISIBLE);
+        sendButton.sgThemed = parentFragment != null; // SladkiyGram
         sendButton.setContentDescription(getString(R.string.Send));
         sendButton.setSoundEffectsEnabled(false);
         sendButton.setScaleX(0.1f);
@@ -20147,6 +20174,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         }
 
         private Drawable ephemeralOutlineDrawable;
+        public boolean sgThemed; // SladkiyGram
 
         @Override
         protected void onDraw(@NonNull Canvas canvas) {
@@ -20165,7 +20193,10 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
             // user 11-25: no halo around the send button while Always-AI rewrites (aiFx.drawGlow)
             if (isNewDesignSendButton) {
-                canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
+                if (!sgThemed || Math.abs(backgroundRect.width() - backgroundRect.height()) > 1 // SladkiyGram: кнопка из материала темы
+                        || !org.telegram.messenger.SladkiyIcons.send(canvas, backgroundRect.centerX(), backgroundRect.centerY(), backgroundRect.height() / 2f, 1)) {
+                    canvas.drawRoundRect(backgroundRect, dp(RADIUS), dp(RADIUS), backgroundPaint);
+                }
             }
             if (aiFxOn) aiFx.drawUnder(canvas, backgroundRect, backgroundPaint.getColor());
 
