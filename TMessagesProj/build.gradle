@@ -127,6 +127,7 @@ dependencies {
     implementation 'org.mozilla:rhino:1.7.14' // SladkiyGram: плагины на JavaScript
     implementation 'com.google.mlkit:translate:17.0.3' // SladkiyGram: перевод на телефоне
     implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6' // SladkiyGram: свой фон в видеозвонке
+    implementation 'com.google.mlkit:face-mesh-detection:16.0.0-beta3' // SladkiyGram: точки лица для масок, до двух лиц
 }
 
 android {

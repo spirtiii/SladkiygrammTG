@@ -25,6 +25,7 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SladkiyCallCamera;
 import org.telegram.messenger.SladkiyCamera;
+import org.telegram.messenger.SladkiyMaskEngine;
 import org.telegram.messenger.SladkiyFeatures;
 import org.telegram.messenger.Utilities;
 
@@ -217,6 +218,24 @@ public class SladkiyCameraPicker extends LinearLayout {
             }
         }
 
+        /** Готовая картинка маски на кукле. */
+        private void drawFace(Canvas c, int w) {
+            if (back != null) {
+                c.drawBitmap(back, null, new RectF(0, 0, w, w), image);
+                return;
+            }
+            c.drawColor(0x33FFFFFF);
+            Utilities.globalQueue.postRunnable(() -> {
+                Bitmap b = SladkiyMaskEngine.thumb(index);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (b == null) return;
+                    back = b;
+                    bitmap = null;
+                    invalidate();
+                });
+            });
+        }
+
         private Bitmap sample(int w) {
             Bitmap b = Bitmap.createBitmap(w, w, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
@@ -228,6 +247,10 @@ public class SladkiyCameraPicker extends LinearLayout {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
             p.setColorFilter(filter);
             p.setShader(new LinearGradient(0, 0, 0, w, 0xFF6FB6E8, 0xFFF2B07C, Shader.TileMode.CLAMP));
+            if (kind == MASK && index != 0) {
+                drawFace(c, w);
+                return b;
+            }
             if (kind == BACKGROUND) drawBack(c, w, p);
             else c.drawRect(0, 0, w, w, p);
             p.setShader(null);
@@ -239,7 +262,6 @@ public class SladkiyCameraPicker extends LinearLayout {
             p.setColor(0xFF33261F);
             c.drawCircle(cx - d / 2, cy, d * 0.12f, p);
             c.drawCircle(cx + d / 2, cy, d * 0.12f, p);
-            if (kind == MASK) SladkiyCamera.drawMask(c, index, cx, cy, d);
             return b;
         }
     }

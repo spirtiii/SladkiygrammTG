@@ -24,7 +24,10 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Веб-версия: `web/sladkiy-web.patch` накладывается поверх Ajaxy/telegram-tt
   (коммит 37a8b9bbb9e62ca712076eb5a40799ebfd5405e9). `web.yml` выкладывает её на
   https://spirtiii.github.io/SladkiygrammTG/ (Node 24, `npx -y npm@12 install`).
-  Свои модули лежат в `src/sladkiy` (config, apply, ghost, candy, live, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
+  Свои модули лежат в `src/sladkiy` (config, apply, ghost, candy, live, motion.scss, themes, sounds) и `public/sg-intro.js` (заставка).
+  Панель — `sections.ts` (что в ней есть, названия как в приложении) и `panel.ts` (как рисуется). `watch.ts` следит за входом, блокировкой, паникой и размытием.
+  Хранение: `saved.ts` (удалённые и изменённые, при код-пароле зашифровано), `privacy.ts` (скрытые, PIN, «Двойное дно»; в копию `backup.ts` не попадают).
+  Звонок: `callFx.ts`, `mic.ts`, `voiceWorklet.js`, `camera.ts`, `people.ts` (фон), `CallPanel.tsx`. Новый список чатов или людей проверяй через `isConcealed`.
   Окна мода открывают сигналы из `ui.ts`, рисует `SladkiyLayers`: `LookModal`/`look.ts` — конструктор и файл `.sglook` (формат общий с `SladkiyLook.java`),
   `FindModal`/`find.ts` — «Найди мне» (сначала загруженное, потом до 14 запросов к поиску Telegram), `Timeline` — «Машина времени» (`sladkiyTime.ts`).
   Разбор запроса `findQuery.ts` повторяет `SladkiyFindQuery.java`, словарь переносит `python3 sladkiy/words.py <telegram-tt>/src/sladkiy/findWords.json`.
@@ -100,8 +103,13 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyChatTools`: единый пункт «SladkiyGram» в меню ⋮ чата (новое для чата добавляй туда, а не отдельными пунктами),
     шаблоны ответов, действие на двойной тап.
   - `SladkiySummary`: пересказ на устройстве, расшифровку голосовых берёт через `TranscribeButton.requestForSummary`.
-  - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay`, лицо ищет FaceDetector).
+  - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay` вызывает `SladkiyMaskEngine`).
     Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
+  - `SladkiyMaskEngine`: маски по сетке лица (468 точек ML Kit плюс кольцо вокруг), на двух людях сразу: грим, мех, 3D-детали, искажения, частицы изо рта.
+    Сюда приходит только готовый кадр, уже с фоном: сбой движка не должен показать комнату. Близнец в вебе — `maskEngine.ts`: файлы, шейдеры и порядок общие.
+    Маски описаны в `sladkiy/art/masks`: `list.js` (список), `shapes.js` (детали), `paint.js` (грим), `shaders.js`. `node build.js` собирает `assets/sladkiy_masks`,
+    их же копируй в `public/sg-masks` веба. Смотреть — `look.js` на нарисованных лицах из `doll.js`, фото людей не бери. Имена в `SladkiyCamera.MASKS` и `masks.ts` должны совпадать со списком.
+    Маски из Snapchat взять нельзя: они закрыты.
   - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
   - `SladkiyHome`: рисунок темы за списком чатов и украшения у чатов (по желанию, «Внешний вид»). Рисунки делает `node render.js home`,
     насколько их прикрыть — `sladkiy/art/veil.py`. Пример в настройках — `Components/SladkiyHomePreview`. В вебе то же: `themes.ts`, `decor.ts`, `motion.scss`.
@@ -166,13 +174,13 @@ SladkiyGram — мод официального Telegram для Android (фор�
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 
 ## Что дальше
-8.0 и веб 1.5 вышли. На телефоне не проверено, жди отзывов владельца: маски и фон в видеозвонке (могут греть телефон),
+9.1 и веб 2.0 вышли: владелец просил перенести в веб и программу всё с телефона. На телефоне не проверено, жди отзывов владельца: маски на живом лице и фон в видеозвонке (могут греть телефон),
 звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
 От живых обоев телефона (рабочий стол) владелец отказался.
 
 Владельцу не понравилось, не предлагай снова: серии общения, уровни и достижения (копия Snapchat), «Кто ждёт ответа», чат в наушниках,
 свои пузыри, тема из фото и своя тема на каждый чат, книга переписки, дела и напоминания из чатов,
-лента каналов, удалённые в вебе, общие настройки телефона и компьютера, кружок и голосовое из файла, уборка каналов, «Слушать вместе».
+лента каналов, общие настройки телефона и компьютера, кружок и голосовое из файла, уборка каналов, «Слушать вместе».
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
 Последний выпуск: 8.0.1 (build-23), веб 1.5, программа для Windows 1.0.6. Вход и чаты в программе на живом аккаунте не проверены.
