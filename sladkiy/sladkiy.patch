@@ -89007,10 +89007,10 @@ index 00000000..0d7458e6
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyRules.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyRules.java
 new file mode 100644
-index 00000000..7697a40d
+index 00000000..0694a76a
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyRules.java
-@@ -0,0 +1,660 @@
+@@ -0,0 +1,661 @@
 +package org.telegram.messenger;
 +
 +import android.app.NotificationChannel;
@@ -89264,6 +89264,7 @@ index 00000000..7697a40d
 +
 +    public static String chatName(int account, long dialogId) {
 +        if (dialogId == UserConfig.getInstance(account).getClientUserId()) return "Избранное";
++        if (!SladkiyExtras.unlocked && SladkiyExtras.isHidden(account, dialogId)) return "скрытый чат";
 +        String name = null;
 +        if (dialogId > 0) {
 +            TLRPC.User u = MessagesController.getInstance(account).getUser(dialogId);
@@ -141065,10 +141066,10 @@ index 00000000..c2bcecd6
 +}
 diff --git a/web/sladkiy-web.patch b/web/sladkiy-web.patch
 new file mode 100644
-index 00000000..66ef9895
+index 00000000..9dc09177
 --- /dev/null
 +++ b/web/sladkiy-web.patch
-@@ -0,0 +1,199137 @@
+@@ -0,0 +1,199146 @@
 +diff --git a/index.html b/index.html
 +index 16656ec..8ea7e46 100644
 +--- a/index.html
@@ -220219,7 +220220,7 @@ index 00000000..66ef9895
 ++export default memo(ChatMenuItems);
 +diff --git a/src/sladkiy/ChatToolsModal.tsx b/src/sladkiy/ChatToolsModal.tsx
 +new file mode 100644
-+index 0000000..6f0c733
++index 0000000..e2612e1
 +--- /dev/null
 ++++ b/src/sladkiy/ChatToolsModal.tsx
 +@@ -0,0 +1,90 @@
@@ -220262,7 +220263,7 @@ index 00000000..66ef9895
 ++      ['archive', 'Удалённые и изменённые', 'Что здесь удалили и поправили', () => openWindow({ type: 'saved', chatId: id })],
 ++      ['stats', 'Статистика', 'Кто и сколько пишет', () => showStats(id)],
 ++      ['quote', 'Шаблоны', 'Готовые ответы одним нажатием', () => openWindow({ type: 'templates', chatId: id })],
-++      ['bolt', 'Правила', 'Если пришло сообщение — сделать само', () => openWindow({ type: 'rules', chatId: id })],
+++      ['bolt', 'Правила', 'Если пришло сообщение — сделать само', () => openWindow({ type: 'rules', chatId: id }), isDecoyMode()],
 ++      ['up', 'К первому сообщению', 'В самое начало чата', () => {
 ++        getActions().focusMessage({ chatId: id, messageId: 1 });
 ++      }, !config.firstMessage],
@@ -222562,10 +222563,10 @@ index 00000000..66ef9895
 ++export default memo(PlayerExtras);
 +diff --git a/src/sladkiy/RulesModal.tsx b/src/sladkiy/RulesModal.tsx
 +new file mode 100644
-+index 0000000..7481974
++index 0000000..10e170f
 +--- /dev/null
 ++++ b/src/sladkiy/RulesModal.tsx
-+@@ -0,0 +1,254 @@
++@@ -0,0 +1,253 @@
 ++import { memo, useEffect, useState } from '../lib/teact/teact';
 ++
 ++import type { Rule } from './rulesTypes';
@@ -222573,10 +222574,9 @@ index 00000000..66ef9895
 ++import { config } from './config';
 ++import buildClassName from '../util/buildClassName';
 ++import { getConfigVersion, saveConfig } from './apply';
-++import { getChatName } from './chatTools';
 ++import { notify } from './notify';
 ++import {
-++  describeHistory, describeIf, describeThen, formatMinutes, getRules, hasAction, makeRule, MODE_REPLIES, MODES, RULE_WHO,
+++  describeHistory, describeIf, describeThen, formatMinutes, getRules, hasAction, makeRule, MODE_REPLIES, MODES, nameChat, RULE_WHO,
 ++  setMode, TYPE_NAMES,
 ++} from './rules';
 ++import { ask, closeWindow } from './ui';
@@ -222716,7 +222716,7 @@ index 00000000..66ef9895
 ++      <>
 ++        <h3>Если</h3>
 ++        <div className={styles.row}>
-++          <span>{rule.chats.length ? rule.chats.map(getChatName).join(', ') : 'Кто пишет'}</span>
+++          <span>{rule.chats.length ? rule.chats.map(nameChat).join(', ') : 'Кто пишет'}</span>
 ++          <div className={styles.options}>
 ++            <button type="button" className={styles.option} onClick={() => setPicking('chats')}>Добавить чат</button>
 ++            {Boolean(rule.chats.length) && (
@@ -222776,7 +222776,7 @@ index 00000000..66ef9895
 ++        <InputText value={rule.reply} label="Ответить текстом" onChange={(e) => change({ reply: e.currentTarget.value })} />
 ++        <div className={styles.options}>
 ++          <button type="button" className={styles.option} onClick={() => setPicking('forward')}>
-++            {rule.forward ? `Пересылать: ${getChatName(rule.forward)}` : 'Переслать в чат'}
+++            {rule.forward ? `Пересылать: ${nameChat(rule.forward)}` : 'Переслать в чат'}
 ++          </button>
 ++          {rule.forward && (
 ++            <button type="button" className={styles.option} onClick={() => change({ forward: '' })}>Не пересылать</button>
@@ -222970,12 +222970,13 @@ index 00000000..66ef9895
 ++export default memo(SavedModal);
 +diff --git a/src/sladkiy/SladkiyLayers.tsx b/src/sladkiy/SladkiyLayers.tsx
 +new file mode 100644
-+index 0000000..81aa2d4
++index 0000000..3704e59
 +--- /dev/null
 ++++ b/src/sladkiy/SladkiyLayers.tsx
-+@@ -0,0 +1,50 @@
++@@ -0,0 +1,51 @@
 ++import { memo } from '../lib/teact/teact';
 ++
+++import { isDecoyMode } from './privacy';
 ++import { getAsk, getFind, getLook, getWindow } from './ui';
 ++
 ++import useDerivedState from '../hooks/useDerivedState';
@@ -223014,7 +223015,7 @@ index 00000000..66ef9895
 ++      <HiddenModal isOpen={open?.type === 'hidden'} />
 ++      <DoubleModal isOpen={open?.type === 'double'} />
 ++      <TemplatesModal isOpen={open?.type === 'templates'} chatId={chatId} />
-++      <RulesModal isOpen={open?.type === 'rules'} chatId={chatId} />
+++      <RulesModal isOpen={open?.type === 'rules' && !isDecoyMode()} chatId={chatId} />
 ++      <MusicModal isOpen={open?.type === 'music'} />
 ++      <EqualizerModal isOpen={open?.type === 'equalizer'} />
 ++      <TextModal isOpen={open?.type === 'text'} title={text?.title} text={text?.text} full={text?.full} />
@@ -332565,10 +332566,10 @@ index 00000000..66ef9895
 ++});
 +diff --git a/src/sladkiy/privacy.ts b/src/sladkiy/privacy.ts
 +new file mode 100644
-+index 0000000..b7d4b7e
++index 0000000..7101978
 +--- /dev/null
 ++++ b/src/sladkiy/privacy.ts
-+@@ -0,0 +1,281 @@
++@@ -0,0 +1,282 @@
 ++// SladkiyGram Web: скрытые чаты, PIN на чат, паника, размытие и двойное дно.
 ++// Всё хранится только в этом браузере. Это защита от чужого взгляда, а не от взлома компьютера.
 ++import { createSignal } from '../util/signals';
@@ -332729,9 +332730,10 @@ index 00000000..66ef9895
 ++  return Boolean(store.chatPins[`${userId}_${chatId}`]);
 ++}
 ++
-++export function getPinnedChats() {
-++  const start = `${userId}_`;
-++  return Object.keys(store.chatPins).filter((key) => key.startsWith(start)).map((key) => key.slice(start.length));
+++/** Спрятанное и закрытое во всех аккаунтах сразу: уведомление может прийти любому из них. */
+++export function getSecretChats() {
+++  const locked = Object.keys(store.chatPins).map((key) => key.slice(key.indexOf('_') + 1));
+++  return Array.from(new Set([...Object.values(store.hidden).flat(), ...locked]));
 ++}
 ++
 ++/** Чат под PIN и ещё не открыт. */
@@ -332852,10 +332854,10 @@ index 00000000..66ef9895
 ++}
 +diff --git a/src/sladkiy/rules.ts b/src/sladkiy/rules.ts
 +new file mode 100644
-+index 0000000..8ab2d21
++index 0000000..e4f0f71
 +--- /dev/null
 ++++ b/src/sladkiy/rules.ts
-+@@ -0,0 +1,348 @@
++@@ -0,0 +1,353 @@
 ++// SladkiyGram Web: «если → то» и режимы, близнец SladkiyRules.java. Всё считается в этом браузере и пока он открыт.
 ++// Не трогаем скрытые чаты, чаты под PIN, «Избранное» и служебный чат Telegram с кодами входа.
 ++import { getActions, getGlobal } from '../global';
@@ -332874,7 +332876,7 @@ index 00000000..66ef9895
 ++import { storeWithAccent } from './apply';
 ++import { getChatName } from './chatTools';
 ++import { notify } from './notify';
-++import { isPrivateChat } from './privacy';
+++import { isConcealed, isPrivateChat } from './privacy';
 ++import { getSoundUrl } from './sounds';
 ++import { plural } from './summaryText';
 ++
@@ -332914,6 +332916,11 @@ index 00000000..66ef9895
 ++  };
 ++}
 ++
+++/** Спрятанный чат правило по имени не называет. */
+++export function nameChat(chatId: string) {
+++  return isConcealed(chatId) ? 'скрытый чат' : getChatName(chatId);
+++}
+++
 ++export function getRules() {
 ++  const { currentUserId } = getGlobal();
 ++  return config.rules.filter(({ owner }) => owner === currentUserId);
@@ -332940,7 +332947,7 @@ index 00000000..66ef9895
 ++}
 ++
 ++export function describeIf(rule: Rule) {
-++  const who = [...rule.chats.map(getChatName), ...rule.who.map((key) => RULE_WHO[key])];
+++  const who = [...rule.chats.map(nameChat), ...rule.who.map((key) => RULE_WHO[key])];
 ++  const words = getRuleWords(rule).map((word) => `«${word}»`);
 ++  return [
 ++    who.length ? `Пишет: ${join(who, 3, ', ')}` : 'Пишет кто угодно',
@@ -332958,7 +332965,7 @@ index 00000000..66ef9895
 ++    rule.quiet && 'Не показывать уведомление',
 ++    rule.copy && 'Скопировать код',
 ++    rule.reply && `Ответить «${rule.reply.length > 40 ? `${rule.reply.slice(0, 39)}…` : rule.reply}»`,
-++    rule.forward && `Переслать: ${getChatName(rule.forward)}`,
+++    rule.forward && `Переслать: ${nameChat(rule.forward)}`,
 ++    rule.save && 'Скачать файл',
 ++    rule.read && 'Отметить прочитанным',
 ++  ].filter(Boolean).join('\n') || 'Выбери, что сделать';
@@ -333446,10 +333453,10 @@ index 00000000..66ef9895
 ++}
 +diff --git a/src/sladkiy/sections.ts b/src/sladkiy/sections.ts
 +new file mode 100644
-+index 0000000..33a784c
++index 0000000..4700ccd
 +--- /dev/null
 ++++ b/src/sladkiy/sections.ts
-+@@ -0,0 +1,473 @@
++@@ -0,0 +1,476 @@
 ++// SladkiyGram Web: что лежит в панели мода. Разделы и названия те же, что в настройках приложения (SladkiySettingsActivity.java).
 ++import type { IconName } from '../types/icons';
 ++
@@ -333465,7 +333472,7 @@ index 00000000..66ef9895
 ++import { DELETED_FADES, DELETED_LABELS } from './names';
 ++import { PET_NAMES, react } from './pet';
 ++import { getHidden, hasHiddenPin, isDecoyMode } from './privacy';
-++import { MODES, setMode } from './rules';
+++import { getRules, MODES, setMode } from './rules';
 ++import { chatTones, getSoundUrl, modes, playChatSound, tones } from './sounds';
 ++import { STYLE_NAMES } from './textStyles';
 ++import { getArt, NEW_YEAR, OWN_THEME, SWEET_THEMES } from './themes';
@@ -333560,12 +333567,15 @@ index 00000000..66ef9895
 ++let voiceState: 'record' | 'play' | undefined;
 ++
 ++/** Главная страница. */
+++/** По второму паролю этих разделов нет, как в приложении: в правилах и копии видны спрятанные чаты. */
+++const NOT_IN_DECOY: PageId[] = ['rules', 'copy'];
+++
 ++export function buildHome(): Row[] {
-++  return [
-++    ...(Object.keys(PAGES) as PageId[]).filter((id) => !PAGES[id].parent).map((id): Row => ({
+++  return (Object.keys(PAGES) as PageId[])
+++    .filter((id) => !PAGES[id].parent && !(isDecoyMode() && NOT_IN_DECOY.includes(id)))
+++    .map((id): Row => ({
 ++      kind: 'page', label: PAGES[id].title, note: PAGES[id].note, icon: PAGES[id].icon, page: id,
-++    })),
-++  ];
+++    }));
 ++}
 ++
 ++export const PAGES: Record<PageId, Page> = {
@@ -333819,7 +333829,7 @@ index 00000000..66ef9895
 ++      },
 ++      title('Если → то'),
 ++      {
-++        kind: 'button', label: 'Мои правила', note: `Сейчас: ${config.rules.length}`, icon: 'list', onClick: () => openWindow({ type: 'rules' }),
+++        kind: 'button', label: 'Мои правила', note: `Сейчас: ${getRules().length}`, icon: 'list', onClick: () => openWindow({ type: 'rules' }),
 ++      },
 ++      hint('Правила работают, пока SladkiyGram открыт на этом устройстве.'),
 ++    ],
@@ -334779,7 +334789,7 @@ index 00000000..66ef9895
 ++registerProcessor('sladkiy-voice', SladkiyVoice);
 +diff --git a/src/sladkiy/watch.ts b/src/sladkiy/watch.ts
 +new file mode 100644
-+index 0000000..d327a65
++index 0000000..a60b3b0
 +--- /dev/null
 ++++ b/src/sladkiy/watch.ts
 +@@ -0,0 +1,138 @@
@@ -334794,7 +334804,7 @@ index 00000000..66ef9895
 ++import { PUSH_IDB_STORE } from '../util/browser/idb';
 ++import { loadBadges } from './badges';
 ++import {
-++  getHidden, getPinnedChats, isDecoyMode, lockEverything, onPrivacyChange, setPrivacyUser,
+++  getSecretChats, isDecoyMode, lockEverything, onPrivacyChange, setPrivacyUser,
 ++} from './privacy';
 ++import { loadSaved, rewriteSaved, unloadSaved } from './saved';
 ++import { IDLE_MINUTES } from './sections';
@@ -334862,7 +334872,7 @@ index 00000000..66ef9895
 ++
 ++/** Уведомления при закрытой вкладке показывает service worker: имена спрятанных чатов он должен скрыть сам. */
 ++function tellServiceWorker() {
-++  const secret = isDecoyMode() ? ['*'] : Array.from(new Set([...getHidden(), ...getPinnedChats()]));
+++  const secret = isDecoyMode() ? ['*'] : getSecretChats();
 ++  PUSH_IDB_STORE.set('sladkiy-secret', secret).catch(() => undefined);
 ++}
 ++

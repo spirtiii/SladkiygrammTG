@@ -251,6 +251,7 @@ public class SladkiyRules {
 
     public static String chatName(int account, long dialogId) {
         if (dialogId == UserConfig.getInstance(account).getClientUserId()) return "Избранное";
+        if (!SladkiyExtras.unlocked && SladkiyExtras.isHidden(account, dialogId)) return "скрытый чат";
         String name = null;
         if (dialogId > 0) {
             TLRPC.User u = MessagesController.getInstance(account).getUser(dialogId);
