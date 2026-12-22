@@ -18,6 +18,7 @@ import androidx.core.view.WindowInsetsCompat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.SimpleActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
@@ -161,8 +162,18 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     /** SladkiyGram: экран соберётся заново и откроется на этой странице. */
     protected void sgRebuildAt(int position) {
+        final INavigationLayout layout = getParentLayout();
         clearViews();
         initialFragmentPosition = position;
+        if (layout == null) return;
+        // clearViews() отвязывает экран от окна, а жест «назад» сам его обратно не привязывает: без этого вылет
+        setParentLayout(layout);
+        if (layout.getLastFragment() == this) layout.showLastFragment(); // экран сейчас на виду
+    }
+
+    /** SladkiyGram: на какой странице экран стоит или откроется. Без вида старый viewPager помнит прежний порядок. */
+    protected int sgPosition() {
+        return viewPager != null && fragmentView != null ? viewPager.getCurrentPosition() : initialFragmentPosition;
     }
 
     protected boolean canScrollBackward(MotionEvent ev) {
@@ -214,7 +225,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     @Override
     public void clearViews() {
-        if (viewPager != null) {
+        if (viewPager != null && fragmentView != null) { // SladkiyGram: без вида место уже записано
             initialFragmentPosition = viewPager.getCurrentPosition();
         }
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {

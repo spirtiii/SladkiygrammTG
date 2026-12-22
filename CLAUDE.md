@@ -114,6 +114,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyRules`: правила «если → то» и режимы (плитка в шторке — `SladkiyModeTile`). Хуки: `MessagesController`, `NotificationsController`.
     Экран — `SladkiyRulesActivity`, карточка — `Components/SladkiyRuleCard`.
   - `SladkiyLook`: «Собери свой Telegram» — порядок вкладок, кнопок шапки, меню сообщения и вложений (prefs `sladkiy_look`) и файл вида `.sglook`.
+    Пересобираешь экран через `clearViews()` — верни ему окно (`setParentLayout`), как в `ViewPagerActivity.sgRebuildAt`: иначе жест «назад» роняет приложение.
     Файл друга проверяет `check`, незнакомое отбрасывается. Доска — `Components/SladkiyLookBoard`, экран — `SladkiyLookActivity`.
     Хуки: `MainTabsActivity`, `ViewPagerActivity.sgRebuildAt`, `GlassTabView.sgButton`, `ChatAttachAlert`, `ChatActivity.fillMessageMenu`/`sgAddHeaderButtons`, `AndroidUtilities.openDocument`.
   - `SladkiyFind`, `SladkiyFindQuery` (разбор запроса, чистая Java), `SladkiyFindPhotos` (метки фото через ML Kit, своя база `sladkiy_find.db`):
@@ -148,12 +149,15 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - В песочнице `gh secret` недоступен через прокси, а запуск и просмотр сборок работают.
 - Рисование можно посмотреть и без телефона: Robolectric с `GraphicsMode.NATIVE` запускает наши классы (темы, живой фон, открытка, взрыв)
   настоящим рендером Android. Классы берутся из `TMessagesProj/build/intermediates/javac`, `AndroidUtilities` и `SladkiyFeatures` подменяются заглушками.
+- Экраны тоже: с `@Config(instrumentedPackages={"org.telegram.tgnet","org.telegram.SQLite","org.telegram.messenger"})` нативные методы становятся пустыми,
+  и настоящие `ActionBarLayout` с `MainTabsActivity` запускаются без телефона (поля `R` заполни сам, `ResLottieMeta` подмени).
 - В песочнице можно проверить компиляцию: Android SDK в /opt/android-sdk, нужны `local.properties` (sdk.dir, в .gitignore)
   и сабмодули `git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath`. Команда:
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 
 ## Что дальше
-8.0 и веб 1.5 готовы в рабочей ветке, ждут разрешения владельца на выпуск. На телефоне не проверено: маски и фон в видеозвонке (могут греть телефон),
+8.0.1 (вылет после «Собери свой Telegram») готова в рабочей ветке, ждёт разрешения владельца на выпуск.
+8.0 и веб 1.5 вышли. На телефоне не проверено, жди отзывов владельца: маски и фон в видеозвонке (могут греть телефон),
 звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
 От живых обоев телефона (рабочий стол) владелец отказался.
 
@@ -161,4 +165,4 @@ SladkiyGram — мод официального Telegram для Android (фор�
 свои пузыри, тема из фото и своя тема на каждый чат, книга переписки, дела и напоминания из чатов.
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 7.0 (build-21) и веб 1.4.
+Последний выпуск: 8.0 (build-22) и веб 1.5.
