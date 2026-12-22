@@ -2732,6 +2732,7 @@ public class ChatActivity extends BaseFragment implements
         welcomeMessagesChatId = arguments.getLong("welcome_messages_chat_id", 0);
         voiceChatHash = arguments.getString("voicechat", null);
         openVideoChat = arguments.getBoolean("videochat", false);
+        if (!org.telegram.messenger.SladkiyDouble.open(currentAccount, encId != 0 ? DialogObject.makeEncryptedDialogId(encId) : chatId != 0 ? -chatId : userId)) return false; // SladkiyGram: двойное дно
         livestream = !TextUtils.isEmpty(arguments.getString("livestream", null));
         attachMenuBotToOpen = arguments.getString("attach_bot", null);
         attachMenuBotStartCommand = arguments.getString("attach_bot_start_command", null);

@@ -376,7 +376,7 @@ public class GiftRecipientSheet extends BottomSheetWithRecyclerListView implemen
             updateButton(false);
         }
 
-        contacts.addAll(ContactsController.getInstance(currentAccount).contacts);
+        contacts.addAll(org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts)); // SladkiyGram
         contactsMap.putAll(ContactsController.getInstance(currentAccount).usersSectionsDict);
         contactsLetters.addAll(ContactsController.getInstance(currentAccount).sortedUsersSectionsArray);
         hints.addAll(MediaDataController.getInstance(currentAccount).hints);

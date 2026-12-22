@@ -129,7 +129,7 @@ public class SladkiyMusicActivity extends UniversalFragment {
         more.setContentDescription("Ещё");
         more.setOnClickListener(this::openMenu);
 
-        mini = new SladkiyPlayerSheet.Mini(context, () -> new SladkiyPlayerSheet(context).show(), this::playingChanged);
+        mini = new SladkiyPlayerSheet.Mini(context, () -> showDialog(new SladkiyPlayerSheet(context)), this::playingChanged);
         contentView.addView(mini, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 64, Gravity.BOTTOM, 12, 0, 12, 12));
         listView.setClipToPadding(false);
         playingChanged();

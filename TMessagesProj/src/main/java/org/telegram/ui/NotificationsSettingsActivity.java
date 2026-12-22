@@ -425,6 +425,9 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                 MessagesController.getInstance(currentAccount).putUsers(users, true);
                 MessagesController.getInstance(currentAccount).putChats(chats, true);
                 MessagesController.getInstance(currentAccount).putEncryptedChats(encryptedChats, true);
+                for (ArrayList<NotificationException> list : java.util.Arrays.asList(usersResult, chatsResult, channelsResult, storiesResult)) { // SladkiyGram
+                    if (list != null) list.removeIf(e -> org.telegram.messenger.SladkiyDouble.hides(currentAccount, e.did));
+                }
                 exceptionUsers = usersResult;
                 exceptionChats = chatsResult;
                 exceptionChannels = channelsResult;

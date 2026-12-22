@@ -93,7 +93,7 @@ public class BoostRepository {
     public static ArrayList<TLRPC.InputPeer> getMyChannels(long currentChatId) {
         ArrayList<TLRPC.InputPeer> peers = new ArrayList<>();
         final MessagesController messagesController = MessagesController.getInstance(UserConfig.selectedAccount);
-        final ArrayList<TLRPC.Dialog> dialogs = messagesController.getAllDialogs();
+        final ArrayList<TLRPC.Dialog> dialogs = messagesController.sgVisibleDialogs(); // SladkiyGram
         for (int i = 0; i < dialogs.size(); ++i) {
             TLRPC.Dialog dialog = dialogs.get(i);
             if (DialogObject.isChatDialog(dialog.id)) {

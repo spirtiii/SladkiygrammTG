@@ -477,8 +477,9 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             ArrayList<Long> unknownChats = new ArrayList<>();
             for (int i = 0; i < dilogsFilesEntities.size(); i++) {
                 DialogFileEntities dialogEntities = dilogsFilesEntities.valueAt(i);
+                if (org.telegram.messenger.SladkiyDouble.hides(currentAccount, dialogEntities.dialogId)) continue; // SladkiyGram
                 entities.add(dialogEntities);
-                if (getMessagesController().getUserOrChat(entities.get(i).dialogId) == null) {
+                if (getMessagesController().getUserOrChat(dialogEntities.dialogId) == null) {
                     if (dialogEntities.dialogId > 0) {
                         unknownUsers.add(dialogEntities.dialogId);
                     } else {

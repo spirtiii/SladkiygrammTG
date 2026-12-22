@@ -134,7 +134,7 @@ public class InviteMembersBottomSheet extends UsersAlertBase implements Notifica
         emptyView.showProgress(false, false);
         emptyView.setVisibility(View.GONE);
 
-        ArrayList<TLRPC.TL_contact> arrayList = ContactsController.getInstance(account).contacts;
+        ArrayList<TLRPC.TL_contact> arrayList = org.telegram.messenger.SladkiyDouble.contacts(account, ContactsController.getInstance(account).contacts); // SladkiyGram
         for (int a = 0; a < arrayList.size(); a++) {
             TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(arrayList.get(a).user_id);
             if (user == null || user.self || user.deleted) {
@@ -475,7 +475,7 @@ public class InviteMembersBottomSheet extends UsersAlertBase implements Notifica
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.dialogsNeedReload) {
             if (dialogsDelegate != null && dialogsServerOnly.isEmpty()) {
-                dialogsServerOnly = new ArrayList<>(MessagesController.getInstance(currentAccount).dialogsServerOnly);
+                dialogsServerOnly = org.telegram.messenger.SladkiyExtras.filter(currentAccount, new ArrayList<>(MessagesController.getInstance(currentAccount).dialogsServerOnly), false);
                 listViewAdapter.notifyDataSetChanged();
             }
         }
@@ -1239,7 +1239,7 @@ public class InviteMembersBottomSheet extends UsersAlertBase implements Notifica
     public void setDelegate(InviteMembersBottomSheetDelegate inviteMembersBottomSheetDelegate, ArrayList<Long> selectedDialogs) {
         dialogsDelegate = inviteMembersBottomSheetDelegate;
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.dialogsNeedReload);
-        dialogsServerOnly = new ArrayList<>(MessagesController.getInstance(currentAccount).dialogsServerOnly);
+        dialogsServerOnly = org.telegram.messenger.SladkiyExtras.filter(currentAccount, new ArrayList<>(MessagesController.getInstance(currentAccount).dialogsServerOnly), false);
         updateRows();
     }
 

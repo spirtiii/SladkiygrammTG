@@ -462,7 +462,9 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
         }
     }
 
-    private void updateRows(ArrayList<MessageObject> currentLoadingFilesTmp, ArrayList<MessageObject> recentLoadingFilesTmp) {
+    private void updateRows(ArrayList<MessageObject> sgLoading, ArrayList<MessageObject> sgRecent) {
+        // SladkiyGram: файлы из спрятанных чатов
+        final ArrayList<MessageObject> currentLoadingFilesTmp = org.telegram.messenger.SladkiyDouble.messages(currentAccount, sgLoading), recentLoadingFilesTmp = org.telegram.messenger.SladkiyDouble.messages(currentAccount, sgRecent);
         currentLoadingFiles.clear();
         for (MessageObject object : currentLoadingFilesTmp) {
             if (!object.isRoundVideo() && !object.isVoice()) {

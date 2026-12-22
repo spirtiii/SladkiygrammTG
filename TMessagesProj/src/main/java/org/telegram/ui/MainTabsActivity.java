@@ -126,6 +126,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private int[] sgTabs;
 
     private int[] sgLoadTabs() {
+        if (org.telegram.messenger.SladkiyDouble.second()) return new int[]{INDEX_CHATS, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_PROFILE};
         if (!org.telegram.messenger.SladkiyLook.changed(org.telegram.messenger.SladkiyLook.TABS)) return null;
         final ArrayList<Integer> list = new ArrayList<>();
         for (String key : org.telegram.messenger.SladkiyLook.on(org.telegram.messenger.SladkiyLook.TABS)) {
@@ -663,6 +664,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private Integer pendingFolderId;
 
     private boolean openFoldersSelector(View anchor) {
+        if (org.telegram.messenger.SladkiyDouble.second()) return false; // SladkiyGram
         if (getContext() == null || getParentActivity() == null) return false;
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         if (filters == null || filters.size() <= 1) { // SladkiyGram: папок нет — сразу к панели
@@ -833,7 +835,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.getInstance(a).isClientActivated() && !org.telegram.messenger.SladkiyDouble.hidesAccount(a)) {
                 accountNumbers.add(a);
             }
         }

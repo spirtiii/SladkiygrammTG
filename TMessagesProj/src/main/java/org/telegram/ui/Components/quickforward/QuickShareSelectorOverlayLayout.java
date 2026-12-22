@@ -169,7 +169,7 @@ public class QuickShareSelectorOverlayLayout extends View {
             dialogs.add(dialog.id);
         }*/
         ArrayList<Long> archivedDialogs = new ArrayList<>();
-        ArrayList<TLRPC.Dialog> allDialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
+        ArrayList<TLRPC.Dialog> allDialogs = MessagesController.getInstance(currentAccount).sgVisibleDialogs(); // SladkiyGram
         for (int a = 0; a < allDialogs.size(); a++) {
             TLRPC.Dialog dialog = allDialogs.get(a);
             if (!(dialog instanceof TLRPC.TL_dialog)) {

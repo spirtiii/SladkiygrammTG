@@ -2944,6 +2944,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 accountInstance.getMediaDataController().loadStickersByEmojiOrName(emoji, true, true);
             }
             dialogsLoaded[currentAccount] = true;
+            org.telegram.messenger.SladkiyDouble.loadArchive(currentAccount); // SladkiyGram
         }
     }
 
@@ -6855,7 +6856,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        if (filters.size() > 1 && !org.telegram.messenger.SladkiyDouble.second()) { // SladkiyGram: папки выдали бы спрятанные чаты
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
@@ -11229,7 +11230,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
         // SladkiyGram: скрытые чаты не показываются, пока тайник закрыт
-        return org.telegram.messenger.SladkiyExtras.filter(currentAccount, sgDialogsArray(currentAccount, dialogsType, folderId, frozen));
+        return org.telegram.messenger.SladkiyExtras.filter(currentAccount, sgDialogsArray(currentAccount, dialogsType, folderId, frozen), dialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0);
     }
 
     private ArrayList<TLRPC.Dialog> sgDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
@@ -12735,9 +12736,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (StoryRecorder.isVisible() || (getLastStoryViewer() != null && getLastStoryViewer().isFullyVisible())) {
             animated = false;
         }
-        boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
+        final boolean sgSecond = org.telegram.messenger.SladkiyDouble.second(); // SladkiyGram: истории показали бы спрятанных
+        boolean onlySelfStories = !sgSecond && !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (communityId != 0 || sgSecond) {
             newVisibility = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
@@ -14360,7 +14362,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.getInstance(a).isClientActivated() && !org.telegram.messenger.SladkiyDouble.hidesAccount(a)) {
                 accountNumbers.add(a);
             }
         }

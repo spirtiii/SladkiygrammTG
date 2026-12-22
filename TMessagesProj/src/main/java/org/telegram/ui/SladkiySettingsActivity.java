@@ -5,6 +5,7 @@ import android.view.View;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
+import org.telegram.messenger.SladkiyDouble;
 import org.telegram.messenger.SladkiyEdits;
 import org.telegram.messenger.SladkiyFeatures;
 import org.telegram.messenger.SladkiyHome;
@@ -108,7 +109,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
             ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
-            ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225, ID_MUSIC = 226;
+            ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225, ID_MUSIC = 226, ID_DOUBLE = 227;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -219,21 +220,26 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_LOOK, R.drawable.msg_edit, "Собери свой Telegram", "кнопки и меню"));
                 items.add(UItem.asButton(ID_MUSIC, R.drawable.msg_filled_data_music, "Музыка", "вся из чатов"));
                 items.add(UItem.asButton(ID_FIND, R.drawable.msg_search, "Найди мне", "поиск по смыслу"));
-                items.add(UItem.asButton(ID_RULES, R.drawable.msg_customize, "Правила", "если → то"));
-                items.add(UItem.asButton(ID_VIBRATION, R.drawable.msg_noise_on, "Вибрация", "свой ритм на всё"));
+                boolean second = SladkiyDouble.second(); // двойное дно: там, где видны названия чатов или сама защита, ничего не показываем
+                if (!second) {
+                    items.add(UItem.asButton(ID_RULES, R.drawable.msg_customize, "Правила", "если → то"));
+                    items.add(UItem.asButton(ID_VIBRATION, R.drawable.msg_noise_on, "Вибрация", "свой ритм на всё"));
+                }
                 items.add(UItem.asButton(ID_PAGE + PAGE_CAMERA, R.drawable.msg_camera, "Камера", cameraSummary()));
                 items.add(UItem.asButton(ID_PAGE + PAGE_VOICE, R.drawable.msg_voicechat, "Войсченджер", pick(org.telegram.messenger.SladkiyVoice.NAMES, org.telegram.messenger.SladkiyVoice.effect())));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MEDIA, R.drawable.msg_gallery, "Медиа и профиль", "голосовые до " + (SladkiyFeatures.voice3x() ? "3x" : "2x")));
                 items.add(UItem.asShadow(null));
-                items.add(UItem.asHeader("Безопасность"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_SECURITY, R.drawable.msg_secret, "Защита", SladkiyFeatures.panic() ? "паника вкл" : "PIN, размытие"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_PRIVACY, R.drawable.msg_stories_stealth, "Приватность", SladkiyConfig.isGhostFull() ? "призрак вкл" : "призрак, тайник"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_DELETED, R.drawable.msg_delete, "Удалённые и изменённые", SladkiyConfig.keepDeleted ? "сохраняются" : "выкл"));
-                items.add(UItem.asShadow(null));
+                if (!second) {
+                    items.add(UItem.asHeader("Безопасность"));
+                    items.add(UItem.asButton(ID_PAGE + PAGE_SECURITY, R.drawable.msg_secret, "Защита", SladkiyFeatures.panic() ? "паника вкл" : "PIN, размытие"));
+                    items.add(UItem.asButton(ID_PAGE + PAGE_PRIVACY, R.drawable.msg_stories_stealth, "Приватность", SladkiyConfig.isGhostFull() ? "призрак вкл" : "призрак, тайник"));
+                    items.add(UItem.asButton(ID_PAGE + PAGE_DELETED, R.drawable.msg_delete, "Удалённые и изменённые", SladkiyConfig.keepDeleted ? "сохраняются" : "выкл"));
+                    items.add(UItem.asShadow(null));
+                }
                 items.add(UItem.asHeader("Ещё"));
                 int plugins = SladkiyPlugins.enabledCount();
                 items.add(UItem.asButton(ID_PAGE + PAGE_PLUGINS, R.drawable.msg_addbot, "Плагины", plugins == 0 ? "нет включённых" : "включено: " + plugins));
-                items.add(UItem.asButton(ID_PAGE + PAGE_UPDATES, R.drawable.msg_download, "Обновления и копия", "сборка " + SladkiyUpdater.currentBuild()));
+                if (!second) items.add(UItem.asButton(ID_PAGE + PAGE_UPDATES, R.drawable.msg_download, "Обновления и копия", "сборка " + SladkiyUpdater.currentBuild()));
                 items.add(UItem.asCenterShadow("SladkiyGram " + SladkiyJs.VERSION + " · сборка " + SladkiyUpdater.currentBuild() + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
                 break;
             }
@@ -287,6 +293,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 break;
             }
             case PAGE_SECURITY: {
+                items.add(UItem.asHeader("Вход"));
+                items.add(UItem.asButton(ID_DOUBLE, R.drawable.msg_permissions, "Двойное дно", SladkiyDouble.ready() ? "включено" : "второй код"));
+                items.add(UItem.asShadow("По второму коду открываются только выбранные чаты, об остальных никто не узнает."));
                 items.add(UItem.asHeader("Паника"));
                 items.add(UItem.asCheck(ID_F_PANIC, "Три нажатия громкости").setChecked(SladkiyFeatures.panic()));
                 items.add(UItem.asShadow("Быстро нажми кнопку громкости три раза: скрытые чаты закроются, а приложение свернётся и уйдёт из недавних."));
@@ -903,6 +912,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
             case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
             case ID_LOOK: presentFragment(new SladkiyLookActivity()); return true;
+            case ID_DOUBLE: presentFragment(new SladkiyDoubleActivity()); return true;
             case ID_MUSIC: presentFragment(new SladkiyMusicActivity()); return true;
             case ID_FIND: presentFragment(new SladkiyFindActivity(0)); return true;
             case ID_RULES: presentFragment(new SladkiyRulesActivity()); return true;

@@ -1272,6 +1272,22 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         switchingAccount = false;
     }
 
+    /** SladkiyGram: двойное дно — собрать экраны заново, чтобы не осталось открытых спрятанных чатов. */
+    public void sgReopen(int account) {
+        if (actionBarLayout == null || isFinishing()) return;
+        if (account != UserConfig.selectedAccount) {
+            switchToAccount(account, true);
+            return;
+        }
+        if (AndroidUtilities.isTablet()) {
+            if (layersActionBarLayout != null) layersActionBarLayout.removeAllFragments();
+            if (rightActionBarLayout != null) rightActionBarLayout.removeAllFragments();
+        }
+        actionBarLayout.removeAllFragments();
+        actionBarLayout.addFragmentToStack(new MainTabsActivity(), INavigationLayout.FORCE_ATTACH_VIEW_AS_FIRST);
+        actionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST);
+    }
+
     private void switchToAvailableAccountOrLogout() {
         int account = -1;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {

@@ -1202,7 +1202,7 @@ public class GroupCreateActivity extends BaseFragment implements NotificationCen
                 addedContacts.add(user.id);
             }
             if (isNeverShare || isAlwaysShare || isCall) {
-                ArrayList<TLRPC.Dialog> dialogs = getMessagesController().getAllDialogs();
+                ArrayList<TLRPC.Dialog> dialogs = getMessagesController().sgVisibleDialogs(); // SladkiyGram
                 if (isCall) {
                     for (int a = 0, N = dialogs.size(); a < N; a++) {
                         TLRPC.Dialog dialog = dialogs.get(a);

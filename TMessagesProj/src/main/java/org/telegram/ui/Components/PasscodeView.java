@@ -1097,6 +1097,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
     protected void processDone(boolean fingerprint) {
         if (dismissing || getVisibility() != VISIBLE) return;
+        final boolean sgBefore = org.telegram.messenger.SladkiyDouble.second();
         if (!fingerprint) {
             if (SharedConfig.passcodeRetryInMs > 0) {
                 return;
@@ -1111,7 +1112,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            if (!(isAppLock() ? org.telegram.messenger.SladkiyDouble.unlock(password) : org.telegram.messenger.SladkiyDouble.check(password))) { // SladkiyGram: двойное дно
                 SharedConfig.increaseBadPasscodeTries();
                 if (SharedConfig.passcodeRetryInMs > 0) {
                     checkRetryTextView();
@@ -1124,7 +1125,10 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 }
                 return;
             }
+        } else if (isAppLock()) {
+            org.telegram.messenger.SladkiyDouble.unlockByFinger(); // SladkiyGram
         }
+        if (isAppLock()) sgCloseOther(sgBefore);
         dismissing = true;
         onPause();
         SharedConfig.badPasscodeTries = 0;
@@ -1148,6 +1152,13 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         }
 
         hide(true);
+    }
+
+    /** SladkiyGram: отдельное окно с чатом по второму коду показывать нельзя, закрываем его. */
+    private void sgCloseOther(boolean before) {
+        if (before == org.telegram.messenger.SladkiyDouble.second()) return;
+        final Activity activity = AndroidUtilities.findActivity(getContext());
+        if (activity != null && !(activity instanceof LaunchActivity)) activity.finish();
     }
 
     /** Cancels a confirmation view without accepting the passcode or unlocking the app. */

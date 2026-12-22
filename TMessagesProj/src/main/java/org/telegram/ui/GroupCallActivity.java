@@ -1223,7 +1223,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                             }
                             boolean hasInDialogs = false;
                             try {
-                                ArrayList<TLRPC.Dialog> dialogs = accountInstance.getMessagesController().getAllDialogs();
+                                ArrayList<TLRPC.Dialog> dialogs = accountInstance.getMessagesController().sgVisibleDialogs(); // SladkiyGram
                                 if (dialogs != null) {
                                     for (TLRPC.Dialog dialog : dialogs) {
                                         if (dialog.id == justJoinedId) {

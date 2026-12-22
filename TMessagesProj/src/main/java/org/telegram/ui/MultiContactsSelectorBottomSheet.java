@@ -305,7 +305,7 @@ public class MultiContactsSelectorBottomSheet extends BottomSheetWithRecyclerLis
         headerView.setText(getTitle());
         updateActionButton(false);
 
-        contacts.addAll(ContactsController.getInstance(currentAccount).contacts);
+        contacts.addAll(org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts)); // SladkiyGram
         contactsMap.putAll(ContactsController.getInstance(currentAccount).usersSectionsDict);
         contactsLetters.addAll(ContactsController.getInstance(currentAccount).sortedUsersSectionsArray);
         hints.addAll(MediaDataController.getInstance(currentAccount).hints);
@@ -492,7 +492,7 @@ public class MultiContactsSelectorBottomSheet extends BottomSheetWithRecyclerLis
             final long self = UserConfig.getInstance(currentAccount).getClientUserId();
             if (filterBots != null && filterBots) {
                 List<SelectorAdapter.Item> userItems = new ArrayList<>();
-                for (TLRPC.Dialog dialog : MessagesController.getInstance(currentAccount).getAllDialogs()) {
+                for (TLRPC.Dialog dialog : MessagesController.getInstance(currentAccount).sgVisibleDialogs()) { // SladkiyGram
                     if (dialog.id < 0) continue;
                     final TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialog.id);
                     if (!filter(user)) {
