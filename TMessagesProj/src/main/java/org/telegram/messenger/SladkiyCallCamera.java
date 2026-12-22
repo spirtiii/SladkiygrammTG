@@ -1,12 +1,12 @@
 package org.telegram.messenger;
 
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Matrix;
 import android.opengl.GLES11Ext;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.Handler;
+import android.os.SystemClock;
 
 import com.google.android.gms.tasks.Tasks;
 import com.google.mlkit.vision.common.InputImage;
@@ -60,10 +60,8 @@ public class SladkiyCallCamera implements CapturerObserver {
         return ART[index] == null ? null : SladkiyThemes.load(ART[index], 8);
     }
 
-    private static final int SMALL = 256;          // длинная сторона кадра, по которому ищем лицо и человека
+    private static final int SMALL = 256, SMALL_FACE = 432; // длинная сторона кадра, по которому ищем человека и лица
     private static final int BUFFERS = 5;          // сколько кадров может одновременно ждать отправки
-    private static final int MASK_IMAGE = 512;
-    private static final float MASK_X = 0.5f, MASK_Y = 0.62f, MASK_EYES = 0.17f;
 
     private final CapturerObserver target;
     private final Handler handler;
@@ -114,17 +112,20 @@ public class SladkiyCallCamera implements CapturerObserver {
     private final ArrayList<Out> buffers = new ArrayList<>();
     private YuvConverter yuv;
     private int main, copy, blur, sticker;
-    private int personTexture, backTexture, maskTexture;
+    private int personTexture, backTexture;
+    private GlTextureFrameBuffer upright1, upright2; // ровный кадр до маски и после неё
+    private SladkiyMaskEngine engine;
+    private boolean maskFailed;
     private GlTextureFrameBuffer small, smallBlur;
-    private int uploadedMask, uploadedBack;
+    private int uploadedBack;
     private boolean failed;
-    private int frames;
 
     private final FloatBuffer clip = floats(8), camera = floats(8), upright = floats(8), quad = floats(8);
+    private final FloatBuffer over = floats(8).put(new float[]{0, 1, 1, 1, 0, 0, 1, 0});
     private final FloatBuffer plain = floats(8).put(new float[]{0, 0, 1, 0, 0, 1, 1, 1});
 
     private VideoFrame process(VideoFrame.TextureBuffer in, int rotation, long time) {
-        int w = in.getWidth(), h = in.getHeight(), filter = SladkiyCallCamera.filter, mask = SladkiyCallCamera.mask, back = background;
+        int w = in.getWidth(), h = in.getHeight(), filter = SladkiyCallCamera.filter, mask = maskFailed ? 0 : SladkiyCallCamera.mask, back = background;
         Out out = free(w, h);
         if (out == null) return null;
         if (main == 0) init();
@@ -135,17 +136,32 @@ public class SladkiyCallCamera implements CapturerObserver {
 
         GLES20.glDisable(GLES20.GL_BLEND);
         GLES20.glPixelStorei(GLES20.GL_UNPACK_ALIGNMENT, 1);
-        boolean look = back != 0 && !personBusy || mask != 0 && !faceBusy && frames % 5 == 0;
-        frames++;
-        if (look || back == BLUR) shrink(in, matrix, uw, uh);
-        if (look) analyse(back != 0 && !personBusy, mask != 0 && !faceBusy && frames % 5 == 1);
+        double now = SystemClock.elapsedRealtimeNanos() / 1e9;
+        boolean lookPerson = back != 0 && !personBusy, lookFace = mask != 0 && !faceBusy;
+        if (lookPerson || lookFace || back == BLUR) shrink(in, matrix, uw, uh, mask != 0 ? SMALL_FACE : SMALL);
+        if (lookPerson || lookFace) analyse(lookPerson, lookFace, uw, uh, now);
         if (back == BLUR) blur();
         else if (back != 0) loadBack(back);
         if (back != 0) uploadPerson();
         else personReady = false;
 
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out.buffer.getFrameBufferId());
-        GLES20.glViewport(0, 0, w, h);
+        // с маской сначала рисуем ровный кадр: движок масок поворотов не знает
+        FloatBuffer corners = clip;
+        if (mask != 0) {
+            if (upright1 == null) {
+                upright1 = new GlTextureFrameBuffer(GLES20.GL_RGBA);
+                upright2 = new GlTextureFrameBuffer(GLES20.GL_RGBA);
+            }
+            upright1.setSize(uw, uh);
+            upright2.setSize(uw, uh);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, upright1.getFrameBufferId());
+            GLES20.glViewport(0, 0, uw, uh);
+            quad(0, 1, 1, 0);
+            corners = quad;
+        } else {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out.buffer.getFrameBufferId());
+            GLES20.glViewport(0, 0, w, h);
+        }
         GLES20.glUseProgram(main);
         GLES20.glUniformMatrix4fv(at(main, "uTex"), 1, false, matrix, 0);
         texture(0, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, in.getTextureId());
@@ -163,8 +179,16 @@ public class SladkiyCallCamera implements CapturerObserver {
         }
         GLES20.glUniform4f(at(main, "uCrop"), (1 - cw) / 2, (1 - ch) / 2, cw, ch);
         SladkiyCamera.bind(main, filter);
-        draw(clip, camera, upright);
-        if (mask != 0) drawMask(mask, rotation, uw, uh);
+        draw(corners, camera, upright);
+        if (mask != 0) {
+            int ready = wearMask(mask, uw, uh, now) ? upright2.getTextureId() : upright1.getTextureId();
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, out.buffer.getFrameBufferId());
+            GLES20.glViewport(0, 0, w, h);
+            GLES20.glDisable(GLES20.GL_BLEND);
+            GLES20.glUseProgram(sticker);
+            texture(0, GLES20.GL_TEXTURE_2D, ready);
+            draw(clip, over, over);
+        }
 
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
         for (int i = 2; i >= 0; i--) {
@@ -219,8 +243,8 @@ public class SladkiyCallCamera implements CapturerObserver {
     }
 
     /** Кадр целиком, ровный и маленький: первая строка в памяти — верх. */
-    private void shrink(VideoFrame.TextureBuffer in, float[] matrix, int uw, int uh) {
-        float k = SMALL / (float) Math.max(uw, uh);
+    private void shrink(VideoFrame.TextureBuffer in, float[] matrix, int uw, int uh, int side) {
+        float k = side / (float) Math.max(uw, uh);
         int w = Math.max(16, Math.round(uw * k) & ~3), h = Math.max(16, Math.round(uh * k) & ~3);
         if (small == null) small = new GlTextureFrameBuffer(GLES20.GL_RGBA);
         small.setSize(w, h);
@@ -243,7 +267,7 @@ public class SladkiyCallCamera implements CapturerObserver {
         quad(0, 0, 1, 1);
         for (int i = 0; i < 4; i++) {
             boolean there = i % 2 == 0;
-            float step = i < 2 ? 1.5f : 3f;
+            float step = (i < 2 ? 1.5f : 3f) * Math.max(w, h) / SMALL; // кадр крупнее — и размытие шире: комнату видно быть не должно
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, (there ? smallBlur : small).getFrameBufferId());
             GLES20.glUniform2f(at(blur, "uStep"), there ? step / w : 0, there ? 0 : step / h);
             texture(0, GLES20.GL_TEXTURE_2D, (there ? small : smallBlur).getTextureId());
@@ -251,38 +275,25 @@ public class SladkiyCallCamera implements CapturerObserver {
         }
     }
 
-    private void drawMask(int mask, int rotation, int uw, int uh) {
-        if (uploadedMask != mask) {
-            Bitmap b = Bitmap.createBitmap(MASK_IMAGE, MASK_IMAGE, Bitmap.Config.ARGB_8888);
-            SladkiyCamera.drawMask(new Canvas(b), mask, MASK_IMAGE * MASK_X, MASK_IMAGE * MASK_Y, MASK_IMAGE * MASK_EYES);
-            texture(0, GLES20.GL_TEXTURE_2D, maskTexture);
-            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
-            b.recycle();
-            uploadedMask = mask;
+    /** Маска поверх уже готового кадра: настоящей комнаты движок не видит. Не вышло — звонок идёт дальше без маски. */
+    private boolean wearMask(int mask, int w, int h, double now) {
+        try {
+            if (engine == null) engine = new SladkiyMaskEngine();
+            SladkiyMaskEngine.Found fresh = found;
+            if (fresh != null) {
+                found = null;
+                engine.update(fresh, w, h);
+            }
+            engine.render(mask, upright1.getTextureId(), w, h, now, upright2.getFrameBufferId());
+            return true;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            maskFailed = true;
+            GLES20.glDisable(GLES20.GL_DEPTH_TEST);
+            GLES20.glColorMask(true, true, true, true);
+            GLES20.glDepthMask(true);
+            return false;
         }
-        SladkiyCamera.Face f = face;
-        if (f == null) return; // лица ещё не видно
-        if (eyes == 0) {
-            faceX = f.x;
-            faceY = f.y;
-            eyes = f.eyes;
-        } else {
-            faceX += (f.x - faceX) * 0.35f;
-            faceY += (f.y - faceY) * 0.35f;
-            eyes += (f.eyes - eyes) * 0.2f;
-        }
-        float sw = eyes / MASK_EYES, sh = sw * uw / uh; // сторона картинки в долях ширины и высоты
-        quad.clear();
-        for (int i = 0; i < 4; i++) {
-            float u = faceX + ((i & 1) - MASK_X) * sw, v = faceY + ((i >> 1) - MASK_Y) * sh;
-            quad.put(toX(rotation, u, v) * 2 - 1).put(1 - toY(rotation, u, v) * 2);
-        }
-        GLES20.glUseProgram(sticker);
-        texture(0, GLES20.GL_TEXTURE_2D, maskTexture);
-        GLES20.glEnable(GLES20.GL_BLEND);
-        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-        draw(quad, plain, plain);
-        GLES20.glDisable(GLES20.GL_BLEND);
     }
 
     private void quad(float left, float top, float right, float bottom) {
@@ -311,8 +322,7 @@ public class SladkiyCallCamera implements CapturerObserver {
 
     private static DispatchQueue queue;
     private volatile boolean faceBusy, personBusy;
-    private volatile SladkiyCamera.Face face;
-    private float faceX, faceY, eyes;
+    private volatile SladkiyMaskEngine.Found found;
     private ByteBuffer pixels;
 
     private Segmenter segmenter;                   // только в queue
@@ -326,7 +336,7 @@ public class SladkiyCallCamera implements CapturerObserver {
         return queue;
     }
 
-    private void analyse(boolean wantPerson, boolean wantFace) {
+    private void analyse(boolean wantPerson, boolean wantFace, int uw, int uh, double now) {
         int w = small.getWidth(), h = small.getHeight();
         if (pixels == null || pixels.capacity() != w * h * 4) pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
         pixels.clear();
@@ -347,10 +357,7 @@ public class SladkiyCallCamera implements CapturerObserver {
                 personBusy = personBusy && !wantPerson;
             }
             try {
-                if (wantFace) {
-                    SladkiyCamera.Face f = SladkiyCamera.GlOverlay.findFace(b);
-                    if (f != null) face = f;
-                }
+                if (wantFace) found = SladkiyMaskEngine.find(b, uw, uh, now);
             } catch (Throwable e) {
                 FileLog.e(e);
             } finally {
@@ -434,8 +441,8 @@ public class SladkiyCallCamera implements CapturerObserver {
                 + "    c += (texture2D(uImage, one + uStep * 3.231) + texture2D(uImage, one - uStep * 3.231)) * 0.0705;\n"
                 + "    gl_FragColor = c;\n}\n");
         sticker = program(String.format(VERTEX, PLAIN), SIMPLE + "void main() { gl_FragColor = texture2D(uImage, one); }\n");
-        int[] t = new int[3];
-        GLES20.glGenTextures(3, t, 0);
+        int[] t = new int[2];
+        GLES20.glGenTextures(2, t, 0);
         for (int id : t) {
             texture(0, GLES20.GL_TEXTURE_2D, id);
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
@@ -445,7 +452,6 @@ public class SladkiyCallCamera implements CapturerObserver {
         }
         personTexture = t[0];
         backTexture = t[1];
-        maskTexture = t[2];
         yuv = new YuvConverter();
     }
 
@@ -492,18 +498,24 @@ public class SladkiyCallCamera implements CapturerObserver {
         buffers.clear();
         if (main != 0) {
             for (int p : new int[]{main, copy, blur, sticker}) GLES20.glDeleteProgram(p);
-            GLES20.glDeleteTextures(3, new int[]{personTexture, backTexture, maskTexture}, 0);
+            GLES20.glDeleteTextures(2, new int[]{personTexture, backTexture}, 0);
+            if (engine != null) engine.release();
+            engine = null;
             yuv.release();
             main = 0;
         }
         failed = false;
         if (small != null) small.release();
         if (smallBlur != null) smallBlur.release();
-        small = smallBlur = null;
-        uploadedMask = uploadedBack = backLoading = 0;
+        if (upright1 != null) {
+            upright1.release();
+            upright2.release();
+        }
+        small = smallBlur = upright1 = upright2 = null;
+        uploadedBack = backLoading = 0;
+        maskFailed = false;
         personReady = false;
-        eyes = 0;
-        face = null;
+        found = null;
         queue().postRunnable(() -> {
             if (segmenter != null) segmenter.close();
             segmenter = null;
