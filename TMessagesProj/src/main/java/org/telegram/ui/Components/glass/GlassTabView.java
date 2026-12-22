@@ -503,21 +503,21 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         return tab;
     }
 
-    private boolean sgSaved; // SladkiyGram: вкладка «Избранное» вместо профиля
-
-    public void sgSetSaved() {
-        sgSaved = true;
-        textView.setText("Избранное");
-        if (backupImageView != null) {
-            AvatarDrawable d = new AvatarDrawable();
-            d.setAvatarType(AvatarDrawable.AVATAR_TYPE_SAVED);
-            d.setScaleSize(.8f);
-            backupImageView.setImageDrawable(d);
-        }
+    /** SladkiyGram: вкладка с обычным значком. */
+    public static GlassTabView sgButton(Context context, Theme.ResourcesProvider resourcesProvider, int icon, CharSequence text) {
+        GlassTabView tab = new GlassTabView(context);
+        tab.resourcesProvider = resourcesProvider;
+        tab.textView.setText(text);
+        tab.imageView.setImageResource(icon);
+        tab.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 4, 0, 0));
+        tab.colorDefault = Theme.getColor(Theme.key_glass_tabUnselected, resourcesProvider);
+        tab.colorSelected = Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider);
+        tab.colorSelectedText = Theme.getColor(Theme.key_glass_tabSelectedText, resourcesProvider);
+        tab.applyColors();
+        return tab;
     }
 
     public void updateUserAvatar(int currentAccount) {
-        if (sgSaved) return;
         TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(UserConfig.getInstance(currentAccount).getClientUserId());
         AvatarDrawable avatarDrawable = new AvatarDrawable(user);
         backupImageView.setForUserOrChat(user, avatarDrawable);

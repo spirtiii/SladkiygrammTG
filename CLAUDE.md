@@ -93,10 +93,22 @@ SladkiyGram — мод официального Telegram для Android (фор�
     Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
   - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).
+  - `SladkiyVibration`: ритмы вибрации (чаты, звонки, события), экран `SladkiyVibrationActivity`, свой ритм — `Components/SladkiyVibrationSheet`.
+    Хуки: `NotificationsController`, `VoIPService`, `VoIPPreNotificationService`, `ChatActivity`.
+  - `SladkiyRules`: правила «если → то» и режимы (плитка в шторке — `SladkiyModeTile`). Хуки: `MessagesController`, `NotificationsController`.
+    Экран — `SladkiyRulesActivity`, карточка — `Components/SladkiyRuleCard`.
+  - `SladkiyLook`: «Собери свой Telegram» — порядок вкладок, кнопок шапки, меню сообщения и вложений (prefs `sladkiy_look`) и файл вида `.sglook`.
+    Файл друга проверяет `check`, незнакомое отбрасывается. Доска — `Components/SladkiyLookBoard`, экран — `SladkiyLookActivity`.
+    Хуки: `MainTabsActivity`, `ViewPagerActivity.sgRebuildAt`, `GlassTabView.sgButton`, `ChatAttachAlert`, `ChatActivity.fillMessageMenu`/`sgAddHeaderButtons`, `AndroidUtilities.openDocument`.
+  - `SladkiyFind`, `SladkiyFindQuery` (разбор запроса, чистая Java), `SladkiyFindPhotos` (метки фото через ML Kit, своя база `sladkiy_find.db`):
+    «Найди мне», экран — `SladkiyFindActivity`. Скрытые, секретные чаты, чаты под PIN и исчезающие сообщения не ищутся.
 - `TMessagesProj/src/main/java/org/telegram/ui/`:
   - `SladkiyPluginEditorActivity`: редактор плагинов. `SladkiySplash`: заставка, на Android 12+ подхватывает системную и красит волну в цвет темы (`SladkiyCandy.palette`). `Components/SladkiyCameraPicker`: панель фильтров и масок. `Components/SladkiyAnimPreview`: живой пример анимаций.
   - `SladkiySettingsActivity`: настройки. Главный экран с разделами, раздел задаётся параметром `page`.
   - `SladkiyPluginsActivity`, `SladkiyStoreActivity`, `SladkiyHiddenActivity`.
+  - `Components/SladkiyTimeline`: «Машина времени», полоска месяцев поверх чата.
+  - `SladkiySplitActivity`: «Два чата сразу» — второе окно на системном разделении экрана (Android 12L+), перетаскивание сообщений между чатами.
+    Сообщение только встаёт в пересылку (`ChatActivity.sgForwardHere`), отправляет сам человек.
 - `TMessagesProj_AppStandalone/src/main/python/`:
   - `sladkiy_host.py`: Python-плагины через Chaquopy, проверка файла через AST без запуска.
   - `base_plugin.py`, `client_utils.py`, `android_utils.py`, `hook_utils.py`, `file_utils.py`, `markdown_utils.py`, `ui/`:
@@ -131,6 +143,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
 4. «Напомнить» на сообщении.
 5. Своя тема из фотографии и своя тема на каждый чат.
 
+Не предлагай серии общения, уровни и достижения: владелец отказался, это копия Snapchat.
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 6.6 (build-19) и веб 1.3.
+Последний выпуск: 6.7 (build-20) и веб 1.4.

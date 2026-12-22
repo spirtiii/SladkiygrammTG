@@ -326,6 +326,15 @@
             android:allowEmbedded="true"
             android:documentLaunchMode="always"
             android:resizeableActivity="true"/>
+        <!-- SladkiyGram 7.0: второй чат рядом -->
+        <activity
+            android:name="org.telegram.ui.SladkiySplitActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode|smallestScreenSize|screenLayout"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:documentLaunchMode="always"
+            android:exported="false"
+            android:resizeableActivity="true"/>
         <!-- Development: widget-sandbox's conformance set on the widget renderer, launched by adb.
              Finishes at once outside internal (DEBUG_PRIVATE_VERSION) builds. Its extras switch the engine's
              isolation off, so only a caller with DUMP may start it: adb's shell has it, no installed app can. -->
@@ -412,6 +421,16 @@
             android:resizeableActivity="false"
             android:windowSoftInputMode="adjustResize|stateHidden">
         </activity>
+        <!-- SladkiyGram: плитка режима в шторке -->
+        <service android:name="org.telegram.messenger.SladkiyModeTile"
+                 android:exported="true"
+                 android:icon="@drawable/msg_work"
+                 android:label="Режим SladkiyGram"
+                 android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
         <!-- SladkiyGram: отчёт, если приложение падает при запуске -->
         <activity android:name="org.telegram.ui.SladkiyCrashActivity"
                   android:process=":sgcrash"

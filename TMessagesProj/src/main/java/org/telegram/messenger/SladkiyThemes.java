@@ -122,6 +122,21 @@ public class SladkiyThemes {
         return s != null ? s.name : "темы, шрифт, аватарки";
     }
 
+    static boolean exists(int id) {
+        return byId(id) != null;
+    }
+
+    /** Название темы по номеру, null — такой темы нет. */
+    public static String name(int id) {
+        Sweet s = byId(id);
+        return s == null ? null : s.name;
+    }
+
+    public static void applyById(int id, View from) {
+        Sweet s = byId(id);
+        if (s != null) apply(s, from);
+    }
+
     private static Sweet byId(int id) {
         for (Sweet s : ALL) {
             if (s.id == id) return s;

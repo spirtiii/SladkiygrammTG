@@ -159,6 +159,12 @@ public abstract class ViewPagerActivity extends BaseFragment {
         }
     }
 
+    /** SladkiyGram: экран соберётся заново и откроется на этой странице. */
+    protected void sgRebuildAt(int position) {
+        clearViews();
+        initialFragmentPosition = position;
+    }
+
     protected boolean canScrollBackward(MotionEvent ev) {
         return true;
     }

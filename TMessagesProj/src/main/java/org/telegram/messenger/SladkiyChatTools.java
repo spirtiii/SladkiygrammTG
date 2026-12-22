@@ -35,6 +35,11 @@ public class SladkiyChatTools {
         if (chat.getCurrentEncryptedChat() == null) {
             add(names, icons, actions, "Пересказать чат", R.drawable.msg_list, summary);
         }
+        if (chat.getCurrentEncryptedChat() == null) {
+            add(names, icons, actions, "Машина времени", R.drawable.msg_calendar2, () -> org.telegram.ui.Components.SladkiyTimeline.toggle(chat));
+            add(names, icons, actions, "Найди мне в этом чате", R.drawable.msg_search, () -> chat.presentFragment(new org.telegram.ui.SladkiyFindActivity(chat.getDialogId())));
+            add(names, icons, actions, "Два чата сразу", R.drawable.sg_split, () -> org.telegram.ui.SladkiySplitActivity.open(chat));
+        }
         add(names, icons, actions, "Шаблоны ответов", R.drawable.menu_quickreply, () -> chooseTemplate(chat));
         add(names, icons, actions, "Стиль текста", R.drawable.msg_photo_text_framed, () -> SladkiyFeatures.chooseTextStyle(chat));
         add(names, icons, actions, "Войсченджер", R.drawable.msg_voicechat, () -> SladkiyFeatures.chooseVoice(chat));
@@ -42,6 +47,10 @@ public class SladkiyChatTools {
         if (SladkiyFeatures.chatPinEnabled()) {
             add(names, icons, actions, SladkiyFeatures.isChatLocked(chat.getCurrentAccount(), dialogId) ? "Убрать PIN с чата" : "PIN на этот чат",
                     R.drawable.msg_secret, () -> SladkiyFeatures.toggleChatPin(chat, dialogId));
+        }
+        if (chat.getCurrentEncryptedChat() == null) {
+            add(names, icons, actions, "Вибрация чата", R.drawable.msg_noise_on, () -> chat.showDialog(org.telegram.ui.Components.SladkiyVibrationSheet.choose(context, "Вибрация чата",
+                    SladkiyVibration.forChat(chat.getCurrentAccount(), dialogId), chat.getResourceProvider(), id -> SladkiyVibration.setChat(chat.getCurrentAccount(), dialogId, id))));
         }
         if (!SladkiyPlugins.menuItems("chat").isEmpty()) {
             add(names, icons, actions, "Плагины", R.drawable.msg_addbot, () -> SladkiyFeatures.showPluginActions(chat, "chat", dialogId));

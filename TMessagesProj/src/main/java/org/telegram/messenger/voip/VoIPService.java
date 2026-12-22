@@ -4415,7 +4415,12 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 					} else if (vibrate == 3) {
 						duration *= 2;
 					}
-					vibrator.vibrate(new long[]{0, duration, 500}, 0);
+					long[] sgPattern = org.telegram.messenger.SladkiyVibration.forCall(currentAccount, chatID); // SladkiyGram: свой рисунок звонка
+					if (sgPattern == null) {
+						vibrator.vibrate(new long[]{0, duration, 500}, 0);
+					} else if (sgPattern.length > 0) {
+						vibrator.vibrate(sgPattern, 0);
+					}
 				}
 			}
 		}

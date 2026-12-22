@@ -14947,6 +14947,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                     }
                                     message.unread = !(channelFinal != null && channelFinal.left || (message.out ? outboxValue : inboxValue) >= message.id || message.action instanceof TLRPC.TL_messageActionChannelCreate);
 
+                                    if (message.unread) SladkiyRules.onMessage(currentAccount, message); // SladkiyGram: правила
                                     boolean isDialogCreated = createdDialogIds.contains(dialogId);
                                     MessageObject obj = new MessageObject(currentAccount, message, usersDict, isDialogCreated, isDialogCreated);
                                     if ((!obj.isOut() || obj.messageOwner.from_scheduled) && obj.isUnread()) {
@@ -15226,6 +15227,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                         message.out = true;
                                     }
 
+                                    if (message.unread) SladkiyRules.onMessage(currentAccount, message); // SladkiyGram: правила
                                     boolean isDialogCreated = createdDialogIds.contains(message.dialog_id);
                                     MessageObject obj = new MessageObject(currentAccount, message, usersDict, chatsDict, isDialogCreated, isDialogCreated);
 
@@ -16736,6 +16738,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 SladkiyEdits.seen(currentAccount, message); // SladkiyGram
                 if (!(baseUpdate instanceof TL_update.TL_updateNewScheduledMessage)) {
                     SladkiyPlugins.onIncoming(currentAccount, message); // SladkiyGram: плагины видят входящие
+                    SladkiyRules.onMessage(currentAccount, message); // SladkiyGram: правила
                 }
                 if (message instanceof TLRPC.TL_messageEmpty) {
                     continue;
