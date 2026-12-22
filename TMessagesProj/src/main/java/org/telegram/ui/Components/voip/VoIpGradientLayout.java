@@ -25,6 +25,8 @@ import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.SladkiyCallScene;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
 @SuppressLint("ViewConstructor")
@@ -71,6 +73,7 @@ public class VoIpGradientLayout extends FrameLayout {
     public volatile boolean lockDrawing = false;
     private final VoIPBackgroundProvider backgroundProvider;
     private boolean allowAnimations;
+    public final SladkiyCallScene sgScene; // SladkiyGram: рисунок темы и волны голоса
 
     private class PureColorDrawable extends Drawable {
         private final int color;
@@ -160,6 +163,20 @@ public class VoIpGradientLayout extends FrameLayout {
             defaultAnimatorSet.start();
         }
         switchToCalling();
+        // SladkiyGram
+        sgScene = !black && SladkiyCallScene.enabled() ? new SladkiyCallScene(context) : null;
+        if (sgScene != null) addView(sgScene, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+    }
+
+    // SladkiyGram: рисунок закрыл собой весь фон
+    private boolean sgCovered() {
+        return sgScene != null && sgScene.covers();
+    }
+
+    @Override
+    protected void dispatchDraw(Canvas canvas) {
+        if (lockDrawing) return; // SladkiyGram
+        super.dispatchDraw(canvas);
     }
 
     @Override
@@ -224,8 +241,9 @@ public class VoIpGradientLayout extends FrameLayout {
         double d4 = Math.sqrt((w - x) * (w - x) + y * y);
         double revealMaxRadius = Math.max(Math.max(Math.max(d1, d2), d3), d4);
 
-        showClip = true;
-        backgroundProvider.setReveal(true);
+        showClip = !sgCovered(); // SladkiyGram: вместо зелёного круга — волна от аватарки
+        backgroundProvider.setReveal(showClip);
+        if (sgScene != null && animated) sgScene.connected();
         ValueAnimator revealAnimator = ValueAnimator.ofFloat(0f, (float) revealMaxRadius);
         revealAnimator.addUpdateListener(animation -> {
             clipRadius = (float) animation.getAnimatedValue();
@@ -361,6 +379,8 @@ public class VoIpGradientLayout extends FrameLayout {
         if (lockDrawing) {
             return;
         }
+        final int sgSave = canvas.save(); // SladkiyGram: обрезка круга не должна достаться рисунку темы
+        final boolean sgCovered = sgCovered();
         float halfWidth = getWidth() / 2f;
         float halfHeight = getHeight() / 2f;
         canvas.save();
@@ -376,7 +396,7 @@ public class VoIpGradientLayout extends FrameLayout {
             bgGreenLight.setAlpha(alphaGreen);
             bgGreenDark.setAlpha(alphaGreen);
 
-            bgGreen.draw(canvas);
+            if (!sgCovered) bgGreen.draw(canvas);
             bgGreenLight.draw(backgroundProvider.getLightCanvas());
             bgGreenDark.draw(backgroundProvider.getDarkCanvas());
         }
@@ -385,7 +405,7 @@ public class VoIpGradientLayout extends FrameLayout {
             bgBlueGreenDark.setAlpha(alphaBlueGreen);
             bgBlueGreenLight.setAlpha(alphaBlueGreen);
 
-            bgBlueGreen.draw(canvas);
+            if (!sgCovered) bgBlueGreen.draw(canvas);
             bgBlueGreenDark.draw(backgroundProvider.getDarkCanvas());
             bgBlueGreenLight.draw(backgroundProvider.getLightCanvas());
         }
@@ -394,9 +414,18 @@ public class VoIpGradientLayout extends FrameLayout {
             bgBlueVioletDark.setAlpha(alphaBlueViolet);
             bgBlueVioletLight.setAlpha(alphaBlueViolet);
 
-            bgBlueViolet.draw(canvas);
+            if (!sgCovered) bgBlueViolet.draw(canvas);
             bgBlueVioletDark.draw(backgroundProvider.getDarkCanvas());
             bgBlueVioletLight.draw(backgroundProvider.getLightCanvas());
+        }
+
+        // SladkiyGram: кнопки и подсказки в цвет темы
+        if (sgScene != null) {
+            sgScene.setTrouble(alphaOrangeRed / 255f);
+            if (sgScene.buttons() != 0) {
+                backgroundProvider.getLightCanvas().drawColor(sgScene.buttons());
+                backgroundProvider.getDarkCanvas().drawColor(sgScene.chips());
+            }
         }
 
         if (alphaOrangeRed != 0) {
@@ -404,7 +433,7 @@ public class VoIpGradientLayout extends FrameLayout {
             bgOrangeRedDark.setAlpha(alphaOrangeRed);
             bgOrangeRedLight.setAlpha(alphaOrangeRed);
 
-            bgOrangeRed.draw(canvas);
+            if (!sgCovered) bgOrangeRed.draw(canvas);
             bgOrangeRedDark.draw(backgroundProvider.getDarkCanvas());
             bgOrangeRedLight.draw(backgroundProvider.getLightCanvas());
         }
@@ -434,6 +463,7 @@ public class VoIpGradientLayout extends FrameLayout {
             bgGreenDarkReveal.draw(backgroundProvider.getRevealDrakCanvas());
             backgroundProvider.getRevealDrakCanvas().restore();
         }
+        canvas.restoreToCount(sgSave); // SladkiyGram
         super.onDraw(canvas);
     }
 }

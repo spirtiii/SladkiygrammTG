@@ -38,6 +38,8 @@ import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SladkiyBurst;
 import org.telegram.messenger.SladkiyEqualizer;
 import org.telegram.messenger.SladkiyHome;
+import org.telegram.messenger.SladkiyFeatures;
+import org.telegram.messenger.SladkiyLyrics;
 import org.telegram.messenger.SladkiyMusic;
 import org.telegram.messenger.UserConfig;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -104,11 +106,13 @@ public class SladkiyPlayerSheet extends BottomSheet implements NotificationCente
     public static class Screen extends FrameLayout {
         private final BottomSheet sheet;
         private final Stage stage;
+        private final SladkiyLyricsView lyrics;
+        private boolean words;
         final Seek seek;
         private final TextView title, artist, sleepLabel;
         private final ImageView like, shuffle, repeat;
         private final Play play;
-        private final View eqTool, sleepTool;
+        private final View wordsTool, eqTool, sleepTool;
         private final Runnable minute = this::tools;
 
         public Screen(Context context, BottomSheet sheet) {
@@ -141,7 +145,11 @@ public class SladkiyPlayerSheet extends BottomSheet implements NotificationCente
             column.addView(top, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56, 0, 4, 0, 0));
 
             stage = new Stage(context);
-            column.addView(stage, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
+            lyrics = new SladkiyLyricsView(context);
+            FrameLayout middle = new FrameLayout(context);
+            middle.addView(stage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            middle.addView(lyrics, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            column.addView(middle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 0, 1f));
 
             LinearLayout names = new LinearLayout(context);
             names.setGravity(Gravity.CENTER_VERTICAL);
@@ -194,6 +202,10 @@ public class SladkiyPlayerSheet extends BottomSheet implements NotificationCente
 
             LinearLayout tools = new LinearLayout(context);
             TextView[] label = new TextView[1];
+            wordsTool = tool(context, tools, R.drawable.msg_photo_text_regular, "Текст", null, v -> {
+                tick(v);
+                words(!words, true);
+            });
             eqTool = tool(context, tools, R.drawable.msg_customize, "Эквалайзер", null, v -> SladkiyEqualizerSheet.show(context, null, this::tools));
             sleepTool = tool(context, tools, R.drawable.msg_stories_timer, "Таймер сна", label, v -> sleepSheet());
             sleepLabel = label[0];
@@ -202,8 +214,33 @@ public class SladkiyPlayerSheet extends BottomSheet implements NotificationCente
                 if (song != 0) addSheet(context, stage.message().currentAccount, song);
             });
             tool(context, tools, R.drawable.msg_list, "Дальше", null, v -> queueSheet());
-            column.addView(tools, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 64, 12, 4, 12, 12));
+            column.addView(tools, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 64, 8, 4, 8, 12));
+            words(SladkiyFeatures.bool(SladkiyLyrics.KEY_OPEN, false), false);
             update(false);
+        }
+
+        /** Вместо обложки — текст песни. Плеер запомнит выбор. */
+        private void words(boolean on, boolean animated) {
+            words = on;
+            if (animated) SladkiyFeatures.put(SladkiyLyrics.KEY_OPEN, on);
+            if (on) lyrics.set(MediaController.getInstance().getPlayingMessageObject());
+            setKeepScreenOn(on); // текст читают, а не трогают
+            paintTool(wordsTool, on);
+            wordsTool.setSelected(on);
+            swap(lyrics, on, animated);
+            swap(stage, !on, animated);
+        }
+
+        private static void swap(View v, boolean show, boolean animated) {
+            v.animate().cancel();
+            if (!animated) {
+                v.setAlpha(show ? 1 : 0);
+                v.setVisibility(show ? VISIBLE : INVISIBLE);
+                return;
+            }
+            if (show) v.setVisibility(VISIBLE);
+            v.animate().alpha(show ? 1 : 0).scaleX(show ? 1 : 0.94f).scaleY(show ? 1 : 0.94f).setDuration(260).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                    .withEndAction(show ? null : () -> v.setVisibility(INVISIBLE)).start();
         }
 
         @Override
@@ -271,6 +308,10 @@ public class SladkiyPlayerSheet extends BottomSheet implements NotificationCente
             MessageObject m = MediaController.getInstance().getPlayingMessageObject();
             if (m == null || !m.isMusic()) return;
             stage.set(m);
+            if (words) {
+                lyrics.set(m);
+                lyrics.invalidate();
+            }
             String name = m.getMusicTitle(), by = m.getMusicAuthor();
             if (!TextUtils.equals(title.getText(), name)) title.setText(name);
             artist.setText(by);

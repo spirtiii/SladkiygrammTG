@@ -112,6 +112,10 @@ SladkiyGram — мод официального Telegram для Android (фор�
     `SladkiyTrackCell`, `SladkiyCover`: плеер музыки из чатов. Играет обычный `MediaController`.
   - `SladkiyCall` (звуки в микрофон звонка), `SladkiyCallCamera` (маски, фильтры, фон между камерой и WebRTC), `Components/voip/SladkiyCallPanel`:
     панель звонка. Камера ни при каком сбое не должна показать комнату, если выбран фон: картинка просто замирает.
+  - `SladkiyCallScene`: живой экран звонка (рисунок темы, волны и искры от голоса). Живёт внутри `VoIpGradientLayout`, громкость получает из `VoIPFragment`.
+    Надписи звонка белые, поэтому светлые рисунки умножаются на тёмный тон темы. В вебе то же самое в `callScene.ts`.
+  - `SladkiyLyrics` (загрузка), `SladkiyLyricsText` (разбор LRC и названий, чистая Java, в вебе `lyricsText.ts`), `Components/SladkiyLyricsView`: текст песни в плеере.
+    Берём из самого файла, потом из открытой базы LRCLIB: туда уходят только название, исполнитель и длина, и только пока текст открыт.
   - `SladkiyDouble`: «Двойное дно», экран `SladkiyDoubleActivity`. Свой файл `sladkiy_double` в `SladkiyBackup.PREFS` не добавляй: копия выдала бы второй код.
     Новый экран со списком чатов или людей проверяй через `SladkiyDouble`, иначе спрятанные чаты всплывут.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).

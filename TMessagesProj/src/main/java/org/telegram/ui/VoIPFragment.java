@@ -547,6 +547,7 @@ public class VoIPFragment implements
         previousState = -1;
         currentState = state.getCallState();
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.webRtcSpeakerAmplitudeEvent);
+        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.webRtcMicAmplitudeEvent); // SladkiyGram
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.voipServiceCreated);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.closeInCallActivity);
@@ -558,6 +559,7 @@ public class VoIPFragment implements
             VoIPService.getSharedInstance().unregisterStateListener(this);
         }
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.webRtcSpeakerAmplitudeEvent);
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.webRtcMicAmplitudeEvent); // SladkiyGram
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.voipServiceCreated);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.closeInCallActivity);
@@ -595,6 +597,10 @@ public class VoIPFragment implements
             windowView.finish();
         } else if (id == NotificationCenter.webRtcSpeakerAmplitudeEvent) {
             callingUserPhotoViewMini.setAmplitude((float) args[0] * 15.0f);
+            if (gradientLayout.sgScene != null) gradientLayout.sgScene.friendSays((float) args[0]); // SladkiyGram
+        } else if (id == NotificationCenter.webRtcMicAmplitudeEvent) { // SladkiyGram
+            final VoIPService sgService = VoIPService.getSharedInstance();
+            if (gradientLayout != null && gradientLayout.sgScene != null && sgService != null) gradientLayout.sgScene.meSays(sgService.isMicMute() ? 0 : (float) args[0]);
         } else if (id == NotificationCenter.nearEarEvent) {
             isNearEar = (boolean) args[0];
             if (isNearEar) {
@@ -1062,6 +1068,7 @@ public class VoIPFragment implements
         rateCallLayout.setVisibility(View.GONE);
 
         frameLayout.addView(callingUserPhotoViewMini, LayoutHelper.createFrame(204, 204, Gravity.CENTER_HORIZONTAL, 0, 93, 0, 0));
+        if (gradientLayout.sgScene != null) gradientLayout.sgScene.follow(callingUserPhotoViewMini); // SladkiyGram
         frameLayout.addView(statusLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 135, 0, 0));
         frameLayout.addView(hideEmojiLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
         frameLayout.addView(emojiRationalLayout, LayoutHelper.createFrame(304, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 118, 0, 0));

@@ -238,6 +238,21 @@ public class SladkiyLive {
         play(parent, canvas, wallpaper);
     }
 
+    /** Одно из падающих украшений темы. @return false, если их у темы нет */
+    boolean piece(Canvas canvas, int index, float x, float y, float size, float degrees, float alpha) {
+        if (drawn == null || drawn.strip == null || drawn.fall == null) return false;
+        JSONArray cells = drawn.fall.optJSONArray("cells");
+        int cell = cells.optInt(index % cells.length());
+        int[] c = drawn.cells[cell];
+        part(canvas, drawn, cell, x, y, size / Math.max(c[2], c[3]), degrees, false, alpha);
+        return true;
+    }
+
+    /** Мягкий огонёк. */
+    void light(Canvas canvas, int color, float x, float y, float r, float alpha) {
+        spot(canvas, color, x, y, r, r, alpha);
+    }
+
     private void play(View parent, Canvas canvas, Drawable wallpaper) {
         view = parent;
         Life life = life(((SladkiyThemes.Art) wallpaper).theme.art, parent);
