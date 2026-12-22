@@ -8,7 +8,14 @@ function Shot($name) {
   [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
   $bmp.Save("$pwd\check\$name.png")
 }
-function Win { Get-Process SladkiyGram -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } }
+# у программы есть и невидимые служебные окна, поэтому ищем именно окно с нашим заголовком
+Add-Type -Namespace U -Name W -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+'@
+function Handle { [U.W]::FindWindow([NullString]::Value, 'SladkiyGram') }
+function Seen { $h = Handle; ($h -ne [IntPtr]::Zero) -and [U.W]::IsWindowVisible($h) }
 function Fail($why) {
   Shot 'fail'
   "--- процессы"; Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'Sladkiy|msedgewebview2|WerFault' } | ForEach-Object { "$($_.ProcessId) $($_.Name) $($_.CommandLine)" }
@@ -33,11 +40,13 @@ node check.mjs; $page = $LASTEXITCODE
 Pop-Location
 Shot 'desktop'
 if ($page) { Fail 'Проверка страницы не прошла' }
-"Заголовок: $((Win).MainWindowTitle)"
+if (-not (Seen)) { Fail 'Нет окна с заголовком SladkiyGram' }
 
-(Win).CloseMainWindow() | Out-Null; Start-Sleep 4
-if (Win) { Fail 'Окно не спряталось' }
+[U.W]::PostMessage((Handle), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; Start-Sleep 4 # крестик
+if (Seen) { Fail 'Окно не спряталось' }
 if (-not (Get-Process SladkiyGram -ErrorAction SilentlyContinue)) { Fail 'Программа закрылась целиком' }
 Start-Process $exe; Start-Sleep 6
-if (-not (Win)) { Fail 'Повторный запуск не показал окно' }
-'Спряталось и вернулось'
+Shot 'again'
+if (-not (Seen)) { Fail 'Повторный запуск не показал окно' }
+if (@(Get-Process SladkiyGram).Count -ne 1) { Fail 'Запустилась вторая копия' }
+'Крестик прячет окно, ярлык возвращает'
