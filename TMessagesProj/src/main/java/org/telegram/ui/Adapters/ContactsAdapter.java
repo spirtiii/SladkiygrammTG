@@ -55,6 +55,19 @@ import java.util.Objects;
 
 public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
 
+    // SladkiyGram: двойное дно, лишних контактов по второму коду не видно
+    private HashMap<String, ArrayList<TLRPC.TL_contact>> sgSections() {
+        final ContactsController c = ContactsController.getInstance(currentAccount);
+        return org.telegram.messenger.SladkiyDouble.sections(currentAccount, onlyUsers == 2 ? c.usersMutualSectionsDict : c.usersSectionsDict);
+    }
+
+    private ArrayList<String> sgLetters() {
+        final ContactsController c = ContactsController.getInstance(currentAccount);
+        return onlyUsers == 2 ? org.telegram.messenger.SladkiyDouble.letters(currentAccount, c.usersMutualSectionsDict, c.sortedUsersMutualSectionsArray)
+                : org.telegram.messenger.SladkiyDouble.letters(currentAccount, c.usersSectionsDict, c.sortedUsersSectionsArray);
+    }
+
+
     public boolean includeSearch;
     private final int currentAccount = UserConfig.selectedAccount;
     private final Context mContext;
@@ -118,7 +131,7 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
         sortType = value;
         if (sortType == SORT_TYPE_BY_TIME) {
             if (onlineContacts == null || force) {
-                onlineContacts = new ArrayList<>(ContactsController.getInstance(currentAccount).contacts);
+                onlineContacts = new ArrayList<>(org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts)); // SladkiyGram
                 long selfId = UserConfig.getInstance(currentAccount).clientUserId;
                 for (int a = 0, N = onlineContacts.size(); a < N; a++) {
                     if (onlineContacts.get(a).user_id == selfId) {
@@ -202,8 +215,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
             return "Header";
         }
 
-        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
 
         if (onlyUsers != 0 && !isAdmin) {
             if (section < sortedUsersSectionsArray.size()) {
@@ -254,8 +267,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
             return section == 1 && row > 1;
         }
 
-        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
 
         if (onlyUsers != 0 && !isAdmin) {
             if (isEmpty) {
@@ -299,9 +312,7 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
             count = 1;
             isEmpty = onlineContacts.isEmpty();
         } else {
-            ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ?
-                ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray :
-                ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+            ArrayList<String> sortedUsersSectionsArray = sgLetters();
 
             count = sortedUsersSectionsArray.size();
             if (count == 0) {
@@ -344,8 +355,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
             return 0;
         }
 
-        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
 
         if (onlyUsers != 0 && !isAdmin) {
             if (isEmpty) {
@@ -400,8 +411,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
 
     @Override
     public View getSectionHeaderView(int section, View view) {
-        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
 
         if (view == null) {
             view = new LetterSectionCell(mContext);
@@ -564,8 +575,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
                 if (sortType == SORT_TYPE_BY_TIME) {
                     arr = onlineContacts;
                 } else {
-                    HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-                    ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+                    HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+                    ArrayList<String> sortedUsersSectionsArray = sgLetters();
                     arr = usersSectionsDict.get(sortedUsersSectionsArray.get(section - (onlyUsers != 0 && !isAdmin ? 0 : 1)));
                 }
                 TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(arr.get(position).user_id);
@@ -661,8 +672,8 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
         }
 
 
-        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).usersMutualSectionsDict : ContactsController.getInstance(currentAccount).usersSectionsDict;
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        HashMap<String, ArrayList<TLRPC.TL_contact>> usersSectionsDict = sgSections();
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
         if (onlyUsers != 0 && !isAdmin) {
             if (isEmpty) {
                 return EMPTY_CELL;
@@ -724,7 +735,7 @@ public class ContactsAdapter extends RecyclerListView.SectionsAdapter {
         if (sortType == SORT_TYPE_BY_TIME || isEmpty) {
             return null;
         }
-        ArrayList<String> sortedUsersSectionsArray = onlyUsers == 2 ? ContactsController.getInstance(currentAccount).sortedUsersMutualSectionsArray : ContactsController.getInstance(currentAccount).sortedUsersSectionsArray;
+        ArrayList<String> sortedUsersSectionsArray = sgLetters();
         int section = getSectionForPosition(position);
         if (section == -1) {
             section = sortedUsersSectionsArray.size() - 1;

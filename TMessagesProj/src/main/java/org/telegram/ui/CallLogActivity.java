@@ -258,7 +258,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 				return;
 			}
 			ArrayList<MessageObject> arr = (ArrayList<MessageObject>) args[1];
-			for (MessageObject msg : arr) {
+			for (MessageObject msg : org.telegram.messenger.SladkiyDouble.messages(currentAccount, arr)) { // SladkiyGram
 				if (msg.messageOwner.action instanceof TLRPC.TL_messageActionPhoneCall) {
 					long fromId = msg.getFromChatId();
 					long userID = fromId == getUserConfig().getClientUserId() ? msg.messageOwner.peer_id.user_id : fromId;
@@ -1233,6 +1233,7 @@ public class CallLogActivity extends BaseFragment implements NotificationCenter.
 					}
 					long fromId = MessageObject.getFromChatId(msg);
 					long userID = fromId == getUserConfig().getClientUserId() ? msg.peer_id.user_id : fromId;
+					if (org.telegram.messenger.SladkiyDouble.hides(currentAccount, userID)) continue; // SladkiyGram
 					final Set<Long> userIds = new HashSet<>();
 					int callType = MessageObject.getFromChatId(msg) == getUserConfig().getClientUserId() ? TYPE_OUT : TYPE_IN;
 					if (msg.action instanceof TLRPC.TL_messageActionConferenceCall) {

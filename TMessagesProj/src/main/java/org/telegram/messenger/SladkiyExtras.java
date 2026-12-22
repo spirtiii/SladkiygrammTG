@@ -69,7 +69,7 @@ public class SladkiyExtras {
     }
 
     public static boolean isHidden(int account, long dialogId) {
-        return prefs().getStringSet(key(account), java.util.Collections.emptySet()).contains(String.valueOf(dialogId));
+        return SladkiyDouble.hides(account, dialogId) || prefs().getStringSet(key(account), java.util.Collections.emptySet()).contains(String.valueOf(dialogId));
     }
 
     public static void hide(int account, long dialogId) {
@@ -88,7 +88,8 @@ public class SladkiyExtras {
     }
 
     /** Убрать скрытые чаты из списка (если тайник не открыт). */
-    public static ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> list) {
+    public static ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> list, boolean main) {
+        if (list != null && SladkiyDouble.second()) list = SladkiyDouble.visible(account, list, main);
         if (unlocked || list == null || list.isEmpty()) return list;
         Set<String> s = prefs().getStringSet(key(account), null);
         if (s == null || s.isEmpty()) return list;

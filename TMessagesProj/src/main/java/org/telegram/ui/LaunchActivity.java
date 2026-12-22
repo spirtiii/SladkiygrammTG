@@ -1272,6 +1272,22 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         switchingAccount = false;
     }
 
+    /** SladkiyGram: двойное дно — собрать экраны заново, чтобы не осталось открытых спрятанных чатов. */
+    public void sgReopen(int account) {
+        if (actionBarLayout == null || isFinishing()) return;
+        if (account != UserConfig.selectedAccount) {
+            switchToAccount(account, true);
+            return;
+        }
+        if (AndroidUtilities.isTablet()) {
+            if (layersActionBarLayout != null) layersActionBarLayout.removeAllFragments();
+            if (rightActionBarLayout != null) rightActionBarLayout.removeAllFragments();
+        }
+        actionBarLayout.removeAllFragments();
+        actionBarLayout.addFragmentToStack(new MainTabsActivity(), INavigationLayout.FORCE_ATTACH_VIEW_AS_FIRST);
+        actionBarLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST);
+    }
+
     private void switchToAvailableAccountOrLogout() {
         int account = -1;
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -2942,6 +2958,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 } else if (intent.getAction().equals("org.telegram.messenger.OPEN_ACCOUNT")) {
                     open_settings = 1;
+                } else if (intent.getAction().equals(SladkiyMusicActivity.ACTION)) { // SladkiyGram: значок «Музыка» на рабочем столе
+                    AndroidUtilities.runOnUIThread(() -> {
+                        BaseFragment last = getSafeLastFragment();
+                        if (last != null && !(last instanceof SladkiyMusicActivity)) last.presentFragment(new SladkiyMusicActivity());
+                    }, 300);
                 } else if (intent.getAction().equals("new_dialog")) {
                     open_new_dialog = 1;
                 } else if (intent.getAction().startsWith("com.tmessages.openchat")) {
@@ -3138,7 +3159,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             } else if (showPlayer) {
                 if (!actionBarLayout.getFragmentStack().isEmpty()) {
                     BaseFragment fragment = actionBarLayout.getFragmentStack().get(0);
-                    fragment.showDialog(new AudioPlayerAlert(this, null));
+                    fragment.showDialog(org.telegram.ui.Components.SladkiyPlayerSheet.create(this, null)); // SladkiyGram
                 }
                 pushOpened = false;
             } else if (showLocations) {
@@ -6920,6 +6941,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onPause() {
         super.onPause();
         org.telegram.messenger.SladkiyFeatures.onActivityPause(this); // SladkiyGram: размытие в «Недавних»
+        org.telegram.messenger.SladkiySplashColors.update(this); // SladkiyGram: загрузка в цвет темы
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7756,6 +7778,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 return;
             }
             actionBarLayout.animateThemedValues(theme, accentId, nightTheme, instant, calcInBackgroundEnd);
+            AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.SladkiySplashColors.update(this), 800); // SladkiyGram: загрузка в цвет темы
             if (AndroidUtilities.isTablet()) {
                 if (layersActionBarLayout != null) {
                     layersActionBarLayout.animateThemedValues(theme, accentId, nightTheme, instant);

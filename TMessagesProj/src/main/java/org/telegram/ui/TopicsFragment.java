@@ -2666,6 +2666,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     @Override
     public boolean onFragmentCreate() {
+        if (!org.telegram.messenger.SladkiyDouble.open(currentAccount, -chatId)) return false; // SladkiyGram: двойное дно
         getMessagesController().loadFullChat(chatId, 0, true);
         retainedReadDialog = getMessagesController().retainReadDialog(-chatId);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.storiesUpdated);

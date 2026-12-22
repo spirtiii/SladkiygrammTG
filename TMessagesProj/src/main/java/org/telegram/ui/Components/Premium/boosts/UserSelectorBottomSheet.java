@@ -516,7 +516,7 @@ public class UserSelectorBottomSheet extends BottomSheetWithRecyclerListView imp
 
     private void initContacts(boolean needUpdate) {
         if (contacts.isEmpty()) {
-            contacts.addAll(ContactsController.getInstance(currentAccount).contacts);
+            contacts.addAll(org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts)); // SladkiyGram
             contactsMap.putAll(ContactsController.getInstance(currentAccount).usersSectionsDict);
             contactsLetters.addAll(ContactsController.getInstance(currentAccount).sortedUsersSectionsArray);
             if (needUpdate) {

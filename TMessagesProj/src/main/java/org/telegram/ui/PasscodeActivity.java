@@ -426,7 +426,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                     ActionBarMenu menu = actionBar.createMenu();
 
                     ActionBarMenuSubItem switchItem;
-                    if (type == TYPE_SETUP_CODE) {
+                    if (type == TYPE_SETUP_CODE && !org.telegram.messenger.SladkiyDouble.second()) { // SladkiyGram
                         otherItem = menu.addItem(0, R.drawable.ic_ab_other);
                         switchItem = otherItem.addSubItem(ID_SWITCH_TYPE, R.drawable.msg_permissions, LocaleController.getString(R.string.PasscodeSwitchToPassword));
                     } else switchItem = null;
@@ -884,7 +884,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
         captureHeaderRow = rowCount++;
         captureRow = rowCount++;
         captureDetailRow = rowCount++;
-        disablePasscodeRow = rowCount++;
+        disablePasscodeRow = org.telegram.messenger.SladkiyDouble.second() ? -1 : rowCount++; // SladkiyGram
     }
 
     @Override
@@ -1010,6 +1010,9 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
             }
 
             boolean isFirst = SharedConfig.passcodeHash.isEmpty();
+            if (org.telegram.messenger.SladkiyDouble.second()) { // SladkiyGram: по второму коду меняется только он сам
+                org.telegram.messenger.SladkiyDouble.setCode(firstPassword);
+            } else {
             try {
                 SharedConfig.passcodeSalt = new byte[16];
                 Utilities.random.nextBytes(SharedConfig.passcodeSalt);
@@ -1025,6 +1028,8 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
             SharedConfig.allowScreenCapture = true;
             SharedConfig.passcodeType = currentPasswordType;
             SharedConfig.saveConfig();
+            org.telegram.messenger.SladkiyDouble.mainChanged(firstPassword); // SladkiyGram
+            }
 
             passwordEditText.clearFocus();
             AndroidUtilities.hideKeyboard(passwordEditText);
@@ -1062,7 +1067,7 @@ public class PasscodeActivity extends BaseFragment implements NotificationCenter
                 onPasscodeError();
                 return;
             }
-            if (!SharedConfig.checkPasscode(password)) {
+            if (!org.telegram.messenger.SladkiyDouble.check(password)) { // SladkiyGram: двойное дно
                 SharedConfig.increaseBadPasscodeTries();
                 passwordEditText.setText("");
                 for (CodeNumberField f : codeFieldContainer.codeField) {

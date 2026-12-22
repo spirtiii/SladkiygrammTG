@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SladkiyGram: системная заставка в цвет темы. Файл пишет sladkiy/art/splash.py, выбирает стиль SladkiySplashColors. -->
+<resources>
+    <style name="SgSplash.Newyear" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c1118</item>
+        <item name="sgSplashStripe">#d73144</item>
+    </style>
+    <style name="SgSplash.Violet" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#241442</item>
+        <item name="sgSplashStripe">#8a4ce8</item>
+    </style>
+    <style name="SgSplash.Sunset" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c1e18</item>
+        <item name="sgSplashStripe">#d05240</item>
+    </style>
+    <style name="SgSplash.Dark" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c3016</item>
+        <item name="sgSplashStripe">#a26630</item>
+    </style>
+    <style name="SgSplash.Blueberry" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#1b254c</item>
+        <item name="sgSplashStripe">#4c6ad8</item>
+    </style>
+    <style name="SgSplash.Neon" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c0c2e</item>
+        <item name="sgSplashStripe">#ce217d</item>
+    </style>
+    <style name="SgSplash.Light" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#154075</item>
+        <item name="sgSplashStripe">#2777db</item>
+    </style>
+    <style name="SgSplash.Candy" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#751843</item>
+        <item name="sgSplashStripe">#db2c7d</item>
+    </style>
+    <style name="SgSplash.Caramel" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#75400e</item>
+        <item name="sgSplashStripe">#b56315</item>
+    </style>
+    <style name="SgSplash.Mint" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#127048</item>
+        <item name="sgSplashStripe">#168756</item>
+    </style>
+    <style name="SgSplash.Peach" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#752a17</item>
+        <item name="sgSplashStripe">#d44c29</item>
+    </style>
+    <style name="SgSplash.Teal" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#136e6a</item>
+        <item name="sgSplashStripe">#1a9892</item>
+    </style>
+    <style name="SgSplash.Grey" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#5a636e</item>
+        <item name="sgSplashStripe">#6c7683</item>
+    </style>
+    <style name="SgSplash.Monet" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">@android:color/system_accent1_800</item>
+        <item name="sgSplashStripe">@android:color/system_accent1_600</item>
+    </style>
+</resources>

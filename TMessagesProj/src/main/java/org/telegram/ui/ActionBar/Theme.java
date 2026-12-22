@@ -4140,6 +4140,7 @@ public class Theme {
             preferences.edit().remove("overrideThemeWallpaper").remove("selectedBackground2").commit();
         }
 
+        applyingTheme = currentDayTheme = org.telegram.messenger.SladkiyThemes.onLoad(applyingTheme); // SladkiyGram: выбранная тема не слетает
         int switchToTheme = needSwitchToTheme();
         if (switchToTheme == 2) {
             applyingTheme = currentNightTheme;
@@ -6487,7 +6488,7 @@ public class Theme {
         } else {
             ThemeInfo dayTheme = currentDayTheme;
             if (dayTheme != null && dayTheme.isDark() && selectedAutoNightType != AUTO_NIGHT_TYPE_NONE && defaultTheme != null) {
-                dayTheme = defaultTheme;
+                dayTheme = org.telegram.messenger.SladkiyThemes.dayTheme(defaultTheme); // SladkiyGram: светлая сладкая вместо стандартной
             }
             if (currentTheme != dayTheme && (currentTheme == null || dayTheme != null && currentTheme.isDark() != dayTheme.isDark())) {
                 isInNigthMode = false;

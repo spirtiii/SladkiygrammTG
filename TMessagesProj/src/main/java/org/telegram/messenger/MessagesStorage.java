@@ -173,7 +173,7 @@ public class MessagesStorage extends BaseController {
     }
 
     public int getMainUnreadCount() {
-        return mainUnreadCount;
+        return SladkiyDouble.second() ? 0 : mainUnreadCount; // SladkiyGram
     }
 
     public int getArchiveUnreadCount() {
@@ -19732,6 +19732,7 @@ public class MessagesStorage extends BaseController {
                 cursor.dispose();
                 cursor = null;
             }
+            SladkiyDouble.results(currentAccount, resultArray, resultArrayNames); // SladkiyGram
         } catch (Exception e) {
             checkSQLException(e);
         } finally {

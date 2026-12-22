@@ -226,12 +226,14 @@ public class SearchAdapterHelper {
                                         if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || !allowGlobalResults && ChatObject.isNotInChat(chat) || !filter(chat)) {
                                             continue;
                                         }
+                                        if (org.telegram.messenger.SladkiyDouble.secret(currentAccount, -chat.id)) continue; // SladkiyGram
                                         globalSearch.add(chat);
                                         globalSearchMap.put(-chat.id, chat);
                                     } else if (user != null) {
                                         if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || !allowGlobalResults && b == 1 && !user.contact || !filter(user)) {
                                             continue;
                                         }
+                                        if (org.telegram.messenger.SladkiyDouble.secret(currentAccount, user.id)) continue; // SladkiyGram
                                         globalSearch.add(user);
                                         globalSearchMap.put(user.id, user);
                                     }
@@ -253,12 +255,14 @@ public class SearchAdapterHelper {
                                         if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || -chat.id == exceptDialogId || !filter(chat)) {
                                             continue;
                                         }
+                                        if (org.telegram.messenger.SladkiyDouble.secret(currentAccount, -chat.id)) continue; // SladkiyGram
                                         localServerSearch.add(chat);
                                         globalSearchMap.put(-chat.id, chat);
                                     } else if (user != null) {
                                         if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || user.id == exceptDialogId || !filter(user)) {
                                             continue;
                                         }
+                                        if (org.telegram.messenger.SladkiyDouble.secret(currentAccount, user.id)) continue; // SladkiyGram
                                         localServerSearch.add(user);
                                         globalSearchMap.put(user.id, user);
                                     }
@@ -279,7 +283,7 @@ public class SearchAdapterHelper {
             phonesSearch.clear();
             phoneSearchMap.clear();
             String phone = PhoneFormat.stripExceptNumbers(query);
-            ArrayList<TLRPC.TL_contact> arrayList = ContactsController.getInstance(currentAccount).contacts;
+            ArrayList<TLRPC.TL_contact> arrayList = org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts); // SladkiyGram
             boolean hasFullMatch = false;
             for (int a = 0, N = arrayList.size(); a < N; a++) {
                 TLRPC.TL_contact contact = arrayList.get(a);

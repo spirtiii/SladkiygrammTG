@@ -4431,6 +4431,7 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("=============== VoIPService STOPPING ===============");
 		}
+		org.telegram.messenger.SladkiyCall.reset(); // SladkiyGram
 		stopForeground(true);
 		stopRinging();
 		if (currentAccount >= 0) {

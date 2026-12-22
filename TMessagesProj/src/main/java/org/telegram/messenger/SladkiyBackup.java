@@ -25,7 +25,7 @@ import java.util.Set;
 public class SladkiyBackup {
 
     private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits",
-            "sladkiy_features", "sg_local_pins", SladkiyRules.PREFS, SladkiyLook.PREFS};
+            "sladkiy_features", "sg_local_pins", SladkiyRules.PREFS, SladkiyLook.PREFS, SladkiyMusic.PREFS};
 
     /** Что остаётся только на этом телефоне: PIN чатов и отпечаток обоев для темы Material You. */
     private static boolean localOnly(String prefs, String key) {
@@ -61,7 +61,7 @@ public class SladkiyBackup {
                 prefs.put(name, one);
             }
             root.put("prefs", prefs);
-            root.put("theme", MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0));
+            root.put("theme", SladkiyThemes.currentId());
             root.put("bubbleRadius", SharedConfig.bubbleRadius);
             JSONObject plugins = new JSONObject();
             File[] files = SladkiyPlugins.dir().listFiles();
@@ -121,10 +121,10 @@ public class SladkiyBackup {
                 ed.commit();
             }
             SladkiyConfig.reload(); // иначе перезапуск запишет поверх старые значения из памяти
-            MessagesController.getGlobalMainSettings().edit()
-                    .putInt("sladkiy_theme", root.optInt("theme", 0))
-                    .putInt("bubbleRadius", root.optInt("bubbleRadius", SharedConfig.bubbleRadius))
-                    .commit();
+            SharedPreferences.Editor main = MessagesController.getGlobalMainSettings().edit()
+                    .putInt("bubbleRadius", root.optInt("bubbleRadius", SharedConfig.bubbleRadius));
+            SladkiyThemes.returnLater(main, root.optInt("theme", 0));
+            main.commit();
             JSONObject plugins = root.optJSONObject("plugins");
             if (plugins != null) {
                 Iterator<String> keys = plugins.keys();

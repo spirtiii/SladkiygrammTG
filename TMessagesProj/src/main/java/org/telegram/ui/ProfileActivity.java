@@ -2521,6 +2521,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public boolean onFragmentCreate() {
         userId = arguments.getLong("user_id", 0);
         chatId = arguments.getLong("chat_id", 0);
+        if (userId != getUserConfig().getClientUserId() && org.telegram.messenger.SladkiyDouble.secret(currentAccount, chatId != 0 ? -chatId : userId)) return false; // SladkiyGram: двойное дно
         topicId = arguments.getLong("topic_id", 0);
         saved = arguments.getBoolean("saved", false);
         openSimilar = arguments.getBoolean("similar", false);
@@ -4334,7 +4335,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     MediaController.getInstance().getPlaylist().clear();
                     MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
                     if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
-                    showDialog(new AudioPlayerAlert(getContext(), getResourceProvider()));
+                    showDialog(org.telegram.ui.Components.SladkiyPlayerSheet.create(getContext(), getResourceProvider())); // SladkiyGram
                 }
             });
 

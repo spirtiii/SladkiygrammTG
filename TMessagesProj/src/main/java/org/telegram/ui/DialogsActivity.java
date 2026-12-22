@@ -357,6 +357,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean wasDrawn;
     public boolean hasMainTabs;
     private org.telegram.messenger.SladkiyPet sgPet; // SladkiyGram
+    private org.telegram.messenger.SladkiyHome sgHome; // SladkiyGram
+
+    /** SladkiyGram: обычный список чатов, а не выбор получателя. */
+    public boolean sgIsHome() {
+        return initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect;
+    }
 
     public MessagesStorage.TopicKey getOpenedDialogId() {
         return openedDialogId;
@@ -2938,6 +2944,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 accountInstance.getMediaDataController().loadStickersByEmojiOrName(emoji, true, true);
             }
             dialogsLoaded[currentAccount] = true;
+            org.telegram.messenger.SladkiyDouble.loadArchive(currentAccount); // SladkiyGram
         }
     }
 
@@ -3993,6 +4000,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         iBlur3Capture = (canvas, position) -> {
             final int searchViewAlpha = searchViewPager != null ? (int) (searchViewPager.getAlpha() * 255) : 0;
 
+            if (sgHome != null) sgHome.still(canvas, position); // SladkiyGram: обои видны и сквозь стекло
             for (ViewPage viewPage : viewPages) {
                 if (viewPage != null && viewPage.getVisibility() == View.VISIBLE && viewPage.getAlpha() > 0f) {
                     float rp = getRightSlidingProgress();
@@ -4017,6 +4025,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         };
 
         int pagesCount = folderId == 0 && communityId == 0 && (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) ? 2 : 1;
+        sgHome = null;
+        if (sgIsHome()) { // SladkiyGram: живые обои за списком чатов
+            sgHome = new org.telegram.messenger.SladkiyHome(context);
+            contentView.addView(sgHome, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
         viewPages = new ViewPage[pagesCount];
         for (int a = 0; a < pagesCount; a++) {
             final ViewPage viewPage = new ViewPage(context);
@@ -6843,7 +6856,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters.size() > 1) {
+        if (filters.size() > 1 && !org.telegram.messenger.SladkiyDouble.second()) { // SladkiyGram: папки выдали бы спрятанные чаты
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {
                 boolean animatedUpdateItems = animated;
                 if (filterTabsView.getVisibility() != View.VISIBLE) {
@@ -7790,6 +7803,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void setSearchAnimationProgress(float progress, boolean full) {
         searchAnimationProgress = progress;
+        if (sgHome != null) sgHome.setAlpha(1f - progress); // SladkiyGram
         updateSearchActionBarItemsColors();
         if (fragmentView != null) {
             fragmentView.invalidate();
@@ -11216,7 +11230,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
         // SladkiyGram: скрытые чаты не показываются, пока тайник закрыт
-        return org.telegram.messenger.SladkiyExtras.filter(currentAccount, sgDialogsArray(currentAccount, dialogsType, folderId, frozen));
+        return org.telegram.messenger.SladkiyExtras.filter(currentAccount, sgDialogsArray(currentAccount, dialogsType, folderId, frozen), dialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0);
     }
 
     private ArrayList<TLRPC.Dialog> sgDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
@@ -12722,9 +12736,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (StoryRecorder.isVisible() || (getLastStoryViewer() != null && getLastStoryViewer().isFullyVisible())) {
             animated = false;
         }
-        boolean onlySelfStories = !isArchive() && getStoriesController().hasOnlySelfStories();
+        final boolean sgSecond = org.telegram.messenger.SladkiyDouble.second(); // SladkiyGram: истории показали бы спрятанных
+        boolean onlySelfStories = !sgSecond && !isArchive() && getStoriesController().hasOnlySelfStories();
         boolean newVisibility;
-        if (communityId != 0) {
+        if (communityId != 0 || sgSecond) {
             newVisibility = false;
         } else if (isArchive()) {
             newVisibility = !getStoriesController().getHiddenList().isEmpty();
@@ -14347,7 +14362,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.getInstance(a).isClientActivated() && !org.telegram.messenger.SladkiyDouble.hidesAccount(a)) {
                 accountNumbers.add(a);
             }
         }
@@ -14413,6 +14428,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         try {
             super.onThemeColorsChanged();
             actionBarDefaultPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            if (sgHome != null) sgHome.invalidate(); // SladkiyGram
             cellDelegateThemeColors();
             updateExtraThemeColors();
         } catch (Exception e) {

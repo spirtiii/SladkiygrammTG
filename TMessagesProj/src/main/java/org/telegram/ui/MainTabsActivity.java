@@ -118,14 +118,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_SETTINGS = 3;
     private static final int INDEX_CALLS = 4;
     private static final int INDEX_PROFILE = 5;
-    private static final int INDEX_SAVED = 6, INDEX_FIND = 7, INDEX_SLADKIY = 8; // SladkiyGram: вкладки-кнопки, страниц у них нет
+    private static final int INDEX_SAVED = 6, INDEX_FIND = 7, INDEX_SLADKIY = 8, INDEX_MUSIC = 9; // SladkiyGram: вкладки-кнопки, страниц у них нет
     private static final int SG_NOWHERE = -10;
 
     // SladkiyGram 7.0: своя нижняя панель — вкладки слева направо, null — как решил Telegram
-    private static final String[] SG_KEYS = {"chats", "news", "contacts", "settings", "calls", "profile", "saved", "find", "sladkiy"};
+    private static final String[] SG_KEYS = {"chats", "news", "contacts", "settings", "calls", "profile", "saved", "find", "sladkiy", "music"};
     private int[] sgTabs;
 
     private int[] sgLoadTabs() {
+        if (org.telegram.messenger.SladkiyDouble.second()) return new int[]{INDEX_CHATS, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_PROFILE};
         if (!org.telegram.messenger.SladkiyLook.changed(org.telegram.messenger.SladkiyLook.TABS)) return null;
         final ArrayList<Integer> list = new ArrayList<>();
         for (String key : org.telegram.messenger.SladkiyLook.on(org.telegram.messenger.SladkiyLook.TABS)) {
@@ -466,7 +467,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
         tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
-        tabs = new GlassTabView[INDEX_SLADKIY + 1];
+        tabs = new GlassTabView[INDEX_MUSIC + 1];
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
@@ -481,9 +482,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         // SladkiyGram: свои вкладки-кнопки
         tabs[INDEX_SAVED] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_saved, "Избранное");
         tabs[INDEX_FIND] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_search, "Найди мне");
+        tabs[INDEX_MUSIC] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_filled_data_music, "Музыка");
         tabs[INDEX_SLADKIY] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_customize, "SladkiyGram");
         tabs[INDEX_SAVED].setOnLongClickListener(this::sgSavedLongClick);
-        for (int index : new int[]{INDEX_SETTINGS, INDEX_FIND, INDEX_SLADKIY}) {
+        for (int index : new int[]{INDEX_SETTINGS, INDEX_FIND, INDEX_SLADKIY, INDEX_MUSIC}) {
             tabs[index].setOnLongClickListener(v -> {
                 sgOpenLook();
                 return true;
@@ -500,7 +502,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final java.util.LinkedHashSet<Integer> order = new java.util.LinkedHashSet<>();
         if (sgTabs != null) for (int index : sgTabs) order.add(index);
         for (int index : TABS_ORDER) order.add(index);
-        for (int index = INDEX_SAVED; index <= INDEX_SLADKIY; index++) order.add(index);
+        for (int index = INDEX_SAVED; index <= INDEX_MUSIC; index++) order.add(index);
         for (final int index : order) {
             final GlassTabView view = tabs[index];
 
@@ -516,6 +518,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 } else if (index == INDEX_FIND) {
                     presentFragment(new SladkiyFindActivity(0));
+                    return;
+                } else if (index == INDEX_MUSIC) {
+                    presentFragment(new SladkiyMusicActivity());
                     return;
                 } else if (index == INDEX_SLADKIY) {
                     presentFragment(new SladkiySettingsActivity());
@@ -659,6 +664,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private Integer pendingFolderId;
 
     private boolean openFoldersSelector(View anchor) {
+        if (org.telegram.messenger.SladkiyDouble.second()) return false; // SladkiyGram
         if (getContext() == null || getParentActivity() == null) return false;
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         if (filters == null || filters.size() <= 1) { // SladkiyGram: папок нет — сразу к панели
@@ -829,7 +835,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         accountNumbers.clear();
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
-            if (UserConfig.getInstance(a).isClientActivated()) {
+            if (UserConfig.getInstance(a).isClientActivated() && !org.telegram.messenger.SladkiyDouble.hidesAccount(a)) {
                 accountNumbers.add(a);
             }
         }

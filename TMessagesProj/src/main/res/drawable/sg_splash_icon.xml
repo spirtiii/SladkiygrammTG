@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- SladkiyGram: конфета системной заставки собирается из шарика. Пропорции как в SladkiyCandy, дальше её подхватывает SladkiySplash. -->
+<!-- SladkiyGram: конфета системной заставки собирается из шарика. Пропорции как в SladkiyCandy, дальше её подхватывает SladkiySplash. Цвет полосок задаёт стиль заставки. -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
             <group android:name="candy" android:translateX="144" android:translateY="144" android:rotation="-25.6">
                 <group android:name="left" android:pivotX="-35.20" android:scaleX="0">
                     <path android:pathData="M-35.20,-8.36 L-73.92,-26.71 Q-81.84,0.00 -73.92,26.71 L-35.20,8.36 Z" android:fillColor="#fff" />
-                    <path android:pathData="M-47.52,-7.04 L-66.00,-15.84 M-47.52,0.00 L-66.00,0.00 M-47.52,7.04 L-66.00,15.84" android:strokeColor="#8a4ce8" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
+                    <path android:pathData="M-47.52,-7.04 L-66.00,-15.84 M-47.52,0.00 L-66.00,0.00 M-47.52,7.04 L-66.00,15.84" android:strokeColor="?attr/sgSplashStripe" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
                 </group>
                 <group android:name="right" android:pivotX="35.20" android:scaleX="0">
                     <path android:pathData="M35.20,-8.36 L73.92,-26.71 Q81.84,0.00 73.92,26.71 L35.20,8.36 Z" android:fillColor="#fff" />
-                    <path android:pathData="M47.52,-7.04 L66.00,-15.84 M47.52,0.00 L66.00,0.00 M47.52,7.04 L66.00,15.84" android:strokeColor="#8a4ce8" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
+                    <path android:pathData="M47.52,-7.04 L66.00,-15.84 M47.52,0.00 L66.00,0.00 M47.52,7.04 L66.00,15.84" android:strokeColor="?attr/sgSplashStripe" android:strokeAlpha="0.35" android:strokeWidth="2.2" android:strokeLineCap="round" />
                 </group>
                 <path android:pathData="M-44.00,0.00 A44,44 0 1 1 44.00,0.00 A44,44 0 1 1 -44.00,0.00 Z" android:fillColor="#fff" />
-                <path android:name="stripe1" android:pathData="M-29.56,-24.53 L-10.04,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
-                <path android:name="stripe2" android:pathData="M-9.76,-24.53 L9.76,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
-                <path android:name="stripe3" android:pathData="M10.04,-24.53 L29.56,24.53" android:strokeColor="#8a4ce8" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
+                <path android:name="stripe1" android:pathData="M-29.56,-24.53 L-10.04,24.53" android:strokeColor="?attr/sgSplashStripe" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
+                <path android:name="stripe2" android:pathData="M-9.76,-24.53 L9.76,24.53" android:strokeColor="?attr/sgSplashStripe" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
+                <path android:name="stripe3" android:pathData="M10.04,-24.53 L29.56,24.53" android:strokeColor="?attr/sgSplashStripe" android:strokeWidth="9.68" android:strokeLineCap="round" android:trimPathEnd="0" android:strokeAlpha="0" />
             </group>
         </vector>
     </aapt:attr>

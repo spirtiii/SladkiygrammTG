@@ -686,6 +686,7 @@ public class ChatPullingDownDrawable implements NotificationCenter.NotificationC
             params[1] = folderId;
             params[2] = filterId;
         }
+        if (org.telegram.messenger.SladkiyDouble.second()) return null; // SladkiyGram
         ArrayList<TLRPC.Dialog> dialogs;
         if (filterId != 0) {
             MessagesController.DialogFilter filter = messagesController.dialogFiltersById.get(filterId);

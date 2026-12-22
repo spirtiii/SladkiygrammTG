@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -11,6 +13,7 @@ import android.view.View;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.LaunchActivity;
 
 import java.io.InputStream;
 import java.lang.ref.SoftReference;
@@ -97,16 +100,107 @@ public class SladkiyThemes {
 
     /** Включить тему с красивой анимацией «раскрытия» из точки нажатия. */
     public static void apply(Sweet s, View from) {
-        Theme.ThemeInfo info = Theme.getTheme(s.dark ? "Night" : "Day");
-        if (info == null) return;
-        info.setCurrentAccentId(s.id);
-        Theme.saveThemeAccents(info, true, false, true, false);
-        Theme.switchThemeWithReveal(info, false, s.id, from);
-        MessagesController.getGlobalMainSettings().edit().putInt("sladkiy_theme", s.id).apply();
+        switchTo(s.id, from);
     }
 
+    private static final String KEY = "sladkiy_theme", KEY_KEPT = "sladkiy_theme_kept", KEY_RETURN = "sladkiy_theme_return";
+    private static final int FIRST = 61, LAST = 75;
+
+    /** Номер нашей темы, которая сейчас на экране, 0 — стандартная тема Telegram. */
     public static int currentId() {
-        return MessagesController.getGlobalMainSettings().getInt("sladkiy_theme", 0);
+        Theme.ThemeInfo now = Theme.getActiveTheme();
+        return ours(now) ? now.currentAccentId : 0;
+    }
+
+    private static boolean ours(Theme.ThemeInfo info) {
+        return info != null && ("day.attheme".equals(info.assetName) || "night.attheme".equals(info.assetName))
+                && info.currentAccentId >= FIRST && info.currentAccentId <= LAST;
+    }
+
+    private static Theme.ThemeInfo home(int id) {
+        Sweet s = byId(id);
+        return Theme.getTheme(s != null ? s.dark ? "Night" : "Day" : id == SladkiyFeatures.THEME_NIGHT_ID || id == SladkiyMonet.NIGHT_ID ? "Night" : "Day");
+    }
+
+    /** Общий путь для сладких тем, своей и Material You. */
+    static void switchTo(int id, View from) {
+        Theme.ThemeInfo info = home(id);
+        if (info == null) return;
+        Theme.turnOffAutoNight(LaunchActivity.getLastFragment()); // сам скажет, если ночной режим был включён
+        remember(info, id);
+        Theme.switchThemeWithReveal(info, false, id, from);
+    }
+
+    /**
+     * Закрепить выбор. По умолчанию в Telegram включён ночной режим «как в системе»: при запуске он ставил вместо выбранной
+     * темы стандартную. Поэтому режим выключаем, а на случай, если его включат снова или нажмут «солнце и луну»,
+     * готовим сладкую тему и для другого времени суток.
+     */
+    private static void remember(Theme.ThemeInfo info, int id) {
+        info.setCurrentAccentId(id);
+        Theme.saveThemeAccents(info, true, false, true, false);
+        Theme.ThemeInfo day = Theme.getTheme("Day"), night = Theme.getTheme("Night"), other = info == day ? night : day;
+        if (other != null && !ours(other)) {
+            other.setCurrentAccentId(pair(id));
+            Theme.saveThemeAccents(other, true, false, true, false);
+        }
+        Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE;
+        Theme.setCurrentNightTheme(night);
+        Theme.saveAutoNightThemeConfig();
+        ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Context.MODE_PRIVATE).edit()
+                .putString("lastDayTheme", "Day").putString("lastDarkTheme", "Night").apply();
+        MessagesController.getGlobalMainSettings().edit()
+                .putString("theme", info.getKey()).putInt(KEY, id).putBoolean(KEY_KEPT, true).remove(KEY_RETURN).apply();
+    }
+
+    /** Близкая по духу тема для другого времени суток. */
+    private static int pair(int id) {
+        switch (id) {
+            case 61: case 64: return 66; // Космос, Черника → Облака
+            case 62: return 70;          // Закат → Персик
+            case 63: return 68;          // Шоколад → Карамель
+            case 65: return 67;          // Неон → Конфетка
+            case 75: return 69;          // Новый год → Мята
+            case 66: return 64;
+            case 67: return 65;
+            case 68: return 63;
+            case 69: return 75;
+            case 70: return 62;
+            case SladkiyFeatures.THEME_DAY_ID: case SladkiyMonet.DAY_ID: return 61;
+            default: return 66;
+        }
+    }
+
+    /**
+     * При запуске, до того как тема применена. Раньше ночной режим сбивал выбранную тему: возвращаем её один раз.
+     * После резервной копии ставим тему из неё. {@code day} — тема из настроек.
+     */
+    public static Theme.ThemeInfo onLoad(Theme.ThemeInfo day) {
+        SharedPreferences main = MessagesController.getGlobalMainSettings();
+        int id = main.getInt(KEY, 0);
+        boolean restored = main.getBoolean(KEY_RETURN, false);
+        if (id == 0 || !restored && main.getBoolean(KEY_KEPT, false)) return day;
+        Theme.ThemeInfo info = home(id);
+        boolean known = info != null && info.themeAccentsMap.get(id) != null;
+        boolean changed = day != info || info != null && info.currentAccentId != id; // после сладкой темы сами выбрали другую
+        boolean own = Theme.selectedAutoNightType != Theme.AUTO_NIGHT_TYPE_SYSTEM; // ночной режим настроен по-своему, не трогаем
+        if (!known || !restored && (changed || own)) {
+            main.edit().putBoolean(KEY_KEPT, true).remove(KEY_RETURN).apply();
+            return day;
+        }
+        remember(info, id);
+        return info;
+    }
+
+    /** Тема из резервной копии встанет при следующем запуске. */
+    static void returnLater(SharedPreferences.Editor main, int id) {
+        if (id != 0) main.putInt(KEY, id).putBoolean(KEY_RETURN, true);
+    }
+
+    /** Днём, если выбрана тёмная тема: Telegram поставил бы свою стандартную. */
+    public static Theme.ThemeInfo dayTheme(Theme.ThemeInfo standard) {
+        Theme.ThemeInfo day = Theme.getTheme("Day");
+        return ours(day) && ours(Theme.getTheme("Night")) ? day : standard;
     }
 
     public static boolean isNewYear() {
@@ -135,6 +229,16 @@ public class SladkiyThemes {
     public static void applyById(int id, View from) {
         Sweet s = byId(id);
         if (s != null) apply(s, from);
+    }
+
+    /** Сладкая тема, которая сейчас на экране, или null. */
+    static Sweet current() {
+        return byId(currentId());
+    }
+
+    /** У темы есть рисунок и украшения. */
+    public static boolean hasArt() {
+        return current() != null;
     }
 
     private static Sweet byId(int id) {
@@ -184,12 +288,23 @@ public class SladkiyThemes {
         return b;
     }
 
+    /** Рисунок темы для главного экрана. Вызывать не из главного потока. */
+    static Drawable picture(Sweet s) {
+        Bitmap b = full(s);
+        return b != null ? new Art(s, b) : null;
+    }
+
+    /** Украшения у чатов: четыре квадрата в ряд. */
+    static Bitmap stickers(Sweet s) {
+        return load(s.art + "-home", 1);
+    }
+
     /** Маленькая картинка для выбора темы. Вызывать не из главного потока. */
     public static Bitmap card(Sweet s) {
         return load(s.art + (s == NEW_YEAR ? "-banner" : "-card"), 1);
     }
 
-    private static Bitmap load(String name, int sample) {
+    static Bitmap load(String name, int sample) {
         try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("sladkiy_themes/" + name + ".webp")) {
             BitmapFactory.Options o = new BitmapFactory.Options();
             o.inSampleSize = sample;

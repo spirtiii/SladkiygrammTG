@@ -185,6 +185,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     private VideoPlayerDelegate delegate;
     private AudioVisualizerDelegate audioVisualizerDelegate;
+    public boolean sgMusic; // SladkiyGram: музыке — эквалайзер
     private int lastReportedPlaybackState;
     private boolean lastReportedPlayWhenReady;
 
@@ -1836,9 +1837,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             return new DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(new AudioProcessor[]{
-                            new TeeAudioProcessor(new VisualizerBufferSink())
-                    })
+                    .setAudioProcessors(org.telegram.messenger.SladkiyEqualizer.chain(sgMusic, new TeeAudioProcessor(new VisualizerBufferSink()))) // SladkiyGram
                     .build();
         }
     }

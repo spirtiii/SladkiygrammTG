@@ -7771,6 +7771,11 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    /** SladkiyGram: все чаты, которые можно показать (двойное дно). */
+    public ArrayList<TLRPC.Dialog> sgVisibleDialogs() {
+        return SladkiyDouble.second() ? SladkiyDouble.visible(currentAccount, allDialogs, false) : allDialogs;
+    }
+
     public ArrayList<TLRPC.Dialog> getAllDialogs() {
         return allDialogs;
     }
@@ -18721,6 +18726,7 @@ public class MessagesController extends BaseController implements NotificationCe
                             voipDebug.done(p.id, p.need_debug);
                         }
                         if (call instanceof TL_phone.phoneCallRequested) {
+                            if (SladkiyDouble.hides(currentAccount, call.admin_id)) continue; // SladkiyGram: двойное дно, звонок останется пропущенным
                             if (call.date + callRingTimeout / 1000 < getConnectionsManager().getCurrentTime()) {
                                 if (BuildVars.LOGS_ENABLED) {
                                     FileLog.d("ignoring too old call");

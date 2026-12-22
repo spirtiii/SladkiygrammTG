@@ -191,7 +191,7 @@ public class GroupVoipInviteAlert extends UsersAlertBase {
         if (!showContacts) {
             return;
         }
-        contacts.addAll(ContactsController.getInstance(currentAccount).contacts);
+        contacts.addAll(org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts)); // SladkiyGram
         long selfId = UserConfig.getInstance(currentAccount).clientUserId;
         for (int a = 0, N = contacts.size(); a < N; a++) {
             TLObject object = contacts.get(a);

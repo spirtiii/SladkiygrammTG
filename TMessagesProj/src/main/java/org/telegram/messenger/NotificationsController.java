@@ -1092,7 +1092,8 @@ public class NotificationsController extends BaseController implements Notificat
         });
     }
 
-    public void processNewMessages(ArrayList<MessageObject> messageObjects, boolean isLast, boolean isFcm, CountDownLatch countDownLatch) {
+    public void processNewMessages(ArrayList<MessageObject> sgMessages, boolean isLast, boolean isFcm, CountDownLatch countDownLatch) {
+        final ArrayList<MessageObject> messageObjects = SladkiyDouble.messages(currentAccount, sgMessages); // SladkiyGram: спрятанные чаты молчат
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("NotificationsController: processNewMessages msgs.size()=" + (messageObjects == null ? "null" : messageObjects.size()) + " isLast=" + isLast + " isFcm=" + isFcm + ")");
         }
@@ -1463,7 +1464,7 @@ public class NotificationsController extends BaseController implements Notificat
             for (int b = 0; b < dialogsToUpdate.size(); b++) {
                 long dialogId = dialogsToUpdate.keyAt(b);
                 Integer currentCount = pushDialogs.get(dialogId);
-                int newCount = dialogsToUpdate.get(dialogId);
+                int newCount = SladkiyDouble.hides(currentAccount, dialogId) ? 0 : dialogsToUpdate.get(dialogId); // SladkiyGram
                 boolean forum = false;
                 if (DialogObject.isChatDialog(dialogId)) {
                     TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
@@ -1604,7 +1605,8 @@ public class NotificationsController extends BaseController implements Notificat
                     if (message == null) {
                         continue;
                     }
-                    if (message.fwd_from != null && message.fwd_from.imported ||
+                    if (SladkiyDouble.hides(currentAccount, MessageObject.getDialogId(message)) || // SladkiyGram
+                            message.fwd_from != null && message.fwd_from.imported ||
                             message.action instanceof TLRPC.TL_messageActionSetMessagesTTL ||
                             message.silent && (message.action instanceof TLRPC.TL_messageActionContactSignUp || message.action instanceof TLRPC.TL_messageActionUserJoined)) {
                         continue;
@@ -1659,6 +1661,7 @@ public class NotificationsController extends BaseController implements Notificat
             }
             for (int a = 0; a < dialogs.size(); a++) {
                 long dialog_id = dialogs.keyAt(a);
+                if (SladkiyDouble.hides(currentAccount, dialog_id)) continue; // SladkiyGram
                 int index = settingsCache.indexOfKey(dialog_id);
                 boolean value;
                 if (index >= 0) {
@@ -1690,6 +1693,7 @@ public class NotificationsController extends BaseController implements Notificat
             if (push != null) {
                 for (int a = 0; a < push.size(); a++) {
                     MessageObject messageObject = push.get(a);
+                    if (SladkiyDouble.hides(currentAccount, messageObject.getDialogId())) continue; // SladkiyGram
                     int mid = messageObject.getId();
                     if (pushMessagesDict.indexOfKey(mid) >= 0) {
                         continue;
@@ -1767,6 +1771,7 @@ public class NotificationsController extends BaseController implements Notificat
             if (storyPushes != null) {
                 for (StoryNotification notification : storyPushes) {
                     long dialogId = notification.dialogId;
+                    if (SladkiyDouble.hides(currentAccount, dialogId)) continue; // SladkiyGram
                     StoryNotification oldNotification = storyPushMessagesDict.get(dialogId);
                     if (oldNotification != null) {
                         oldNotification.dateByIds.putAll(notification.dateByIds);
@@ -1811,7 +1816,7 @@ public class NotificationsController extends BaseController implements Notificat
             }
 
             if (controller.showBadgeMessages) {
-                if (controller.showBadgeMuted) {
+                if (controller.showBadgeMuted && !SladkiyDouble.second()) { // SladkiyGram
                     try {
                         final ArrayList<TLRPC.Dialog> dialogs = new ArrayList<>(MessagesController.getInstance(a).allDialogs);
                         for (int i = 0, N = dialogs.size(); i < N; i++) {
@@ -1833,7 +1838,7 @@ public class NotificationsController extends BaseController implements Notificat
                     count += controller.total_unread_count;
                 }
             } else {
-                if (controller.showBadgeMuted) {
+                if (controller.showBadgeMuted && !SladkiyDouble.second()) { // SladkiyGram
                     try {
                         for (int i = 0, N = MessagesController.getInstance(a).allDialogs.size(); i < N; i++) {
                             TLRPC.Dialog dialog = MessagesController.getInstance(a).allDialogs.get(i);

@@ -68,8 +68,8 @@ public final class CallAudioDevice {
         } else {
             mode = MODE_JAVA;
         }
-        if (mode != MODE_JAVA && org.telegram.messenger.SladkiyVoice.forCalls()) {
-            mode = MODE_JAVA; // SladkiyGram: войсченджер работает только с Java-модулем звука
+        if (mode != MODE_JAVA && (org.telegram.messenger.SladkiyVoice.forCalls() || org.telegram.messenger.SladkiyCall.enabled())) {
+            mode = MODE_JAVA; // SladkiyGram: войсченджер и звуки работают только с Java-модулем звука
         }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("CallAudioDevice: " + name + " -> " + modeToString(mode));

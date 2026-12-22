@@ -10327,7 +10327,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     TLRPC.messages_Chats res = (TLRPC.messages_Chats) response;
                     profileActivity.getMessagesController().putChats(res.chats, false);
                     endReached = res.chats.isEmpty() || res.chats.size() != count;
-                    chats.addAll(res.chats);
+                    for (TLRPC.Chat chat : res.chats) { // SladkiyGram: двойное дно
+                        if (!org.telegram.messenger.SladkiyDouble.hides(profileActivity.getCurrentAccount(), -chat.id)) chats.add(chat);
+                    }
                 } else {
                     endReached = true;
                 }

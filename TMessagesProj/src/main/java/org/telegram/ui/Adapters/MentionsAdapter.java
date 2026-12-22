@@ -1367,7 +1367,7 @@ public class MentionsAdapter extends RecyclerListView.SelectionAdapter implement
                 }
             }
             if (searchInDialogs) {
-                ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
+                ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).sgVisibleDialogs(); // SladkiyGram
                // ArrayList<TLRPC.TL_contact> contacts = ContactsController.getInstance(currentAccount).contacts;
                 for (int a = 0; a < dialogs.size(); a++) {
                     String username;

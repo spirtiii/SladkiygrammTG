@@ -110,6 +110,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
     AnimatedAvatarContainer animatedAvatarContainer;
 
     public boolean noChatTypes;
+    public String sgTitle; // SladkiyGram: просто выбор чатов со своим заголовком, без видов чатов и без предела
     public boolean allowSelf;
     public boolean allowBots;
     public boolean doNotNewChats;
@@ -461,7 +462,9 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         if (type == TYPE_FILTER || type == TYPE_PRIVATE) {
-            if (isInclude) {
+            if (sgTitle != null) {
+                actionBar.setTitle(sgTitle);
+            } else if (isInclude) {
                 actionBar.setTitle(getString(R.string.FilterAlwaysShow));
             } else {
                 actionBar.setTitle(getString(R.string.FilterNeverShow));
@@ -786,7 +789,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
                     GroupCreateSpan span = selectedContacts.get(id);
                     spansContainer.removeSpan(span);
                 } else {
-                    if (!(object instanceof String) && (!getUserConfig().isPremium() && selectedCount >= MessagesController.getInstance(currentAccount).config.dialogFiltersChatsLimitDefault.get()) || selectedCount >= MessagesController.getInstance(currentAccount).config.dialogFiltersChatsLimitPremium.get()) {
+                    if (sgTitle == null && (!(object instanceof String) && (!getUserConfig().isPremium() && selectedCount >= MessagesController.getInstance(currentAccount).config.dialogFiltersChatsLimitDefault.get()) || selectedCount >= MessagesController.getInstance(currentAccount).config.dialogFiltersChatsLimitPremium.get())) {
                         LimitReachedBottomSheet limitReachedBottomSheet = new LimitReachedBottomSheet(this, context, LimitReachedBottomSheet.TYPE_CHATS_IN_FOLDER, currentAccount, null);
                         limitReachedBottomSheet.setCurrentValue(selectedCount);
                         showDialog(limitReachedBottomSheet);
@@ -1042,7 +1045,9 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
     }
 
     private void updateHint() {
-        if (type == TYPE_FILTER) {
+        if (sgTitle != null) {
+            actionBar.setSubtitle(selectedCount == 0 ? "ничего не выбрано" : "выбрано: " + selectedCount);
+        } else if (type == TYPE_FILTER) {
             int limit = getUserConfig().isPremium() ? getMessagesController().config.dialogFiltersChatsLimitPremium.get() : getMessagesController().config.dialogFiltersChatsLimitDefault.get();
             if (selectedCount == 0) {
                 actionBar.setSubtitle(formatString("MembersCountZero", R.string.MembersCountZero, LocaleController.formatPluralString("Chats", limit)));
@@ -1089,7 +1094,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
         public GroupCreateAdapter(Context ctx) {
             context = ctx;
 
-            if (noChatTypes) {
+            if (noChatTypes || sgTitle != null) {
                 usersStartRow = 0;
             } else if (type == TYPE_PRIVATE) {
                 usersStartRow = 5 + (doNotNewChats ? 0 : 1);
@@ -1107,7 +1112,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
             final boolean allowChats = type != TYPE_PRIVATE;
 
             boolean hasSelf = false;
-            ArrayList<TLRPC.Dialog> dialogs = getMessagesController().getAllDialogs();
+            ArrayList<TLRPC.Dialog> dialogs = getMessagesController().sgVisibleDialogs(); // SladkiyGram
             for (int a = 0, N = dialogs.size(); a < N; a++) {
                 TLRPC.Dialog dialog = dialogs.get(a);
                 if (DialogObject.isEncryptedDialog(dialog.id)) {
@@ -1173,7 +1178,7 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
                 count += localServerCount + globalCount;
                 return count;
             } else {
-                if (noChatTypes) {
+                if (noChatTypes || sgTitle != null) {
                     count = 0;
                 } else if (type == TYPE_PRIVATE) {
                     count = 3 + (doNotNewChats ? 0 : 1);
@@ -1418,7 +1423,9 @@ public class UsersSelectActivity extends BaseFragment implements NotificationCen
             if (searching) {
                 return 1;
             } else {
-                if (noChatTypes) {
+                if (sgTitle != null) {
+                    return 1;
+                } else if (noChatTypes) {
                     if (position == 0) {
                         return 2;
                     }

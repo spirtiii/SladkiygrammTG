@@ -740,6 +740,7 @@ public class FilteredSearchView extends FrameLayout implements Theme.Colorable, 
                     int n = messageObjects.size();
                     for (int i = 0; i < n; i++) {
                         MessageObject messageObject = messageObjects.get(i);
+                        if (org.telegram.messenger.SladkiyDouble.hides(currentAccount, messageObject.getDialogId())) continue; // SladkiyGram
                         ArrayList<MessageObject> messageObjectsByDate = sectionArrays.get(messageObject.monthKey);
                         if (messageObjectsByDate == null) {
                             messageObjectsByDate = new ArrayList<>();

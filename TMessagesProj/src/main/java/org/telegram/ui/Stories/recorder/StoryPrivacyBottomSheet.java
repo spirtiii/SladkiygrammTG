@@ -2893,7 +2893,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
 
     private ArrayList<TLObject> getContacts() {
         final ArrayList<TLObject> chats = new ArrayList<>();
-        final ArrayList<TLRPC.TL_contact> contacts = ContactsController.getInstance(currentAccount).contacts;
+        final ArrayList<TLRPC.TL_contact> contacts = org.telegram.messenger.SladkiyDouble.contacts(currentAccount, ContactsController.getInstance(currentAccount).contacts); // SladkiyGram
         if (contacts == null || contacts.isEmpty()) {
             ContactsController.getInstance(currentAccount).loadContacts(false, 0);
         }
@@ -2932,7 +2932,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
         final MessagesController messagesController = MessagesController.getInstance(currentAccount);
         final HashMap<Long, Boolean> contains = new HashMap<>();
         final ArrayList<TLObject> users = new ArrayList<>();
-        final ArrayList<TLRPC.Dialog> dialogs = messagesController.getAllDialogs();
+        final ArrayList<TLRPC.Dialog> dialogs = messagesController.sgVisibleDialogs(); // SladkiyGram
         final ConcurrentHashMap<Long, TLRPC.TL_contact> contacts = ContactsController.getInstance(currentAccount).contactsDict;
         if (contacts == null || contacts.isEmpty()) {
             if (!loadedContacts) {
@@ -2994,7 +2994,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
     private ArrayList<TLObject> getChats() {
         final ArrayList<TLObject> chats = new ArrayList<>();
         final MessagesController messagesController = MessagesController.getInstance(currentAccount);
-        final ArrayList<TLRPC.Dialog> dialogs = messagesController.getAllDialogs();
+        final ArrayList<TLRPC.Dialog> dialogs = messagesController.sgVisibleDialogs(); // SladkiyGram
         for (int i = 0; i < dialogs.size(); ++i) {
             TLRPC.Dialog dialog = dialogs.get(i);
             if (!messagesController.canAddToForward(dialog)) {

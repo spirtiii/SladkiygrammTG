@@ -2897,10 +2897,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 dialogsMap.put(dialog.id, dialog);
             }
             ArrayList<TLRPC.Dialog> archivedDialogs = new ArrayList<>();
-            ArrayList<TLRPC.Dialog> allDialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
+            ArrayList<TLRPC.Dialog> allDialogs = MessagesController.getInstance(currentAccount).sgVisibleDialogs(); // SladkiyGram
             for (int a = 0; a < allDialogs.size(); a++) {
                 TLRPC.Dialog dialog = allDialogs.get(a);
-                if (!(dialog instanceof TLRPC.TL_dialog)) {
+                if (!(dialog instanceof TLRPC.TL_dialog) || org.telegram.messenger.SladkiyDouble.hides(currentAccount, dialog.id)) { // SladkiyGram
                     continue;
                 }
                 if (dialog.id == selfUserId) {

@@ -276,7 +276,7 @@ public class NewsSettings {
         MessagesController controller = MessagesController.getInstance(account);
         AccountInstance instance = AccountInstance.getInstance(account);
         ArrayList<MessagesController.DialogFilter> result = new ArrayList<>();
-        ArrayList<TLRPC.Dialog> all = new ArrayList<>(controller.getAllDialogs());
+        ArrayList<TLRPC.Dialog> all = new ArrayList<>(controller.sgVisibleDialogs()); // SladkiyGram
         for (MessagesController.DialogFilter filter : controller.getDialogFilters()) {
             if (!isSourceFolder(filter)) continue;
             for (TLRPC.Dialog dialog : all) {

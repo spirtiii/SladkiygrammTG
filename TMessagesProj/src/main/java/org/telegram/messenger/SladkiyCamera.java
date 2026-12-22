@@ -117,9 +117,13 @@ public class SladkiyCamera {
 
     /** Передаёт в программу текущий фильтр. on = false — картинка без изменений. */
     public static void bind(int program, boolean on) {
+        bind(program, on ? filter() : 0);
+    }
+
+    static void bind(int program, int filter) {
         int matrix = GLES20.glGetUniformLocation(program, "sgMatrix");
         if (matrix < 0) return;
-        float[] m = on ? MATRICES[filter()] : null;
+        float[] m = MATRICES[filter];
         if (m == null) m = IDENTITY;
         // строки матрицы уходят столбцами: в шейдере вектор умножается слева
         GLES20.glUniformMatrix3fv(matrix, 1, false, m, 0);
@@ -289,7 +293,7 @@ public class SladkiyCamera {
     // ---------- маска в превью и видео (OpenGL) ----------
 
     /** Положение лица в долях кадра: середина между глазами и расстояние между глазами от ширины. */
-    private static class Face {
+    static class Face {
         final float x, y, eyes;
 
         Face(float x, float y, float eyes) {
@@ -445,7 +449,7 @@ public class SladkiyCamera {
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0);
         }
 
-        private static Face findFace(Bitmap source) {
+        static Face findFace(Bitmap source) {
             int w = source.getWidth(), h = source.getHeight();
             Bitmap b = source.copy(Bitmap.Config.RGB_565, false);
             FaceDetector.Face[] faces = new FaceDetector.Face[1];

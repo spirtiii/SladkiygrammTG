@@ -142,6 +142,6 @@ public class SladkiyArchive {
     }
 
     private static boolean closed(int account, long did) {
-        return !SladkiyExtras.unlocked && SladkiyExtras.isHidden(account, did) || SladkiyFeatures.needsUnlock(account, did);
+        return SladkiyDouble.hides(account, did) || !SladkiyExtras.unlocked && SladkiyExtras.isHidden(account, did) || SladkiyFeatures.needsUnlock(account, did);
     }
 }

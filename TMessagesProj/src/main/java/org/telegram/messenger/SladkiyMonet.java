@@ -172,10 +172,7 @@ public class SladkiyMonet {
         a.backgroundGradientOverrideColor1 = p[3];
         a.backgroundGradientOverrideColor2 = p[4];
         a.backgroundGradientOverrideColor3 = p[5];
-        info.setCurrentAccentId(id);
-        Theme.saveThemeAccents(info, true, false, true, false);
-        Theme.switchThemeWithReveal(info, false, id, from);
-        MessagesController.getGlobalMainSettings().edit().putInt("sladkiy_theme", id).apply();
+        SladkiyThemes.switchTo(id, from);
         SladkiyFeatures.prefs().edit().putString(KEY_HASH, hash(ctx, night)).apply();
     }
 

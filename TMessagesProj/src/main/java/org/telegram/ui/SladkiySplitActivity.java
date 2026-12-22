@@ -116,6 +116,11 @@ public class SladkiySplitActivity extends BubbleActivity {
         }
     }
 
+    /** Закрыть второе окно. */
+    public static void sgClose() {
+        if (current != null) current.finish();
+    }
+
     // ===================== окно =====================
 
     @Override

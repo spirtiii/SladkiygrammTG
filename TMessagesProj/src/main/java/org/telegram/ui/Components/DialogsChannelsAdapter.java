@@ -62,7 +62,7 @@ public class DialogsChannelsAdapter extends UniversalAdapter {
 
     public void updateMyChannels() {
         ArrayList<TLRPC.Chat> channels = new ArrayList<>();
-        ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
+        ArrayList<TLRPC.Dialog> dialogs = MessagesController.getInstance(currentAccount).sgVisibleDialogs(); // SladkiyGram
         for (TLRPC.Dialog d : dialogs) {
             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-d.id);
             if (chat == null || !ChatObject.isChannelAndNotMegaGroup(chat) || !ChatObject.isPublic(chat) || ChatObject.isNotInChat(chat)) continue;
