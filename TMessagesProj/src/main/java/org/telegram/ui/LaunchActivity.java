@@ -2942,6 +2942,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     }
                 } else if (intent.getAction().equals("org.telegram.messenger.OPEN_ACCOUNT")) {
                     open_settings = 1;
+                } else if (intent.getAction().equals(SladkiyMusicActivity.ACTION)) { // SladkiyGram: значок «Музыка» на рабочем столе
+                    AndroidUtilities.runOnUIThread(() -> {
+                        BaseFragment last = getSafeLastFragment();
+                        if (last != null && !(last instanceof SladkiyMusicActivity)) last.presentFragment(new SladkiyMusicActivity());
+                    }, 300);
                 } else if (intent.getAction().equals("new_dialog")) {
                     open_new_dialog = 1;
                 } else if (intent.getAction().startsWith("com.tmessages.openchat")) {
@@ -3138,7 +3143,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             } else if (showPlayer) {
                 if (!actionBarLayout.getFragmentStack().isEmpty()) {
                     BaseFragment fragment = actionBarLayout.getFragmentStack().get(0);
-                    fragment.showDialog(new AudioPlayerAlert(this, null));
+                    fragment.showDialog(org.telegram.ui.Components.SladkiyPlayerSheet.create(this, null)); // SladkiyGram
                 }
                 pushOpened = false;
             } else if (showLocations) {

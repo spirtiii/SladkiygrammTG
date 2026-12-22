@@ -108,7 +108,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
             ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
-            ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225;
+            ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225, ID_MUSIC = 226;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -217,6 +217,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_PAGE + PAGE_SOUND, R.drawable.msg_notifications, "Звуки и уведомления", SladkiyExtras.soundMode() == 2
                         ? SladkiyExtras.TONE_NAMES[SladkiyExtras.tone()] : SladkiyExtras.MODES[SladkiyExtras.soundMode()]));
                 items.add(UItem.asButton(ID_LOOK, R.drawable.msg_edit, "Собери свой Telegram", "кнопки и меню"));
+                items.add(UItem.asButton(ID_MUSIC, R.drawable.msg_filled_data_music, "Музыка", "вся из чатов"));
                 items.add(UItem.asButton(ID_FIND, R.drawable.msg_search, "Найди мне", "поиск по смыслу"));
                 items.add(UItem.asButton(ID_RULES, R.drawable.msg_customize, "Правила", "если → то"));
                 items.add(UItem.asButton(ID_VIBRATION, R.drawable.msg_noise_on, "Вибрация", "свой ритм на всё"));
@@ -902,6 +903,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
             case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
             case ID_LOOK: presentFragment(new SladkiyLookActivity()); return true;
+            case ID_MUSIC: presentFragment(new SladkiyMusicActivity()); return true;
             case ID_FIND: presentFragment(new SladkiyFindActivity(0)); return true;
             case ID_RULES: presentFragment(new SladkiyRulesActivity()); return true;
             case ID_VIBRATION: presentFragment(new SladkiyVibrationActivity()); return true;

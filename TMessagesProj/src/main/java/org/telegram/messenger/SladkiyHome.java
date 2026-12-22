@@ -57,7 +57,7 @@ public class SladkiyHome extends View {
     // ---------- обои ----------
 
     /** Сколько цвета фона поверх рисунка, чтобы имена и сообщения читались. */
-    private static float veil(SladkiyThemes.Sweet s) {
+    private static float veil(SladkiyThemes.Sweet s, int art) {
         float v;
         switch (s.art) {
             case "dark": v = 0.46f; break;
@@ -69,7 +69,7 @@ public class SladkiyHome extends View {
             case "caramel": v = 0.84f; break;
             default: v = 0.76f;
         }
-        return art() == 2 ? v - 0.13f : v;
+        return art == 2 ? v - 0.13f : v;
     }
 
     private static final Set<View> views = Collections.newSetFromMap(new WeakHashMap<>());
@@ -81,8 +81,16 @@ public class SladkiyHome extends View {
     private int covered;
     private long shownAt;
 
+    private final boolean always;
+
     public SladkiyHome(Context context) {
+        this(context, false);
+    }
+
+    /** always — рисунок виден, даже если на главном экране обои выключены: так он стоит за плеером. */
+    public SladkiyHome(Context context, boolean always) {
         super(context);
+        this.always = always;
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
@@ -122,7 +130,7 @@ public class SladkiyHome extends View {
 
     /** @return рисунок готов */
     private boolean prepare() {
-        SladkiyThemes.Sweet now = art() == 0 ? null : SladkiyThemes.current();
+        SladkiyThemes.Sweet now = !always && art() == 0 ? null : SladkiyThemes.current();
         if (now == null) {
             picture = null;
             theme = loading = null;
@@ -148,7 +156,7 @@ public class SladkiyHome extends View {
     /** Рисунок закрывает экран целиком, как в чате. */
     private float place() {
         int w = getWidth(), h = getHeight(), pw = picture.getIntrinsicWidth(), ph = picture.getIntrinsicHeight();
-        float k = Math.max(w / (float) pw, h / (float) ph), veil = veil(theme);
+        float k = Math.max(w / (float) pw, h / (float) ph), veil = veil(theme, always ? 1 : art());
         int nw = (int) Math.ceil(pw * k), nh = (int) Math.ceil(ph * k);
         picture.setBounds((w - nw) / 2, (h - nh) / 2, (w - nw) / 2 + nw, (h - nh) / 2 + nh);
         int cover = ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite), (int) (255 * veil));

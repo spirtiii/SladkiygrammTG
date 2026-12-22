@@ -2940,6 +2940,51 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         return playMessage(current);
     }
 
+    /** SladkiyGram: свой список в том порядке, в каком его видно: следующая песня стоит ниже. */
+    public boolean sgPlay(ArrayList<MessageObject> list, MessageObject current) {
+        forceLoopCurrentPlaylist = false;
+        playMusicAgain = !playlist.isEmpty();
+        clearPlaylist();
+        playlistEndReached[0] = playlistEndReached[1] = true;
+        for (int a = list.size() - 1; a >= 0; a--) { // Telegram листает от конца к началу
+            playlist.add(list.get(a));
+            playlistMap.put(list.get(a).getId(), list.get(a));
+        }
+        currentPlaylistNum = playlist.indexOf(current);
+        if (SharedConfig.shuffleMusic) {
+            buildShuffledPlayList();
+        }
+        return playMessage(current);
+    }
+
+    /** SladkiyGram: песня рядом с текущей в том порядке, в каком они играют. null — её нет. */
+    public MessageObject sgNeighbour(boolean next) {
+        ArrayList<MessageObject> list = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
+        if (list.size() < 2 || currentPlaylistNum < 0 || currentPlaylistNum >= list.size()) return null;
+        int at = currentPlaylistNum + (next == isPlaylistOrderReversed() ? 1 : -1);
+        return list.get((at + list.size()) % list.size());
+    }
+
+    /** SladkiyGram: играющая песня и те, что после неё. */
+    public ArrayList<MessageObject> sgQueue(int max) {
+        ArrayList<MessageObject> list = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist, out = new ArrayList<>();
+        if (currentPlaylistNum < 0 || currentPlaylistNum >= list.size()) return out;
+        for (int at = currentPlaylistNum, step = isPlaylistOrderReversed() ? 1 : -1; at >= 0 && at < list.size() && out.size() < max; at += step) out.add(list.get(at));
+        return out;
+    }
+
+    /** SladkiyGram: перейти к песне из очереди. */
+    public void sgPlayAt(MessageObject messageObject) {
+        int at = (SharedConfig.shuffleMusic ? shuffledPlaylist : playlist).indexOf(messageObject);
+        if (at < 0) return;
+        currentPlaylistNum = at;
+        playMusicAgain = true;
+        if (playingMessageObject != null && !isSamePlayingMessage(messageObject)) {
+            playingMessageObject.resetPlayingProgress();
+        }
+        playMessage(messageObject);
+    }
+
     private void sortPlaylist() {
         Collections.sort(playlist, (o1, o2) -> {
             int mid1 = o1.getId();
@@ -2993,8 +3038,9 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     private void playNextMessageWithoutOrder(boolean byStop) {
         ArrayList<MessageObject> currentPlayList = SharedConfig.shuffleMusic ? shuffledPlaylist : playlist;
+        final boolean sgSleep = byStop && SladkiyMusic.stopHere(); // SladkiyGram: таймер сна «до конца песни»
 
-        if (byStop && (SharedConfig.repeatMode == 2 || SharedConfig.repeatMode == 1 && currentPlayList.size() == 1) && !forceLoopCurrentPlaylist) {
+        if (!sgSleep && byStop && (SharedConfig.repeatMode == 2 || SharedConfig.repeatMode == 1 && currentPlayList.size() == 1) && !forceLoopCurrentPlaylist) {
             cleanupPlayer(false, false);
             if (currentPlaylistNum < 0 || currentPlaylistNum >= currentPlayList.size()) {
                 return;
@@ -3006,8 +3052,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             return;
         }
 
-        boolean last = traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
-        if (last && byStop && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist) {
+        boolean last = sgSleep || traversePlaylist(currentPlayList, isPlaylistOrderReversed() ? +1 : -1);
+        if (sgSleep || last && byStop && SharedConfig.repeatMode == 0 && !forceLoopCurrentPlaylist) {
             if (audioPlayer != null || videoPlayer != null) {
                 if (audioPlayer != null) {
                     if (reporter != null) {
@@ -3951,6 +3997,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     public void onRenderedFirstFrame() {
                     }
                 });
+                audioPlayer.sgMusic = messageObject.isMusic(); // SladkiyGram: эквалайзер
                 audioPlayer.setAudioVisualizerDelegate(new VideoPlayer.AudioVisualizerDelegate() {
                     @Override
                     public void onVisualizerUpdate(boolean playing, boolean animate, float[] values) {

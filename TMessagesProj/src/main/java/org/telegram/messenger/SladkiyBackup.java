@@ -25,7 +25,7 @@ import java.util.Set;
 public class SladkiyBackup {
 
     private static final String[] PREFS = {"sladkiygram", "sladkiy_extras", "sladkiy_plugins", "sladkiy_plugin_data", "sladkiy_edits",
-            "sladkiy_features", "sg_local_pins", SladkiyRules.PREFS, SladkiyLook.PREFS};
+            "sladkiy_features", "sg_local_pins", SladkiyRules.PREFS, SladkiyLook.PREFS, SladkiyMusic.PREFS};
 
     /** Что остаётся только на этом телефоне: PIN чатов и отпечаток обоев для темы Material You. */
     private static boolean localOnly(String prefs, String key) {

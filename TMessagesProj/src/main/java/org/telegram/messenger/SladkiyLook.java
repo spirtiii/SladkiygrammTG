@@ -85,6 +85,7 @@ public class SladkiyLook {
             kind("profile", "Профиль", R.drawable.msg_openprofile, true),
             kind("saved", "Избранное", R.drawable.msg_saved, false),
             kind("find", "Найди мне", R.drawable.msg_search, false),
+            kind("music", "Музыка", R.drawable.msg_filled_data_music, false),
             kind("sladkiy", "SladkiyGram", R.drawable.msg_customize, false));
 
     public static final Section HEADER_BUTTONS = new Section("header", "Шапка чата", "До трёх кнопок рядом с именем. Меню ⋮ остаётся всегда.", 3, false,
