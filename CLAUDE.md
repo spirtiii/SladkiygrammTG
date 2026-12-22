@@ -24,7 +24,12 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Веб-версия: `web/sladkiy-web.patch` накладывается поверх Ajaxy/telegram-tt
   (коммит 37a8b9bbb9e62ca712076eb5a40799ebfd5405e9). `web.yml` выкладывает её на
   https://spirtiii.github.io/SladkiygrammTG/ (Node 24, `npx -y npm@12 install`).
-  Свои модули лежат в `src/sladkiy` (config, ghost, candy, live, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
+  Свои модули лежат в `src/sladkiy` (config, apply, ghost, candy, live, motion.scss, themes, sounds, панель в index.ts) и `public/sg-intro.js` (заставка).
+  Окна мода открывают сигналы из `ui.ts`, рисует `SladkiyLayers`: `LookModal`/`look.ts` — конструктор и файл `.sglook` (формат общий с `SladkiyLook.java`),
+  `FindModal`/`find.ts` — «Найди мне» (сначала загруженное, потом до 14 запросов к поиску Telegram), `Timeline` — «Машина времени» (`sladkiyTime.ts`).
+  Разбор запроса `findQuery.ts` повторяет `SladkiyFindQuery.java`, словарь переносит `python3 sladkiy/words.py <telegram-tt>/src/sladkiy/findWords.json`.
+  Новый запрос к серверу: добавь метод в `src/lib/gramjs/tl/static/api.json` и запусти `npm run gramjs:tl`.
+  Проверка типов: `node --max-old-space-size=8192 node_modules/typescript/bin/tsc -p tsconfig.app.json --noEmit` (без лимита памяти падает).
   Веб можно выложить отдельно от приложения: в `main` должны попасть только `web/**` и `web.yml`, тогда APK не собирается.
 
 ## Перенос на новые версии Telegram
@@ -92,6 +97,17 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay`, лицо ищет FaceDetector).
     Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
   - `SladkiyPins`: закрепы сверх лимита, хранятся локально. `SladkiyMonet`: тема Material You.
+  - `SladkiyHome`: рисунок темы за списком чатов и украшения у чатов (по желанию, «Внешний вид»). Рисунки делает `node render.js home`,
+    насколько их прикрыть — `sladkiy/art/veil.py`. Пример в настройках — `Components/SladkiyHomePreview`. В вебе то же: `themes.ts`, `decor.ts`, `motion.scss`.
+  - `SladkiySplashColors`: системная заставка в цвет темы. Стили `values-v31/sg_splash.xml` пишет `sladkiy/art/splash.py`: после правки цветов запусти его.
+  - Тема слетала из-за ночного режима Telegram («как в системе» по умолчанию): при запуске он ставил свою. Выбор сладкой темы выключает
+    его и сохраняется сразу (`SladkiyThemes`, закрепление выбора рядом с `AUTO_NIGHT_TYPE_NONE`).
+  - `SladkiyMusic`, `SladkiyEqualizer` (обработчик звука в ExoPlayer), `SladkiyMusicActivity`, `Components/SladkiyPlayerSheet`, `SladkiyEqualizerSheet`,
+    `SladkiyTrackCell`, `SladkiyCover`: плеер музыки из чатов. Играет обычный `MediaController`.
+  - `SladkiyCall` (звуки в микрофон звонка), `SladkiyCallCamera` (маски, фильтры, фон между камерой и WebRTC), `Components/voip/SladkiyCallPanel`:
+    панель звонка. Камера ни при каком сбое не должна показать комнату, если выбран фон: картинка просто замирает.
+  - `SladkiyDouble`: «Двойное дно», экран `SladkiyDoubleActivity`. Свой файл `sladkiy_double` в `SladkiyBackup.PREFS` не добавляй: копия выдала бы второй код.
+    Новый экран со списком чатов или людей проверяй через `SladkiyDouble`, иначе спрятанные чаты всплывут.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).
   - `SladkiyVibration`: ритмы вибрации (чаты, звонки, события), экран `SladkiyVibrationActivity`, свой ритм — `Components/SladkiyVibrationSheet`.
     Хуки: `NotificationsController`, `VoIPService`, `VoIPPreNotificationService`, `ChatActivity`.
@@ -126,7 +142,7 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Сохранять исчезающие и одноразовые фото и видео **не делаем**: это нарушает ожидания отправителя.
   Владелец просил дважды, ответ остаётся тем же.
 - Звуки **сами не генерируем**, так решил владелец: только готовые из открытых библиотек. Сейчас это akx/Notifications
-  (CC BY 3.0 / CC0) и UISFX (CC0), указаны в README. bencho.dev не подходит: скачивание только в платной версии.
+  (CC BY 3.0 / CC0), UISFX (CC0) и Freesound через FSD50K (CC0, звуки в звонке), указаны в README. bencho.dev не подходит: скачивание только в платной версии.
 - Реализовано на устройстве не всё проверено. Бесплатная расшифровка голосовых зависит от моделей,
   которые выдаёт сервер. Размытие в движении работает только на Android 12+.
 - В песочнице `gh secret` недоступен через прокси, а запуск и просмотр сборок работают.
@@ -137,9 +153,9 @@ SladkiyGram — мод официального Telegram для Android (фор�
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 
 ## Что дальше
-Владелец одобрил для 8.0: веб (конструктор, «Машина времени», «Найди мне», файл `.sglook`), музыкальный плеер (вся музыка из чатов,
-эквалайзер, таймер сна), звуки в звонке кнопками (только готовые из открытых библиотек), маски и свой фон в видеозвонках,
-второй код входа, который открывает только выбранные чаты. От живых обоев телефона отказался.
+8.0 и веб 1.5 готовы в рабочей ветке, ждут разрешения владельца на выпуск. На телефоне не проверено: маски и фон в видеозвонке (могут греть телефон),
+звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
+От живых обоев телефона (рабочий стол) владелец отказался.
 
 Владельцу не понравилось, не предлагай снова: серии общения, уровни и достижения (копия Snapchat), «Кто ждёт ответа», чат в наушниках,
 свои пузыри, тема из фото и своя тема на каждый чат, книга переписки, дела и напоминания из чатов.
