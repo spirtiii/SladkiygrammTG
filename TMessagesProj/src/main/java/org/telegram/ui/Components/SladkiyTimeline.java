@@ -491,7 +491,7 @@ public class SladkiyTimeline extends View {
         rail.set(getWidth() - dp(RAIL + 8) + slide, middle - height / 2, getWidth() - dp(8) + slide, middle + height / 2);
 
         int back = color(Theme.key_windowBackgroundWhite), ink = color(Theme.key_windowBackgroundWhiteBlackText),
-                gray = color(Theme.key_windowBackgroundWhiteGrayText2), accent = color(Theme.key_featuredStickers_addButton);
+                gray = color(Theme.key_windowBackgroundWhiteGrayText2), accent = color(Theme.key_windowBackgroundWhiteBlueIcon);
         fill.setColor(Theme.multAlpha(back, .94f));
         fill.setShadowLayer(dp(8), 0, dp(2), 0x26000000);
         rect.set(rail.left, rail.top - dp(12), rail.right, rail.bottom + dp(12));

@@ -194,7 +194,7 @@ public class SladkiyVibrationSheet {
             super(context);
             this.changed = changed;
             base = Theme.getColor(Theme.key_dialogTextBlack, provider);
-            accent = Theme.getColor(Theme.key_featuredStickers_addButton, provider);
+            accent = Theme.getColor(Theme.key_dialogTextBlue2, provider);
             hint = Theme.getColor(Theme.key_dialogTextGray3, provider);
             text.setTextSize(dp(15));
             text.setColor(hint);
