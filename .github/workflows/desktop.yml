@@ -1,0 +1,170 @@
+name: Собрать SladkiyGram для Windows
+
+# Программа — окно Tauri из telegram-tt, страницы веб-версии лежат внутри неё. С сайта грузить нельзя:
+# Microsoft SmartScreen считает github.io с входом в Telegram фишингом и показывает красный экран.
+# Поэтому после заметных изменений веба запускай эту сборку руками: программа сама увидит новую и покажет кнопку.
+# Из рабочей ветки собирает и проверяет, но не выкладывает.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, 'claude/**' ]
+    paths: [ '.github/workflows/desktop.yml', 'web/desktop/**' ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать мод
+        uses: actions/checkout@v4
+
+      - name: Скачать Telegram Web A
+        run: |
+          git clone https://github.com/Ajaxy/telegram-tt tt
+          cd tt
+          git checkout "$(cat ../web/UPSTREAM)"
+          git apply --binary ../web/sladkiy-web.patch
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Страницы
+        env:
+          TELEGRAM_API_ID: ${{ secrets.API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.API_HASH }}
+          BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
+          APP_TITLE: SladkiyGram
+          APP_NAME: SladkiyGram Web
+          APP_ENV: production
+        run: |
+          cd tt
+          npx -y npm@12 install --no-audit --no-fund
+          npx vite build
+          find dist -name '*.map' -delete
+          rm -rf dist/get dist/share
+          tar czf ../desktop.tgz dist tauri
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-src
+          path: desktop.tgz
+          compression-level: 0
+          retention-days: 3
+
+  exe:
+    needs: web
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_URL: http://localhost:47823/
+      APP_TITLE: SladkiyGram
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-src
+
+      - name: Распаковать
+        run: mkdir tt && tar xzf desktop.tgz -C tt
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
+
+      - name: Кэш Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            tt/tauri/target
+          key: tauri-${{ hashFiles('tt/tauri/Cargo.lock') }}
+
+      - name: Сборка
+        run: |
+          cd tt
+          echo "{\"version\":\"1.0.$GITHUB_RUN_NUMBER\",\"build\":{\"frontendDist\":\"../dist\",\"devUrl\":null}}" > ../tauri-extra.json
+          rm -rf tauri/target/release/bundle # из кэша приезжает прошлый установщик
+          npx -y @tauri-apps/cli@2.12.6 build --bundles nsis --config ../tauri-extra.json
+          mkdir -p ../out
+          cp tauri/target/release/bundle/nsis/*-setup.exe ../out/SladkiyGram-Setup.exe
+          ls -l ../out
+
+      - name: Сохранить программу
+        uses: actions/upload-artifact@v4
+        with:
+          name: SladkiyGram-Setup
+          path: out/SladkiyGram-Setup.exe
+
+  check:
+    needs: exe
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SladkiyGram-Setup
+
+      - name: Поставить и проверить
+        shell: pwsh
+        run: ./web/desktop/check.ps1
+
+      - name: Снимки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: check/*.png
+          if-no-files-found: ignore
+
+  # Что показывают браузеры на Windows вместо сайта: после жалобы в Microsoft пометка должна пропасть
+  site:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - shell: pwsh
+        run: ./web/desktop/site.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: check/*.png
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: SladkiyGram-Setup
+
+      # Не latest: по последнему релизу приложение на Android ищет себе обновление
+      - name: Выложить в Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows
+          target_commitish: ${{ github.sha }}
+          name: SladkiyGram 1.0.${{ github.run_number }} для Windows
+          body_path: web/desktop/notes.md
+          files: SladkiyGram-Setup.exe
+          make_latest: 'false'

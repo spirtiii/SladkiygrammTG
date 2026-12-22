@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
-    paths: [ 'web/**', '.github/workflows/web.yml' ]
+    paths: [ 'web/**', '!web/desktop/**', '.github/workflows/web.yml' ]
 
 permissions:
   contents: read
