@@ -6,8 +6,6 @@ import android.content.SharedPreferences;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.os.Build;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.util.SparseIntArray;
@@ -109,7 +107,7 @@ public class SladkiyFeatures {
     public static final String GLASS = "glass";
     public static final String VIBRO_SEND = "vibroSend";
     public static final String VIBRO_RECEIVE = "vibroReceive";
-    public static final String VIBRO_POWER = "vibroPower";       // индекс VIBRO_NAMES
+    public static final String VIBRO_POWER = "vibroPower";       // индекс SladkiyVibration.POWER_NAMES
     public static final String WORD_FX = "wordFx";
     public static final String PET = "pet";
     public static final String PET_KIND = "petKind";
@@ -679,31 +677,9 @@ public class SladkiyFeatures {
 
     // ===================== 📳 вибрация =====================
 
-    public static final String[] VIBRO_NAMES = {"Лёгкая", "Средняя", "Сильная"};
-
     public static int vibroPower() {
         return Math.max(0, Math.min(2, integer(VIBRO_POWER, 1)));
     }
-
-    public static void vibrate(boolean send) {
-        if (!bool(send ? VIBRO_SEND : VIBRO_RECEIVE, false)) return;
-        try {
-            Vibrator v = (Vibrator) ApplicationLoader.applicationContext.getSystemService(Context.VIBRATOR_SERVICE);
-            if (v == null || !v.hasVibrator()) return;
-            int p = vibroPower();
-            long ms = new long[]{12, 28, 55}[p];
-            int amp = new int[]{60, 150, 255}[p];
-            if (Build.VERSION.SDK_INT >= 26) {
-                v.vibrate(VibrationEffect.createOneShot(ms, v.hasAmplitudeControl() ? amp : VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-                v.vibrate(ms);
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-    }
-
-    private static long lastReceiveVibro;
 
     /** Новые входящие в открытом чате. */
     public static void onIncomingInOpenChat(ArrayList<MessageObject> arr) {
@@ -716,13 +692,7 @@ public class SladkiyFeatures {
                 break;
             }
         }
-        if (incoming) {
-            long now = System.currentTimeMillis();
-            if (now - lastReceiveVibro > 700) {
-                lastReceiveVibro = now;
-                vibrate(false);
-            }
-        }
+        if (incoming) SladkiyVibration.event(SladkiyVibration.RECEIVE);
         maybeWordEffect(arr);
         SladkiyPet.onMessage(!incoming);
     }
@@ -755,7 +725,7 @@ public class SladkiyFeatures {
     }
 
     public static void onSendText(String text) {
-        vibrate(true);
+        SladkiyVibration.event(SladkiyVibration.SEND);
         SladkiyPet.onMessage(true);
         if (!wordFx()) return;
         int fx = effectFor(text);

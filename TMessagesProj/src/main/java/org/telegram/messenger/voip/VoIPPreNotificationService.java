@@ -351,7 +351,11 @@ public class VoIPPreNotificationService { // } extends Service implements AudioM
                         duration *= 2;
                     }
                     long[] pattern = new long[]{0, duration, 500};
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    long[] sgPattern = org.telegram.messenger.SladkiyVibration.forCall(account, user_id); // SladkiyGram: свой рисунок звонка
+                    if (sgPattern != null) pattern = sgPattern;
+                    if (pattern.length == 0) {
+                        vibrator = null;
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         vibrator.vibrate(
                                 VibrationEffect.createWaveform(pattern, 0),
                                 new VibrationAttributes.Builder()

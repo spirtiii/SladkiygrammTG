@@ -101,9 +101,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
      * when it doesn't. The app starts at Chats either way ({@link #getStartPosition}).
      */
     private int positionChats() {
+        if (sgTabs != null) return indexToPosition(INDEX_CHATS); // SladkiyGram
         return newsTabShown ? 1 : 0;
     }
     private int positionNewsOrContacts() {
+        if (sgTabs != null) return indexToPosition(newsTabShown ? INDEX_NEWS : INDEX_CONTACTS); // SladkiyGram
         return newsTabShown ? 0 : 1;
     }
     /** Settings, or Calls when the user asked for that tab; with News there is no Calls tab. */
@@ -116,11 +118,103 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_SETTINGS = 3;
     private static final int INDEX_CALLS = 4;
     private static final int INDEX_PROFILE = 5;
+    private static final int INDEX_SAVED = 6, INDEX_FIND = 7, INDEX_SLADKIY = 8; // SladkiyGram: вкладки-кнопки, страниц у них нет
+    private static final int SG_NOWHERE = -10;
+
+    // SladkiyGram 7.0: своя нижняя панель — вкладки слева направо, null — как решил Telegram
+    private static final String[] SG_KEYS = {"chats", "news", "contacts", "settings", "calls", "profile", "saved", "find", "sladkiy"};
+    private int[] sgTabs;
+
+    private int[] sgLoadTabs() {
+        if (!org.telegram.messenger.SladkiyLook.changed(org.telegram.messenger.SladkiyLook.TABS)) return null;
+        final ArrayList<Integer> list = new ArrayList<>();
+        for (String key : org.telegram.messenger.SladkiyLook.on(org.telegram.messenger.SladkiyLook.TABS)) {
+            final int index = java.util.Arrays.asList(SG_KEYS).indexOf(key);
+            if (index >= 0 && (index != INDEX_NEWS || getMessagesController().newsFeedAllowed())) list.add(index);
+        }
+        final int[] tabs = new int[list.size()];
+        for (int i = 0; i < tabs.length; i++) tabs[i] = list.get(i);
+        return tabs;
+    }
+
+    private boolean sgShown(int index) {
+        for (int i : sgTabs) if (i == index) return true;
+        return false;
+    }
+
+    private void sgReadTabs() {
+        sgTabs = sgLoadTabs();
+        newsTabShown = sgTabs != null ? sgShown(INDEX_NEWS) : getMessagesController().newsFeedAllowed();
+        callsTabShown = sgTabs != null ? sgShown(INDEX_CALLS) : getMessagesController().callsTabShown();
+    }
+
+    /** Какая вкладка стоит на странице. */
+    private int positionToIndex(int position) {
+        for (int index = 0; index <= INDEX_PROFILE; index++) {
+            if (indexToPosition(index) != position) continue;
+            if (sgTabs == null && (index == INDEX_NEWS && !newsTabShown || index == INDEX_CONTACTS && newsTabShown
+                    || index == INDEX_SETTINGS && callsTabShown || index == INDEX_CALLS && !callsTabShown)) continue;
+            return index;
+        }
+        return INDEX_CHATS;
+    }
+
+    /** Панель поменяли в конструкторе: страницы переезжают на новые места, лишние закрываются. */
+    public void sgTabsChanged() {
+        if (destroyed || viewPager == null || java.util.Arrays.equals(sgTabs, sgLoadTabs())) return;
+        final FragmentState[] pages = new FragmentState[INDEX_PROFILE + 1];
+        final int current = positionToIndex(viewPager.getCurrentPosition());
+        final ArrayList<Integer> shown = new ArrayList<>();
+        for (int i = 0; i < getFragmentsCount(); i++) {
+            final int index = positionToIndex(i);
+            pages[index] = fragmentsArr.get(i);
+            shown.add(index);
+        }
+        final int[] now = sgLoadTabs();
+        for (int index : shown) {
+            boolean stays = now == null;
+            for (int i = 0; now != null && i < now.length; i++) stays |= now[i] == index;
+            if (now == null && index != INDEX_CHATS) stays = false; // Telegram сам решит, что показать
+            if (!stays) {
+                dropFragmentAtPosition(indexToPosition(index));
+                pages[index] = null;
+            }
+        }
+        fragmentsArr.clear();
+        sgReadTabs();
+        java.util.Arrays.fill(replaceFragmentAtPosition, false);
+        optionalTabsPending = false;
+        int position = positionChats();
+        for (int index = 0; index < pages.length; index++) {
+            if (pages[index] == null) continue;
+            fragmentsArr.put(indexToPosition(index), pages[index]);
+            if (index == current) position = indexToPosition(index);
+        }
+        sgRebuildAt(position);
+    }
+
+    private void sgOpenLook() {
+        presentFragment(new SladkiyLookActivity());
+    }
+
+    private boolean sgAddLook(ItemOptions o) {
+        o.add(R.drawable.msg_customize, "Настроить панель", this::sgOpenLook);
+        return true;
+    }
 
     /** The tabs left to right: News before Chats, Contacts after it (only one of the two is shown). */
     private static final int[] TABS_ORDER = {INDEX_NEWS, INDEX_CHATS, INDEX_CONTACTS, INDEX_SETTINGS, INDEX_CALLS, INDEX_PROFILE};
 
     private int indexToPosition(int index) {
+        if (index > INDEX_PROFILE) return SG_NOWHERE; // SladkiyGram
+        if (sgTabs != null) {
+            int position = 0;
+            for (int i : sgTabs) {
+                if (i == index) return position;
+                if (i <= INDEX_PROFILE) position++;
+            }
+            return SG_NOWHERE;
+        }
         switch (index) {
             case INDEX_CHATS: return positionChats();
             case INDEX_NEWS:
@@ -167,8 +261,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3SourceColor = new GlassSourceColor();
 
         // the pages are made by these two, and checkOptionalTabs() keeps them, the tabs and the pages together
-        newsTabShown = !org.telegram.messenger.SladkiyFeatures.bottomBar() && getMessagesController().newsFeedAllowed(); // SladkiyGram: своя нижняя панель
-        callsTabShown = org.telegram.messenger.SladkiyFeatures.bottomBar() || getMessagesController().callsTabShown();
+        sgReadTabs(); // SladkiyGram: своя нижняя панель
 
         Bulletin.Delegate delegate = new Bulletin.Delegate() {
             @Override
@@ -340,7 +433,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView == null || tabs[INDEX_CONTACTS] == null) {
             return;
         }
-        if (newsTabShown) {
+        if (newsTabShown && sgTabs == null) {
             tabs[INDEX_CONTACTS].setCounter(null, true, false);
             return;
         }
@@ -373,7 +466,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4), dp(DialogsActivity.MAIN_TABS_MARGIN + 4));
         tabsView.setMaxWidth(dp(328 + DialogsActivity.MAIN_TABS_MARGIN * 2));
 
-        tabs = new GlassTabView[INDEX_PROFILE + 1];
+        tabs = new GlassTabView[INDEX_SLADKIY + 1];
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
         tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
@@ -384,9 +477,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_NEWS].setOnLongClickListener(this::openNewsSettings);
         tabs[INDEX_CONTACTS].setOnLongClickListener(this::openContactsSelector);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
-        tabs[INDEX_PROFILE].setOnLongClickListener(this::sgProfileLongClick); // SladkiyGram
-        if (org.telegram.messenger.SladkiyFeatures.bottomBar()) {
-            tabs[INDEX_PROFILE].sgSetSaved();
+        tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
+        // SladkiyGram: свои вкладки-кнопки
+        tabs[INDEX_SAVED] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_saved, "Избранное");
+        tabs[INDEX_FIND] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_search, "Найди мне");
+        tabs[INDEX_SLADKIY] = GlassTabView.sgButton(context, resourceProvider, R.drawable.msg_customize, "SladkiyGram");
+        tabs[INDEX_SAVED].setOnLongClickListener(this::sgSavedLongClick);
+        for (int index : new int[]{INDEX_SETTINGS, INDEX_FIND, INDEX_SLADKIY}) {
+            tabs[index].setOnLongClickListener(v -> {
+                sgOpenLook();
+                return true;
+            });
         }
 
         tabsView.addTabToIgnoreClick(tabs[INDEX_CHATS]);
@@ -395,7 +496,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.addTabToIgnoreClick(tabs[INDEX_CALLS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_PROFILE]);
 
-        for (final int index : TABS_ORDER) {
+        // SladkiyGram: сначала выбранные вкладки по порядку, потом остальные — они скрыты
+        final java.util.LinkedHashSet<Integer> order = new java.util.LinkedHashSet<>();
+        if (sgTabs != null) for (int index : sgTabs) order.add(index);
+        for (int index : TABS_ORDER) order.add(index);
+        for (int index = INDEX_SAVED; index <= INDEX_SLADKIY; index++) order.add(index);
+        for (final int index : order) {
             final GlassTabView view = tabs[index];
 
             tabs[index].setOnClickListener(v -> {
@@ -403,10 +509,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
-                if (index == INDEX_PROFILE && org.telegram.messenger.SladkiyFeatures.bottomBar()) { // SladkiyGram: ⭐ Избранное
+                if (index == INDEX_SAVED) { // SladkiyGram: вкладки-кнопки открывают свой экран
                     Bundle args = new Bundle();
                     args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
                     presentFragment(new ChatActivity(args));
+                    return;
+                } else if (index == INDEX_FIND) {
+                    presentFragment(new SladkiyFindActivity(0));
+                    return;
+                } else if (index == INDEX_SLADKIY) {
+                    presentFragment(new SladkiySettingsActivity());
                     return;
                 }
                 final int position = indexToPosition(index); // News moves Chats: the position is the one now
@@ -500,6 +612,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("needFinishFragment", false);
             presentFragment(new CallLogActivity(args));
         });
+        sgAddLook(o); // SladkiyGram
         o.setBlur(true);
         o.translate(0, -dp(4));
         o.setGravity(Gravity.LEFT);
@@ -529,7 +642,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (getContext() == null || getParentActivity() == null) return false;
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
         o.add(R.drawable.menu_call_create, getString(R.string.GroupCallCreate2), () -> CallLogActivity.openCreateCall(this));
-        o.add(R.drawable.msg_archive_hide, getString(R.string.HideCallTab), () -> {
+        sgAddLook(o); // SladkiyGram
+        if (sgTabs == null) o.add(R.drawable.msg_archive_hide, getString(R.string.HideCallTab), () -> { // SladkiyGram
             getUserConfig().setShowCallsTab(false);
             NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled);
         });
@@ -547,7 +661,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private boolean openFoldersSelector(View anchor) {
         if (getContext() == null || getParentActivity() == null) return false;
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
-        if (filters == null || filters.size() <= 1) return false;
+        if (filters == null || filters.size() <= 1) { // SladkiyGram: папок нет — сразу к панели
+            sgOpenLook();
+            return true;
+        }
 
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
         for (int i = 0; i < filters.size(); i++) {
@@ -592,6 +709,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             });
             o.addView(folderItem, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
+        o.addGap();
+        sgAddLook(o); // SladkiyGram
 //        o.setBlur(true);
         o.translate(-dp(8), -dp(4));
         o.setMaxHeight(dp(400));
@@ -685,20 +804,20 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
-    // SladkiyGram: с панелью «Избранное» профиль и настройки открываются долгим нажатием
-    private boolean sgProfileLongClick(View button) {
-        if (!org.telegram.messenger.SladkiyFeatures.bottomBar() || getParentActivity() == null) {
-            return openAccountSelector(button);
-        }
+    // SladkiyGram: с «Избранного» профиль и настройки открываются долгим нажатием
+    private boolean sgSavedLongClick(View button) {
+        if (getParentActivity() == null) return false;
         showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
-                .setItems(new CharSequence[]{"Профиль и настройки", "Сменить аккаунт"}, (d, which) -> {
+                .setItems(new CharSequence[]{"Профиль и настройки", "Сменить аккаунт", "Настроить панель"}, (d, which) -> {
                     if (which == 0) {
                         Bundle args = new Bundle();
                         args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
                         args.putBoolean("my_profile", true);
                         presentFragment(new ProfileActivity(args));
-                    } else {
+                    } else if (which == 1) {
                         openAccountSelector(button);
+                    } else {
+                        sgOpenLook();
                     }
                 })
                 .create());
@@ -749,6 +868,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             });
         }
 
+        sgAddLook(o); // SladkiyGram
         if (BuildConfig.DEBUG_PRIVATE_VERSION) {
             o.add(R.drawable.menu_download_round, "Dump Canvas", () -> AndroidUtilities.runOnUIThread(this::dumpCanvas, 1000));
             o.add(R.drawable.menu_feature_paid, "Test", () -> presentFragment(new NestedRecyclerCoordinatorTestActivity()));
@@ -839,8 +959,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
             checkReplacedFragments(true);
-            if (currentPosition != POSITION_PROFILE) {
-                dropFragmentAtPosition(POSITION_PROFILE);
+            final int positionProfile = indexToPosition(INDEX_PROFILE); // SladkiyGram
+            if (currentPosition != positionProfile) {
+                dropFragmentAtPosition(positionProfile);
             }
             if (pendingFolderId != null && currentPosition == positionChats() && dialogsActivity != null) {
                 dialogsActivity.scrollToFolder(pendingFolderId);
@@ -874,6 +995,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected int getFragmentsCount() {
+        if (sgTabs != null) { // SladkiyGram
+            int count = 0;
+            for (int index : sgTabs) if (index <= INDEX_PROFILE) count++;
+            return count;
+        }
         return TABS_COUNT;
     }
 
@@ -913,8 +1039,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
-        if (position == positionNewsOrContacts()) {
-            if (newsTabShown) {
+        final int index = positionToIndex(position); // SladkiyGram: порядок вкладок свой
+        if (index == INDEX_NEWS || index == INDEX_CONTACTS) {
+            if (index == INDEX_NEWS) {
                 return new NewsActivity();
             }
             Bundle args = new Bundle();
@@ -922,8 +1049,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             args.putBoolean("needFinishFragment", false);
             args.putBoolean("hasMainTabs", true);
             return new ContactsActivity(args);
-        } else if (position == POSITION_CALLS_OR_SETTINGS) {
-            if (callsTabShown) {
+        } else if (index == INDEX_SETTINGS || index == INDEX_CALLS) {
+            if (index == INDEX_CALLS) {
                 Bundle args = new Bundle();
                 args.putBoolean("needFinishFragment", false);
                 args.putBoolean("hasMainTabs", true);
@@ -932,13 +1059,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             Bundle args = new Bundle();
             args.putBoolean("hasMainTabs", true);
             return new SettingsActivity(args);
-        } else if (position == positionChats()) {
+        } else if (index == INDEX_CHATS) {
             Bundle args = new Bundle();
             args.putBoolean("hasMainTabs", true);
             dialogsActivity = new DialogsActivity(args);
             dialogsActivity.setMainTabsActivityController(new MainTabsActivityControllerImpl());
             return dialogsActivity;
-        } else if (position == POSITION_PROFILE) {
+        } else if (index == INDEX_PROFILE) {
             Bundle args = new Bundle();
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             args.putBoolean("my_profile", true);
@@ -1126,8 +1253,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     /** News or Contacts, Calls or Settings: the tabs and their pages follow the news_feed app config and the user's Calls tab setting. */
     private void checkOptionalTabs() {
-        final boolean news = !org.telegram.messenger.SladkiyFeatures.bottomBar() && getMessagesController().newsFeedAllowed(); // SladkiyGram
-        final boolean calls = org.telegram.messenger.SladkiyFeatures.bottomBar() || getMessagesController().callsTabShown();
+        if (sgTabs != null) return; // SladkiyGram: панель собрал пользователь
+        final boolean news = getMessagesController().newsFeedAllowed();
+        final boolean calls = getMessagesController().callsTabShown();
         final boolean newsChanged = news != newsTabShown, callsChanged = calls != callsTabShown;
         if (!newsChanged && !callsChanged) {
             return;
@@ -1200,6 +1328,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
+            for (int index = 0; index < tabs.length; index++) { // SladkiyGram
+                if (sgTabs != null) tabsView.setViewVisible(tabs[index], sgShown(index), animated);
+                else if (index > INDEX_PROFILE) tabsView.setViewVisible(tabs[index], false, animated);
+            }
+            if (sgTabs != null) return;
             tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
             tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown, animated);
             tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
@@ -1264,7 +1397,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         final float animatedPosition = viewPager.getPositionAnimated();
-        final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
+        final float isProfile = 1f - MathUtils.clamp(Math.abs(indexToPosition(INDEX_PROFILE) - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
         if (tabletLayout) {

@@ -505,6 +505,11 @@ public class NotificationsController extends BaseController implements Notificat
         inChatSoundEnabled = value;
     }
 
+    /** SladkiyGram: этот чат сейчас на экране. */
+    boolean sgOpened(long dialogId) {
+        return openedDialogId == dialogId && ApplicationLoader.isScreenOn;
+    }
+
     public void setOpenedDialogId(long dialog_id, long topicId) {
         notificationsQueue.postRunnable(() -> {
             openedDialogId = dialog_id;
@@ -1298,6 +1303,7 @@ public class NotificationsController extends BaseController implements Notificat
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("NotificationsController: process new messages, value is " + value + " ("+dialogId+", "+isChannel+", "+messageObject.isReactionPush+", "+messageObject.isStoryReactionPush+")");
                 }
+                if (value && SladkiyRules.quiet(currentAccount, messageObject)) value = false; // SladkiyGram: правило «не показывать»
                 if (value) {
                     if (!isFcm) {
                         popup = addToPopupMessages(popupArrayAdd, messageObject, dialogId, isChannel, preferences);
@@ -1636,7 +1642,7 @@ public class NotificationsController extends BaseController implements Notificat
                         }
                         settingsCache.put(dialog_id, value);
                     }
-                    if (!value || dialog_id == openedDialogId && ApplicationLoader.isScreenOn) {
+                    if (!value || dialog_id == openedDialogId && ApplicationLoader.isScreenOn || SladkiyRules.quiet(currentAccount, messageObject)) { // SladkiyGram: правила
                         continue;
                     }
                     if (sparseArray == null) {
@@ -1711,7 +1717,7 @@ public class NotificationsController extends BaseController implements Notificat
                         }
                         settingsCache.put(dialogId, value);
                     }
-                    if (!value || dialogId == openedDialogId && ApplicationLoader.isScreenOn) {
+                    if (!value || dialogId == openedDialogId && ApplicationLoader.isScreenOn || SladkiyRules.quiet(currentAccount, messageObject)) { // SladkiyGram: правила
                         continue;
                     }
                     if (mid != 0) {
@@ -4607,6 +4613,14 @@ public class NotificationsController extends BaseController implements Notificat
                     importance = 0;
                 }
             }
+            // SladkiyGram: свой рисунок вибрации на чат или на вид чатов, выключенную в Telegram вибрацию не включаем
+            int sgVibration = vibrate == 2 || story ? SladkiyVibration.DEFAULT : SladkiyVibration.forNotification(currentAccount, dialog_id, chatType);
+            if (sgVibration != SladkiyVibration.DEFAULT && SladkiyVibration.forChat(currentAccount, dialog_id) != SladkiyVibration.DEFAULT) {
+                isDefault = false;
+            }
+            if (sgVibration == SladkiyVibration.NONE) {
+                vibrate = 2;
+            }
             if (vibrateOnlyIfSilent && vibrate != 2) {
                 try {
                     int mode = audioManager.getRingerMode();
@@ -4806,6 +4820,8 @@ public class NotificationsController extends BaseController implements Notificat
                 }
                 if (vibrate == 2) {
                     mBuilder.setVibrate(vibrationPattern = new long[]{0, 0});
+                } else if (SladkiyVibration.timings(sgVibration) != null) { // SladkiyGram
+                    mBuilder.setVibrate(vibrationPattern = SladkiyVibration.timings(sgVibration));
                 } else if (vibrate == 1) {
                     mBuilder.setVibrate(vibrationPattern = new long[]{0, 100, 0, 100});
                 } else if (vibrate == 0 || vibrate == 4) {

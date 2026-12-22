@@ -4307,6 +4307,7 @@ public class AndroidUtilities {
             f = FileLoader.getInstance(UserConfig.selectedAccount).getPathToMessage(message.messageOwner);
         }
         if (f != null && f.exists()) {
+            if (SladkiyLook.tryOpenFile(f, message.getDocumentName())) return; // SladkiyGram: вид от друга
             if (parentFragment != null && f.getName().toLowerCase().endsWith("attheme")) {
                 Theme.ThemeInfo themeInfo = Theme.applyThemeFile(f, message.getDocumentName(), null, true);
                 if (themeInfo != null) {
@@ -4381,7 +4382,7 @@ public class AndroidUtilities {
     }
 
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
-        if (SladkiyPlugins.tryOpenFile(f, fileName)) {
+        if (SladkiyLook.tryOpenFile(f, fileName) || SladkiyPlugins.tryOpenFile(f, fileName)) {
             return true; // SladkiyGram: плагин из файла
         }
         if (f != null && f.exists()) {

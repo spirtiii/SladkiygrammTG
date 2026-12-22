@@ -105,6 +105,7 @@ public class BubbleActivity extends BasePermissionsActivity implements INavigati
         passcodeView = new PasscodeView(this);
         drawerLayoutContainer.addView(passcodeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
+        if (!(this instanceof SladkiySplitActivity)) // SladkiyGram: рядом со вторым чатом главное окно остаётся
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.closeOtherAppActivities, this);
 
         actionBarLayout.removeAllFragments();

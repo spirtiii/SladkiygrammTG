@@ -8634,6 +8634,26 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 if (baseFragment instanceof ChatActivity && ((ChatActivity) baseFragment).getChatMode() == 0 && user != null && !paidUser && !user.bot && QuickRepliesController.getInstance(currentAccount).hasReplies()) {
                     quickRepliesButton = buttonsCount++;
                 }
+                if (org.telegram.messenger.SladkiyLook.changed(org.telegram.messenger.SladkiyLook.ATTACH)) { // SladkiyGram: свой порядок вложений
+                    final int[] sg = org.telegram.messenger.SladkiyLook.attach(new int[]{
+                            galleryButton >= 0 ? LAYOUT_TYPE_PHOTO : -1, documentButton >= 0 ? LAYOUT_TYPE_DOCUMENTS : -1,
+                            moneyButton >= 0 ? LAYOUT_TYPE_MONEY : -1, locationButton >= 0 ? LAYOUT_TYPE_LOCATION : -1,
+                            richButton >= 0 ? LAYOUT_TYPE_RICH : -1, pollButton >= 0 ? LAYOUT_TYPE_POLL : -1,
+                            contactButton >= 0 ? LAYOUT_TYPE_CONTACTS : -1, musicButton >= 0 ? LAYOUT_TYPE_MUSIC : -1,
+                            todoButton >= 0 ? LAYOUT_TYPE_TODO : -1, quickRepliesButton >= 0 ? LAYOUT_TYPE_REPLIES : -1});
+                    galleryButton = sg[0];
+                    documentButton = sg[1];
+                    moneyButton = sg[2];
+                    locationButton = sg[3];
+                    richButton = sg[4];
+                    pollButton = sg[5];
+                    contactButton = sg[6];
+                    musicButton = sg[7];
+                    todoButton = sg[8];
+                    quickRepliesButton = sg[9];
+                    buttonsCount = 0;
+                    for (int place : sg) if (place >= 0) buttonsCount++;
+                }
 
                 if ((photosEnabled || videosEnabled) && !paidUser && (chat == null || !ChatObject.isMonoForum(chat))) {
                     if (baseFragment instanceof ChatActivity && !((ChatActivity) baseFragment).isInScheduleMode() && !((ChatActivity) baseFragment).isSecretChat() && ((ChatActivity) baseFragment).getChatMode() != ChatActivity.MODE_QUICK_REPLIES) {

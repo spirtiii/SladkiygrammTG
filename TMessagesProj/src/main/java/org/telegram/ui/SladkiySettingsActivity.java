@@ -78,8 +78,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_F_PANIC = 100, ID_F_BLUR_RECENTS = 101, ID_F_IDLE_BLUR = 102, ID_F_CHAT_PIN = 103,
             ID_F_LOCKED_LIST = 104, ID_F_TEXT_STYLE = 105, ID_F_SWIPE_REPEAT = 106, ID_F_WARN_LONG = 107,
             ID_F_WARN_WRONG = 108, ID_F_CHAR_COUNTER = 109, ID_F_VOICE_3X = 110, ID_F_PHOTO_HQ = 111,
-            ID_F_GIF_VIDEO = 112, ID_F_FIRST_MSG = 113, ID_F_COMMON_GROUPS = 114, ID_F_BOTTOM_BAR = 115,
-            ID_F_GLASS = 116, ID_F_VIBRO_SEND = 117, ID_F_VIBRO_RECEIVE = 118, ID_F_VIBRO_POWER = 119,
+            ID_F_GIF_VIDEO = 112, ID_F_FIRST_MSG = 113, ID_F_COMMON_GROUPS = 114,
+            ID_F_GLASS = 116,
             ID_F_WORD_FX = 120, ID_F_PET = 121, ID_F_PET_KIND = 122, ID_F_AVATAR = 123, ID_F_COMPACT = 124,
             ID_F_MSG_ANIM = 125, ID_F_FX_TEST = 126, ID_CT_DARK = 130, ID_CT_APPLY = 131, ID_CT_RESET = 132,
             ID_CT_COLOR = 140; // 140..144 — цвета
@@ -106,7 +106,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
-            ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218;
+            ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -213,6 +213,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Звук и камера"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_SOUND, R.drawable.msg_notifications, "Звуки и уведомления", SladkiyExtras.soundMode() == 2
                         ? SladkiyExtras.TONE_NAMES[SladkiyExtras.tone()] : SladkiyExtras.MODES[SladkiyExtras.soundMode()]));
+                items.add(UItem.asButton(ID_LOOK, R.drawable.msg_edit, "Собери свой Telegram", "кнопки и меню"));
+                items.add(UItem.asButton(ID_FIND, R.drawable.msg_search, "Найди мне", "поиск по смыслу"));
+                items.add(UItem.asButton(ID_RULES, R.drawable.msg_customize, "Правила", "если → то"));
+                items.add(UItem.asButton(ID_VIBRATION, R.drawable.msg_noise_on, "Вибрация", "свой ритм на всё"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_CAMERA, R.drawable.msg_camera, "Камера", cameraSummary()));
                 items.add(UItem.asButton(ID_PAGE + PAGE_VOICE, R.drawable.msg_voicechat, "Войсченджер", pick(org.telegram.messenger.SladkiyVoice.NAMES, org.telegram.messenger.SladkiyVoice.effect())));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MEDIA, R.drawable.msg_gallery, "Медиа и профиль", "голосовые до " + (SladkiyFeatures.voice3x() ? "3x" : "2x")));
@@ -308,11 +312,6 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asCheck(ID_F_WARN_WRONG, "Спрашивать в каналах и больших группах").setChecked(SladkiyFeatures.warnWrong()));
                 items.add(UItem.asCheck(ID_F_CHAR_COUNTER, "Счётчик символов в поле ввода").setChecked(SladkiyFeatures.charCounter()));
                 items.add(UItem.asShadow("Проверка ловит сообщения в канал, в группу от 50 человек и в чат, где больше месяца было тихо."));
-                items.add(UItem.asHeader("Вибрация"));
-                items.add(UItem.asCheck(ID_F_VIBRO_SEND, "При отправке").setChecked(SladkiyFeatures.bool(SladkiyFeatures.VIBRO_SEND, false)));
-                items.add(UItem.asCheck(ID_F_VIBRO_RECEIVE, "При новом сообщении в открытом чате").setChecked(SladkiyFeatures.bool(SladkiyFeatures.VIBRO_RECEIVE, false)));
-                items.add(UItem.asButton(ID_F_VIBRO_POWER, R.drawable.msg_tone_on, "Сила", pick(SladkiyFeatures.VIBRO_NAMES, SladkiyFeatures.vibroPower())));
-                items.add(UItem.asShadow(null));
                 break;
             }
             case PAGE_MEDIA: {
@@ -385,7 +384,6 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Интерфейс"));
                 items.add(UItem.asButton(ID_F_AVATAR, R.drawable.msg_customize, "Форма аватарок", pick(SladkiyFeatures.SHAPE_NAMES, SladkiyFeatures.avatarShape())));
                 items.add(UItem.asCheck(ID_F_COMPACT, "Компактный список чатов").setChecked(SladkiyFeatures.compact()));
-                items.add(UItem.asCheck(ID_F_BOTTOM_BAR, "Панель: Чаты, Контакты, Звонки, Избранное").setChecked(SladkiyFeatures.bottomBar()));
                 items.add(UItem.asCheck(ID_F_GLASS, "Прозрачная шапка и поле ввода в чате").setChecked(SladkiyFeatures.glass()));
                 items.add(UItem.asShadow("С панелью профиль и настройки открываются долгим нажатием на «Избранное». Прозрачность работает, когда включено размытие."));
                 restartHint(items);
@@ -864,22 +862,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_F_GIF_VIDEO: toggle(SladkiyFeatures.GIF_VIDEO, SladkiyFeatures.gifVideo()); return true;
             case ID_F_FIRST_MSG: toggle(SladkiyFeatures.FIRST_MSG, SladkiyFeatures.firstMsg()); return true;
             case ID_F_COMMON_GROUPS: toggle(SladkiyFeatures.COMMON_GROUPS, SladkiyFeatures.commonGroups()); return true;
-            case ID_F_BOTTOM_BAR: toggleRestart(SladkiyFeatures.BOTTOM_BAR, SladkiyFeatures.bottomBar()); return true;
             case ID_F_GLASS: toggle(SladkiyFeatures.GLASS, SladkiyFeatures.glass()); return true;
-            case ID_F_VIBRO_SEND:
-                toggle(SladkiyFeatures.VIBRO_SEND, SladkiyFeatures.bool(SladkiyFeatures.VIBRO_SEND, false));
-                SladkiyFeatures.vibrate(true);
-                return true;
-            case ID_F_VIBRO_RECEIVE:
-                toggle(SladkiyFeatures.VIBRO_RECEIVE, SladkiyFeatures.bool(SladkiyFeatures.VIBRO_RECEIVE, false));
-                SladkiyFeatures.vibrate(false);
-                return true;
-            case ID_F_VIBRO_POWER:
-                choose("Сила вибрации", SladkiyFeatures.VIBRO_NAMES, w -> {
-                    SladkiyFeatures.put(SladkiyFeatures.VIBRO_POWER, w);
-                    SladkiyFeatures.vibrate(true);
-                });
-                return true;
             case ID_F_WORD_FX: toggle(SladkiyFeatures.WORD_FX, SladkiyFeatures.wordFx()); return true;
             case ID_F_FX_TEST:
                 choose("Какой эффект", new String[]{"Салют", "Сердечки", "Конфетти", "Снегопад"}, w -> {
@@ -903,6 +886,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_ANIM_SET: choose("Готовый набор", ANIM_SETS, this::applyAnimSet); return true;
             case ID_CASCADE: toggle(SladkiyFeatures.CASCADE, SladkiyFeatures.cascade()); return true;
             case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
+            case ID_LOOK: presentFragment(new SladkiyLookActivity()); return true;
+            case ID_FIND: presentFragment(new SladkiyFindActivity(0)); return true;
+            case ID_RULES: presentFragment(new SladkiyRulesActivity()); return true;
+            case ID_VIBRATION: presentFragment(new SladkiyVibrationActivity()); return true;
             case ID_YEAR: presentFragment(new SladkiyYearActivity()); return true;
             case ID_LIVE_BG: toggle(org.telegram.messenger.SladkiyLive.KEY, SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)); return true;
             case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;

@@ -364,9 +364,9 @@ public class SladkiyExtras {
     // ===================== пузыри =====================
 
     public static final String[] BUBBLE_ALPHA_NAMES = {"100%", "90%", "80%", "70%", "60%"};
-    private static final int[] BUBBLE_ALPHAS = {255, 230, 204, 178, 153};
+    static final int[] BUBBLE_ALPHAS = {255, 230, 204, 178, 153};
     public static final String[] RADIUS_NAMES = {"Квадратные (4)", "Чуть скруглённые (10)", "Обычные (17)", "Круглые (24)", "Очень круглые (30)"};
-    private static final int[] RADII = {4, 10, 17, 24, 30};
+    static final int[] RADII = {4, 10, 17, 24, 30};
     private static int bubbleAlphaCache = -1;
 
     public static int bubbleAlpha() {
