@@ -1,0 +1,122 @@
+name: Собрать SladkiyGram для Windows
+
+# Программа — окно с нашей веб-версией (Tauri из telegram-tt), поэтому обновляется вместе с сайтом сама.
+# Пересобирать нужно, только если менялась папка tauri в патче веба. Из рабочей ветки собирает и проверяет, но не выкладывает.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, 'claude/**' ]
+    paths: [ '.github/workflows/desktop.yml', 'web/desktop/**' ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      BASE_URL: https://spirtiii.github.io/SladkiygrammTG/
+      APP_TITLE: SladkiyGram
+    steps:
+      - name: Скачать мод
+        uses: actions/checkout@v4
+
+      - name: Скачать Telegram Web A
+        run: |
+          git config --global core.autocrlf false
+          git clone https://github.com/Ajaxy/telegram-tt tt
+          cd tt
+          git checkout "$(tr -d '\r' < ../web/UPSTREAM)"
+          git -C .. show HEAD:web/sladkiy-web.patch > ../web.patch
+          git apply --binary ../web.patch
+
+      - name: Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable && rustc --version
+
+      - name: Кэш Rust
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            tt/tauri/target
+          key: tauri-${{ hashFiles('tt/tauri/Cargo.lock') }}
+
+      - name: Сборка
+        run: |
+          cd tt
+          echo "{\"build\":{\"frontendDist\":\"$BASE_URL\",\"devUrl\":null}}" > ../tauri-extra.json
+          npx -y @tauri-apps/cli@2.12.6 build --bundles nsis --config ../tauri-extra.json
+          mkdir -p ../out
+          cp tauri/target/release/bundle/nsis/*-setup.exe ../out/SladkiyGram-Setup.exe
+          ls -l ../out
+
+      - name: Установить и запустить
+        shell: pwsh
+        run: |
+          Start-Process out/SladkiyGram-Setup.exe -ArgumentList '/S' -Wait
+          $exe = "$env:LOCALAPPDATA\SladkiyGram\SladkiyGram.exe"
+          if (-not (Test-Path $exe)) { throw "Не установилось: $exe" }
+          if (Test-Path 'HKCU:\Software\Classes\tg') { throw 'Забрали ссылки tg:// у обычного Telegram' }
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9222'
+          Start-Process $exe
+          mkdir check | Out-Null; Copy-Item web/desktop/check.mjs check; cd check
+          npm init -y | Out-Null; npm install --no-audit --no-fund playwright-core@1.56.1 | Out-Null
+          node check.mjs
+          if ($LASTEXITCODE) { throw 'Проверка страницы не прошла' }
+
+      - name: Окно, значок и повторный запуск
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA\SladkiyGram\SladkiyGram.exe"
+          function Win { Get-Process SladkiyGram -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen(0, 0, 0, 0, $bmp.Size)
+          $bmp.Save("$pwd\check\desktop.png")
+          "Заголовок: $((Win).MainWindowTitle)"
+          (Win).CloseMainWindow() | Out-Null; Start-Sleep 4
+          if (Win) { throw 'Окно не спряталось' }
+          if (-not (Get-Process SladkiyGram -ErrorAction SilentlyContinue)) { throw 'Программа закрылась целиком' }
+          Start-Process $exe; Start-Sleep 6
+          if (-not (Win)) { throw 'Повторный запуск не показал окно' }
+          "Спряталось и вернулось"
+
+      - name: Снимки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check
+          path: check/*.png
+          if-no-files-found: ignore
+
+      - name: Сохранить программу
+        uses: actions/upload-artifact@v4
+        with:
+          name: SladkiyGram-Setup
+          path: out/SladkiyGram-Setup.exe
+
+      # Не latest: по последнему релизу приложение на Android ищет себе обновление
+      - name: Выложить в Releases
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows
+          target_commitish: ${{ github.sha }}
+          name: SladkiyGram для Windows
+          body_path: web/desktop/notes.md
+          files: out/SladkiyGram-Setup.exe
+          make_latest: 'false'
