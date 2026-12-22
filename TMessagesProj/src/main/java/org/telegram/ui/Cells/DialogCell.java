@@ -1099,6 +1099,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         canvas.restore();
     }
 
+    /** SladkiyGram: украшение темы, только у чатов в обычном списке. */
+    private int sgDecor() {
+        return parentFragment != null && isDialogCell && !isTopic && currentDialogFolderId == 0 && currentDialogId != 0 && parentFragment.sgIsHome() ? org.telegram.messenger.SladkiyHome.decor() : 0;
+    }
+
     private int getCollapsedHeight() {
         int height = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? heightThreeLines : heightDefault) - 2 * sgCompactShift();
         if (useSeparator || true) {
@@ -4195,6 +4200,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
 
 
+            if (sgDecor() == 2) { // SladkiyGram: рисунок темы под текстом
+                canvas.save();
+                canvas.translate(0, sgCompactShift());
+                org.telegram.messenger.SladkiyHome.behind(canvas, getMeasuredWidth(), getMeasuredHeight(), currentDialogId, LocaleController.isRTL);
+                canvas.restore();
+            }
+
             if (drawNameLock) {
                 setDrawableBounds(Theme.dialogs_lockDrawable, nameLockLeft, nameLockTop);
                 Theme.dialogs_lockDrawable.draw(canvas);
@@ -4880,6 +4892,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         if (animatingArchiveAvatar) {
             canvas.restore();
+        }
+        if (drawAvatar && sgDecor() == 1) { // SladkiyGram: наклейка темы
+            org.telegram.messenger.SladkiyHome.sticker(canvas, storyParams.originalAvatarRect, currentDialogId, LocaleController.isRTL, sgCompactShift());
         }
 
         if (avatarImage.getVisible()) {

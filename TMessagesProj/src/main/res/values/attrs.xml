@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <attr name="sgSplashStripe" format="color" /> <!-- SladkiyGram: полоски конфеты на заставке -->
     <attr name="widgetBackgroundCornerRadius" format="dimension" />
 
     <attr name="widgetPreviewTitle" format="string" />

@@ -22,6 +22,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SladkiyBurst;
 import org.telegram.messenger.SladkiyCandy;
 import org.telegram.messenger.SladkiyFeatures;
+import org.telegram.messenger.SladkiySplashColors;
 import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
@@ -82,8 +83,9 @@ final class SladkiySplash extends FrameLayout {
         super(activity);
         setWillNotDraw(false);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        back.setColor(SladkiyCandy.DARK);
-        iconStripe = candy.stripe;
+        int[] start = SladkiySplashColors.shown(activity); // те же цвета, что у системной заставки
+        back.setColor(start[0]);
+        candy.stripe = iconStripe = start[1];
         text.setColor(0xFFFFFFFF);
         text.setTypeface(AndroidUtilities.bold());
         text.setTextSize(dp(28));
@@ -155,7 +157,7 @@ final class SladkiySplash extends FrameLayout {
                 colors = SladkiyCandy.palette(Theme.getColor(Theme.key_featuredStickers_addButton));
                 wave.setShader(SladkiyCandy.gradient(getWidth(), getHeight(), colors[0], colors[1]));
             }
-            // системная заставка всегда фиолетовая, поэтому полоски перекрашиваются в полёте
+            // системная заставка могла остаться в цвете прошлой темы: полоски перекрашиваются в полёте
             candy.stripe = ColorUtils.blendARGB(iconStripe, colors[2], SladkiyCandy.part(m, 90, land));
         }
 

@@ -6920,6 +6920,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onPause() {
         super.onPause();
         org.telegram.messenger.SladkiyFeatures.onActivityPause(this); // SladkiyGram: размытие в «Недавних»
+        org.telegram.messenger.SladkiySplashColors.update(this); // SladkiyGram: загрузка в цвет темы
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7756,6 +7757,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 return;
             }
             actionBarLayout.animateThemedValues(theme, accentId, nightTheme, instant, calcInBackgroundEnd);
+            AndroidUtilities.runOnUIThread(() -> org.telegram.messenger.SladkiySplashColors.update(this), 800); // SladkiyGram: загрузка в цвет темы
             if (AndroidUtilities.isTablet()) {
                 if (layersActionBarLayout != null) {
                     layersActionBarLayout.animateThemedValues(theme, accentId, nightTheme, instant);

@@ -31,6 +31,7 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/sg_splash_icon</item>
         <item name="android:windowSplashScreenAnimationDuration">@integer/splash_screen_duration</item>
         <item name="android:windowSplashScreenBackground">#241442</item>
+        <item name="sgSplashStripe">#8a4ce8</item>
     </style>
 
     <style name="Theme.TMessages" parent="Theme.AppCompat.Light">

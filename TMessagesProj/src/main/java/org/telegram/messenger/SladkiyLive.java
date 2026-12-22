@@ -36,7 +36,11 @@ public class SladkiyLive {
 
     /** Включено пользователем, а анимации не выключены в системе и в экономии заряда. */
     public static boolean enabled() {
-        return SladkiyFeatures.bool(KEY, true) && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND) && SladkiyBurst.allowed();
+        return SladkiyFeatures.bool(KEY, true) && allowed();
+    }
+
+    private static boolean allowed() {
+        return LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND) && SladkiyBurst.allowed();
     }
 
     // ---------- что оживает ----------
@@ -177,7 +181,10 @@ public class SladkiyLive {
     private final RectF to = new RectF();
     private final Rect from = new Rect();
 
+    private float lights = 1, objects = 1; // на главном экране рисунок приглушён, и живой слой тоже
+
     private void spot(Canvas canvas, int color, double x, double y, double rx, double ry, double alpha, boolean flat) {
+        alpha *= flat ? objects : lights;
         if (alpha <= 0.01) return;
         light.setColor(color);
         light.setAlpha((int) (255 * Math.min(1, alpha)));
@@ -197,7 +204,7 @@ public class SladkiyLive {
         canvas.scale((float) (flipped ? -k : k), (float) k);
         from.set(c[0], c[1], c[0] + c[2], c[1] + c[3]);
         to.set(-c[2] / 2f, -c[3] / 2f, c[2] / 2f, c[3] / 2f);
-        image.setAlpha((int) (255 * alpha));
+        image.setAlpha((int) (255 * alpha * objects));
         canvas.drawBitmap(life.strip, from, to, image);
         canvas.restore();
     }
@@ -220,9 +227,25 @@ public class SladkiyLive {
 
     /** Вызывается сразу после рисунка темы, пока действует его обрезка. */
     public void draw(View parent, Canvas canvas, Drawable wallpaper) {
-        if (!(wallpaper instanceof SladkiyThemes.Art) || !enabled()) return;
+        if (wallpaper instanceof SladkiyThemes.Art && enabled()) play(parent, canvas, wallpaper);
+    }
+
+    /** За списком чатов: рисунок прикрыт цветом фона на долю {@code veil}. */
+    void drawBehind(View parent, Canvas canvas, Drawable wallpaper, float veil) {
+        if (!allowed()) return;
+        objects = Math.min(1, (1 - veil) * 1.25f);
+        lights = Math.min(1, (1 - veil) * 2.1f);
+        play(parent, canvas, wallpaper);
+    }
+
+    private void play(View parent, Canvas canvas, Drawable wallpaper) {
+        view = parent;
         Life life = life(((SladkiyThemes.Art) wallpaper).theme.art, parent);
-        if (life == null) return;
+        if (life == null) { // ещё читается с диска
+            parent.removeCallbacks(again);
+            parent.postDelayed(again, 100);
+            return;
+        }
         long now = SystemClock.elapsedRealtime();
         if (life != drawn) {
             drawn = life;
@@ -238,7 +261,6 @@ public class SladkiyLive {
         frame(canvas, life, 100 + (now - started) / 1000.0, dt);
         canvas.restore();
         // один таймер на чат: лишние перерисовки фона не должны его умножать
-        view = parent;
         parent.removeCallbacks(again);
         parent.postDelayed(again, FRAME_MS);
     }
@@ -308,7 +330,7 @@ public class SladkiyLive {
         double grow = 8, period = 15 + 8 * hash(i, 3), s = (t + period * hash(i, 4)) % period, most = thick * 1.5;
         double away = s - grow; // сколько секунд назад упала капля
         float length = (float) (away < 0 ? most * Math.pow(s / grow, 2) : most * Math.exp(-7 * away));
-        image.setAlpha(255);
+        image.setAlpha((int) (255 * objects));
         if (length > 0.5f) {
             int[] c = life.cells[(int) p[5]];
             from.set(c[0], c[1], c[0] + c[2], c[1] + 2);

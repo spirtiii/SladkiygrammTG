@@ -970,10 +970,7 @@ public class SladkiyFeatures {
             a.backgroundGradientOverrideColor2 = shade(bg, 0.04f, night);
             a.backgroundGradientOverrideColor3 = shade(bg, 0.1f, night);
         }
-        info.setCurrentAccentId(night ? THEME_NIGHT_ID : THEME_DAY_ID);
-        Theme.saveThemeAccents(info, true, false, true, false);
-        Theme.switchThemeWithReveal(info, false, night ? THEME_NIGHT_ID : THEME_DAY_ID, from);
-        MessagesController.getGlobalMainSettings().edit().putInt("sladkiy_theme", night ? THEME_NIGHT_ID : THEME_DAY_ID).apply();
+        SladkiyThemes.switchTo(night ? THEME_NIGHT_ID : THEME_DAY_ID, from);
     }
 
     // ===================== мелочи =====================

@@ -7,6 +7,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
 import org.telegram.messenger.SladkiyEdits;
 import org.telegram.messenger.SladkiyFeatures;
+import org.telegram.messenger.SladkiyHome;
 import org.telegram.messenger.SladkiyPet;
 import org.telegram.messenger.SladkiyExtras;
 import org.telegram.messenger.SladkiyJs;
@@ -106,12 +107,14 @@ public class SladkiySettingsActivity extends UniversalFragment {
     private static final int ID_DELIVERY = 200, ID_NOTIFICATIONS = 201, ID_MATERIAL = 202, ID_CAM_PHOTO = 203, ID_CAM_ROUND = 204,
             ID_DOUBLE_TAP = 205, ID_SUMMARY = 206, ID_SPLASH = 207, ID_TEMPLATE_ADD = 208,
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
-            ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222;
+            ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
+            ID_HOME_ART = 223, ID_HOME_DECOR = 224;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
     private org.telegram.ui.Components.SladkiyAnimPreview animPreview;
     private org.telegram.ui.Components.SladkiyThemePicker themePicker;
+    private org.telegram.ui.Components.SladkiyHomePreview homePreview;
 
     // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
     private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
@@ -374,8 +377,18 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 }
                 themePicker.refresh();
                 items.add(UItem.asCustom(themePicker, org.telegram.ui.Components.SladkiyThemePicker.HEIGHT));
-                items.add(UItem.asCheck(ID_LIVE_BG, "Живой фон темы").setChecked(SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)));
-                items.add(UItem.asShadow("Гирлянда мигает, карамель стекает, звёзды мерцают. В режиме энергосбережения фон замирает сам."));
+                items.add(UItem.asShadow(null));
+                items.add(UItem.asHeader("Живые обои и украшения"));
+                boolean sweet = org.telegram.messenger.SladkiyThemes.hasArt();
+                if (sweet) {
+                    if (homePreview == null) homePreview = new org.telegram.ui.Components.SladkiyHomePreview(getContext());
+                    items.add(UItem.asCustom(homePreview, org.telegram.ui.Components.SladkiyHomePreview.HEIGHT));
+                }
+                items.add(UItem.asButton(ID_HOME_ART, R.drawable.msg_photos, "Обои на главном экране", SladkiyHome.ART_NAMES[SladkiyHome.art()]));
+                items.add(UItem.asButton(ID_HOME_DECOR, R.drawable.msg_sticker, "Украшения у чатов", SladkiyHome.DECOR_NAMES[SladkiyHome.decor()]));
+                items.add(UItem.asCheck(ID_LIVE_BG, "Живые обои в чатах").setChecked(SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)));
+                items.add(UItem.asShadow(sweet ? "У каждой темы своё: шоколадки, облака, мандарины. В режиме энергосбережения обои замирают сами."
+                        : "Обои и украшения есть у сладких тем. Выбери одну из них выше, и они появятся."));
                 if (SladkiyMonet.supported()) {
                     items.add(UItem.asButton(ID_MATERIAL, R.drawable.msg_photo_settings, "Material You", SladkiyMonet.active() ? "включена" : "цвета обоев"));
                 }
@@ -891,6 +904,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_RULES: presentFragment(new SladkiyRulesActivity()); return true;
             case ID_VIBRATION: presentFragment(new SladkiyVibrationActivity()); return true;
             case ID_YEAR: presentFragment(new SladkiyYearActivity()); return true;
+            case ID_HOME_ART: choose("Обои на главном экране", SladkiyHome.ART_NAMES, i -> SladkiyHome.set(SladkiyHome.KEY_ART, i)); return true;
+            case ID_HOME_DECOR: choose("Украшения у чатов", SladkiyHome.DECOR_NAMES, i -> SladkiyHome.set(SladkiyHome.KEY_DECOR, i)); return true;
             case ID_LIVE_BG: toggle(org.telegram.messenger.SladkiyLive.KEY, SladkiyFeatures.bool(org.telegram.messenger.SladkiyLive.KEY, true)); return true;
             case ID_PRESS: toggle(SladkiyFeatures.PRESS, SladkiyFeatures.pressBounce()); return true;
             case ID_CT_DARK: toggle("ctDark", SladkiyFeatures.customThemeDark()); return true;
