@@ -127,9 +127,9 @@ def center():
     for i, q in enumerate(P): feed(dot=q); r.append(spot(f'dot{i}'))
     kx = (r[1][0] - r[0][0]) / (P[1][0] - P[0][0]); ky = (r[1][1] - r[0][1]) / (P[1][1] - P[0][1]); cx, cy = P[0][0] - r[0][0] / kx, P[0][1] - r[0][1] / ky; size = 2 / abs(ky); print('середина', cx, cy, 'размер', size, 2 / abs(kx) * asp, flush=True); feed(doll=[cx, cy, size * 1.04])
 def masks():
-    chat(MAR); p.do('mask', 0); p.do('round', 0); time.sleep(9); p.shot('round0'); center(); p.shot('round1'); p.do('mask', 7); time.sleep(8); p.shot('round7'); p.do('picker'); time.sleep(4); p.shot('round8')
+    chat(MAR); p.do('mask', 0); p.do('round', 0); time.sleep(9); p.do('long'); p.shot('round0'); center(); p.shot('round1'); p.do('mask', 7); time.sleep(8); p.shot('round7'); p.do('gl'); p.do('picker'); time.sleep(4); p.shot('round8')
     order = [7, 14, 10, 1, 18, 15, 20, 13, 4, 16]
-    p.rec('masks', .55 * len(order) + .3, [at(.55 * i, 'mask', m) for i, m in enumerate(order)], 6, REAL); p.shot('round2')
+    p.rec('masks', .55 * len(order) + .3, [at(.55 * i, 'mask', m) for i, m in enumerate(order)], 6, REAL); p.shot('round2'); p.do('gl')
     p.do('picker'); time.sleep(2)
     for m in (7, 14, 10, 18, 15, 20, 21, 11, 12, 19):
         p.do('mask', m); time.sleep(4); p.rec(f'm{m}', 1.6, k=6, real=REAL); p.shot(f'm{m}')

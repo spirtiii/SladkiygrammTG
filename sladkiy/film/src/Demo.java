@@ -220,6 +220,8 @@ public class Demo {
             case "sent": { // отправленное без сети помечаем доставленным
                 ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); int n = 0; for (View v : o) if (v instanceof ChatMessageCell && ((ChatMessageCell) v).getMessageObject().messageOwner.send_state != 0) { ((ChatMessageCell) v).getMessageObject().messageOwner.send_state = 0; v.invalidate(); n++; } return "" + n; }
             case "round": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); ((ChatActivityEnterView.ChatActivityEnterViewDelegate) get(e, "delegate")).needStartRecordVideo(Integer.parseInt(arg), true, 0, 0, 0, 0, 0); return null; }
+            case "long": { Object t = get(get(chat(), "chatActivityEnterView"), "recordTimerView"); set(t, "stoppedInternal", true); return "без минуты"; }
+            case "gl": { String r = GL.toString(); GL.setLength(0); return r; }
             case "picker": { Object v = get(chat(), "instantCameraView"); ((SladkiyCameraPicker) get(v, "sgPicker")).toggle(); return v.getClass().getSimpleName(); }
             case "mask": SladkiyFeatures.put(SladkiyCamera.KEY_MASK, Integer.parseInt(arg)); redraw(); return SladkiyCamera.MASKS[Integer.parseInt(arg)];
             case "filter": SladkiyFeatures.put(SladkiyCamera.KEY_FILTER, Integer.parseInt(arg)); redraw(); return SladkiyCamera.FILTERS[Integer.parseInt(arg)];
@@ -240,5 +242,42 @@ public class Demo {
             case "sweep": MessagesStorage.getInstance(A).getStorageQueue().postRunnable(() -> {}); return null;
         }
         return "нет команды " + cmd;
+    }
+
+    // ---------- маска в виртуальном телефоне ----------
+    // Его программный GLES отдаёт чёрный кадр из glCopyTexImage2D, поэтому кадр камеры берём через память. Рисует маску сам движок приложения.
+    static final StringBuffer GL = new StringBuffer();
+    static final HashMap<Long, java.nio.ByteBuffer> MEM = new HashMap<>();
+    static int glCount, glAfter;
+
+    static String dot(int w, int h) {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocateDirect(4); android.opengl.GLES20.glReadPixels(w / 2, h / 2, 1, 1, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, b);
+        return (b.get(0) & 255) + "," + (b.get(1) & 255) + "," + (b.get(2) & 255) + "," + (b.get(3) & 255);
+    }
+
+    @SuppressWarnings("unchecked")
+    public static int copy(Object overlay, int w, int h) {
+        try {
+            int old = android.opengl.GLES20.glGetError(); boolean say = glCount++ % 25 < 2; ArrayList<int[]> frames = (ArrayList<int[]>) get(overlay, "frames"); int[] f = null; for (int[] one : frames) if (one[0] == w && one[1] == h) f = one;
+            java.nio.ByteBuffer b = MEM.get(((long) w << 32) + h); if (b == null) MEM.put(((long) w << 32) + h, b = java.nio.ByteBuffer.allocateDirect(w * h * 4).order(java.nio.ByteOrder.nativeOrder()));
+            b.position(0); android.opengl.GLES20.glReadPixels(0, 0, w, h, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, b); b.position(0); int e1 = android.opengl.GLES20.glGetError();
+            android.opengl.GLES20.glActiveTexture(android.opengl.GLES20.GL_TEXTURE0);
+            if (f == null) {
+                int[] id = new int[1]; android.opengl.GLES20.glGenTextures(1, id, 0); android.opengl.GLES20.glBindTexture(android.opengl.GLES20.GL_TEXTURE_2D, id[0]);
+                android.opengl.GLES20.glTexParameteri(3553, android.opengl.GLES20.GL_TEXTURE_MIN_FILTER, android.opengl.GLES20.GL_LINEAR); android.opengl.GLES20.glTexParameteri(3553, android.opengl.GLES20.GL_TEXTURE_MAG_FILTER, android.opengl.GLES20.GL_LINEAR);
+                android.opengl.GLES20.glTexParameteri(3553, android.opengl.GLES20.GL_TEXTURE_WRAP_S, android.opengl.GLES20.GL_CLAMP_TO_EDGE); android.opengl.GLES20.glTexParameteri(3553, android.opengl.GLES20.GL_TEXTURE_WRAP_T, android.opengl.GLES20.GL_CLAMP_TO_EDGE);
+                android.opengl.GLES20.glTexImage2D(3553, 0, android.opengl.GLES20.GL_RGBA, w, h, 0, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, b); frames.add(f = new int[]{w, h, id[0]});
+            } else { android.opengl.GLES20.glBindTexture(android.opengl.GLES20.GL_TEXTURE_2D, f[2]); android.opengl.GLES20.glTexSubImage2D(3553, 0, 0, 0, w, h, android.opengl.GLES20.GL_RGBA, android.opengl.GLES20.GL_UNSIGNED_BYTE, b); }
+            if (say) GL.append(" | кадр ").append(w).append("x").append(h).append(" точка ").append(dot(w, h)).append(" ошибки ").append(old).append("/").append(e1).append("/").append(android.opengl.GLES20.glGetError());
+            return f[2];
+        } catch (Throwable e) { GL.append(" | копия: ").append(e); return 0; }
+    }
+
+    public static void after(Object engine, int w, int h) {
+        if (glAfter++ % 25 >= 2) return;
+        try {
+            int err = android.opengl.GLES20.glGetError(); String shown = dot(w, h); android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, (Integer) get(engine, "canvasFrame")); String canvas = dot(w, h); android.opengl.GLES20.glBindFramebuffer(android.opengl.GLES20.GL_FRAMEBUFFER, 0);
+            GL.append(" | маска: экран ").append(shown).append(" холст ").append(canvas).append(" лиц ").append(((java.util.List<?>) get(engine, "faces")).size()).append(" ошибка ").append(err);
+        } catch (Throwable e) { GL.append(" | после: ").append(e); }
     }
 }

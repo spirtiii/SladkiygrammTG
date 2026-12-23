@@ -28,6 +28,10 @@ const ready=new Promise(ok=>Java.perform(()=>{
     const D=Java.use(R+'Diagnostics'); D.log.implementation=function(m){ if(logs++<60) say('кружок',m); return this.log(m) }; D.error.implementation=function(m,e){ say('кружок ОШИБКА '+m,e); return this.error(m,e) };
     const C=Java.use(R+'CameraController'); C.onFirstFrameTimeout.implementation=function(){ say('кружок','не торопим') }; C.reportError.implementation=function(e){ say('камера',e) };
     const G=Java.use(R+'GlProcessor'); G.reportError.implementation=function(e){ say('рисование',e) };
+    const Dm=Java.use('sgfilm.Demo'), O=Java.use('org.telegram.messenger.SladkiyCamera$GlOverlay'), E=Java.use('org.telegram.messenger.SladkiyMaskEngine'), B=Java.use(R+'Session$Builder');
+    O.copyFrame.implementation=function(w,h){ return Dm.copy(this,w,h) };
+    E.render.implementation=function(i,t,w,h,time,to){ this.render(i,t,w,h,time,to); if(to===0) Dm.after(this,w,h) };
+    B.build.implementation=function(){ this.maximumDurationMs.value=int64(3600000); return this.build() };
     const V=Java.use(R+'CodecRecorder'); V.reportError.implementation=function(e){ say('кодек',e) };
   }
   ok();
