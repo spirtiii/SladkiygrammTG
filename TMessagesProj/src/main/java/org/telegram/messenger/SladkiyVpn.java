@@ -112,6 +112,14 @@ public final class SladkiyVpn {
     static void init() {
         if (inited) return;
         inited = true;
+        try {
+            start();
+        } catch (Throwable e) { // без VPN приложение всё равно должно открыться
+            FileLog.e(e);
+        }
+    }
+
+    private static void start() {
         store();
         ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
             @Override

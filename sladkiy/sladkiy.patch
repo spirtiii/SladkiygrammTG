@@ -264217,10 +264217,10 @@ index 00000000..d0c7ed85
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyVpn.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyVpn.java
 new file mode 100644
-index 00000000..cdc806a1
+index 00000000..12b15efb
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyVpn.java
-@@ -0,0 +1,892 @@
+@@ -0,0 +1,900 @@
 +package org.telegram.messenger;
 +
 +import android.content.ComponentName;
@@ -264335,6 +264335,14 @@ index 00000000..cdc806a1
 +    static void init() {
 +        if (inited) return;
 +        inited = true;
++        try {
++            start();
++        } catch (Throwable e) { // без VPN приложение всё равно должно открыться
++            FileLog.e(e);
++        }
++    }
++
++    private static void start() {
 +        store();
 +        ForegroundDetector.getInstance().addListener(new ForegroundDetector.Listener() {
 +            @Override
