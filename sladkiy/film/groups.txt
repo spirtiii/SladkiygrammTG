@@ -1,8 +1,1 @@
-themes1
-themes2
-home
-vpn
-camera
-camera-real
-camera-hd
 windows
