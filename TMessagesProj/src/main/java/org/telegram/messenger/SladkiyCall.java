@@ -4,9 +4,6 @@ import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
-import android.media.MediaCodec;
-import android.media.MediaExtractor;
-import android.media.MediaFormat;
 import android.os.SystemClock;
 
 import org.telegram.messenger.voip.VoIPService;
@@ -156,46 +153,14 @@ public class SladkiyCall {
     }
 
     /** OGG из ресурсов → звук целиком в памяти, это не больше семи секунд. */
+
     private static short[] decode(int res) {
-        MediaExtractor ex = new MediaExtractor();
-        MediaCodec codec = null;
         try (AssetFileDescriptor fd = ApplicationLoader.applicationContext.getResources().openRawResourceFd(res)) {
-            ex.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
-            MediaFormat format = ex.getTrackFormat(0);
-            ex.selectTrack(0);
-            codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME));
-            codec.configure(format, null, null, 0);
-            codec.start();
-            short[] out = new short[RATE * 8];
-            int size = 0;
-            boolean fed = false;
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            for (long until = SystemClock.elapsedRealtime() + 3000; SystemClock.elapsedRealtime() < until; ) {
-                int in = fed ? -1 : codec.dequeueInputBuffer(5000);
-                if (in >= 0) {
-                    int n = ex.readSampleData(codec.getInputBuffer(in), 0);
-                    fed = n < 0;
-                    codec.queueInputBuffer(in, 0, Math.max(0, n), fed ? 0 : ex.getSampleTime(), fed ? MediaCodec.BUFFER_FLAG_END_OF_STREAM : 0);
-                    ex.advance();
-                }
-                int o = codec.dequeueOutputBuffer(info, 5000);
-                if (o < 0) continue;
-                ByteBuffer b = codec.getOutputBuffer(o);
-                b.position(info.offset);
-                ShortBuffer s = b.order(ByteOrder.nativeOrder()).asShortBuffer();
-                int n = Math.min(info.size / 2, out.length - size);
-                s.get(out, size, n);
-                size += n;
-                codec.releaseOutputBuffer(o, false);
-                if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
-            }
-            return size > 0 ? Arrays.copyOf(out, size) : null;
+            SladkiyPcm sound = SladkiyPcm.decode(fd, 8);
+            return sound == null ? null : sound.data;
         } catch (Throwable e) {
             FileLog.e(e);
             return null;
-        } finally {
-            ex.release();
-            if (codec != null) codec.release();
         }
     }
 }

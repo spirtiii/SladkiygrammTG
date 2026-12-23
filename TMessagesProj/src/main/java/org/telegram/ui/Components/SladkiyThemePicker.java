@@ -48,6 +48,10 @@ public class SladkiyThemePicker extends LinearLayout {
             card.setTag(theme);
             row.addView(card, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
         }
+        while (row != null && row.getChildCount() > 1 && row.getChildCount() < COLUMNS) { // неполный ряд не растягиваем
+            View gap = new View(context);
+            row.addView(gap, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+        }
     }
 
     public void setOnPick(Runnable onPick) {

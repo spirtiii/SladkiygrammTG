@@ -23,7 +23,7 @@ vec3 metal(vec3 c, vec3 n) {
 `;
 
 module.exports = {
-  /** Кадр с искажениями: до восьми пузырей x, y, радиус, сила. */
+  /** Кадр с искажениями: до двенадцати пузырей x, y, радиус, сила. */
   frame: [`
 attribute vec2 aPos;
 varying vec2 vUv;
@@ -32,10 +32,10 @@ void main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }
 varying vec2 vUv;
 uniform sampler2D uFrame;
 uniform vec2 uSize;
-uniform vec4 uWarp[8];
+uniform vec4 uWarp[12];
 void main() {
   vec2 p = vUv * uSize;
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < 12; i++) {
     vec4 w = uWarp[i];
     if (w.z > 0.0) {
       vec2 d = p - w.xy;

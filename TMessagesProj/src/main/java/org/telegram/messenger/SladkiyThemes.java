@@ -95,6 +95,18 @@ public class SladkiyThemes {
                     0xFFFFFBFA, 0xFFFFF1F0, 0xFFFFE4E2, 0xFFF6D4D3, 0xFF41141A, 0xFF875C60),
             new Sweet(82, "autumn", "Осенний лес", false, 0xFFA2421A, 0xFFAB4A1C, 0xFF7F3A22, 0xFFFFE2CC, 0xFFFFFFFF,
                     0xFFFFFDF8, 0xFFFBF3E6, 0xFFF5E7D0, 0xFFE9D8BC, 0xFF38220F, 0xFF7D6449),
+            new Sweet(83, "watermelon", "Арбуз", false, 0xFF14703C, 0xFFD23350, 0xFFAD1F42, 0xFFFFDFE3, 0xFFFFFFFF,
+                    0xFFF8FEFB, 0xFFE9F8F2, 0xFFD6F1E6, 0xFFC6E6DA, 0xFF10352A, 0xFF4A7265),
+            new Sweet(84, "lavender", "Лаванда", false, 0xFF6A3FB4, 0xFF7A52C2, 0xFF5F3BA3, 0xFFEBE0FF, 0xFFFFFFFF,
+                    0xFFFDFBFF, 0xFFF5EFFD, 0xFFEBE0FA, 0xFFDFD0F2, 0xFF2A1B47, 0xFF6C5E8D),
+            new Sweet(85, "cotton", "Сладкая вата", false, 0xFF3A5FC0, 0xFFC23A88, 0xFF8448BC, 0xFFFFE2F3, 0xFFFFFFFF,
+                    0xFFFFFBFE, 0xFFFBF1FA, 0xFFF5E4F5, 0xFFEBD6EC, 0xFF371B40, 0xFF7A5F87),
+            new Sweet(86, "matcha", "Матча", false, 0xFF546D18, 0xFF617D28, 0xFF48641F, 0xFFEFF7D5, 0xFFFFFFFF,
+                    0xFFFEFDF6, 0xFFF6F4E2, 0xFFEBEBCC, 0xFFDFE0BB, 0xFF2B3212, 0xFF696E47),
+            new Sweet(87, "tokyo", "Ночной Токио", true, 0xFFFF907B, 0xFFC23A56, 0xFF6A34A0, 0xFFFFE0E6, 0xFF2A1A4A,
+                    0xFF0B0920, 0xFF140F2E, 0xFF2A1E50, 0xFF32265A, 0xFFF7EFFC, 0xFFAB9ECB),
+            new Sweet(88, "desert", "Звёздная пустыня", true, 0xFFF4C27A, 0xFFA85A2E, 0xFF7C3F52, 0xFFFFE6CD, 0xFF2C2347,
+                    0xFF0C0D22, 0xFF15152F, 0xFF2A2548, 0xFF332C52, 0xFFFAF2EA, 0xFFAEA3C0),
     };
 
     /** Вызывается из Theme.java при создании встроенных тем Day и Night. */
@@ -118,7 +130,7 @@ public class SladkiyThemes {
     }
 
     private static final String KEY = "sladkiy_theme", KEY_KEPT = "sladkiy_theme_kept", KEY_RETURN = "sladkiy_theme_return";
-    private static final int FIRST = 61, LAST = 82; // 71–74 — своя тема и Material You
+    private static final int FIRST = 61, LAST = 88; // 71–74 — своя тема и Material You
 
     /** Номер нашей темы, которая сейчас на экране, 0 — стандартная тема Telegram. */
     public static int currentId() {
@@ -186,6 +198,12 @@ public class SladkiyThemes {
             case 79: return 76;
             case 81: return 65;          // Клубника → Неон
             case 82: return 78;
+            case 83: return 77;          // Арбуз → Океан
+            case 84: return 79;          // Лаванда → Северное сияние
+            case 85: return 87;          // Сладкая вата → Ночной Токио
+            case 86: return 80;          // Матча → Дождливый город
+            case 87: return 85;
+            case 88: return 82;          // Звёздная пустыня → Осенний лес
             case SladkiyFeatures.THEME_DAY_ID: case SladkiyMonet.DAY_ID: return 61;
             default: return 66;
         }
@@ -298,7 +316,7 @@ public class SladkiyThemes {
         return null;
     }
 
-    private static synchronized Bitmap full(Sweet s) {
+    static synchronized Bitmap full(Sweet s) {
         Bitmap b = cachedId == s.id && cached != null ? cached.get() : null;
         if (b == null || b.isRecycled()) {
             b = load(s.art, 1);
