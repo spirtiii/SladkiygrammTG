@@ -4,6 +4,7 @@ import frida, os, re, subprocess, threading, time
 P = 'com.spirtiii.sladkiygram.web'
 OUT = os.path.abspath('out')
 JS = r"""
+let ONLINE=true; const CAMERA=%CAMERA%;
 // Время внутри приложения можно замедлить: виртуальный телефон рисует медленно, а ускоренная потом запись получается плавной
 const st=Memory.alloc(8*40), org=Memory.alloc(16);
 const cm=new CModule(`
@@ -31,7 +32,6 @@ const ready=new Promise(ok=>Java.perform(()=>{
   }
   ok();
 }));
-let ONLINE=true; const CAMERA=%CAMERA%;
 rpc.exports={ pace, run:(c,a)=>ready.then(()=>new Promise(ok=>Java.perform(()=>{ const D=Java.use('sgfilm.Demo'); Java.scheduleOnMainThread(()=>{ let r; try{ r=D.run(c,a) }catch(e){ r='СБОЙ '+e } ok(r) }) }))) };
 """
 
@@ -42,17 +42,38 @@ def adb(c): return sh('adb shell ' + "'" + c.replace("'", "'\\''") + "'")
 
 class Phone:
     def __init__(self): self.s = None; self.stuck = False
+    def alive(self): return subprocess.run(['adb', 'get-state'], capture_output=True, text=True).stdout.strip() == 'device' and adb('getprop sys.boot_completed') == '1' and 'uid=0' in adb('id') and bool(adb('pidof fs'))
+    def revive(self):
+        """Телефон сам перезагрузился: ждём его и снова ставим frida."""
+        print('ТЕЛЕФОН ПЕРЕЗАГРУЗИЛСЯ', flush=True); sh('timeout 90 adb wait-for-device')
+        for _ in range(60):
+            if adb('getprop sys.boot_completed') == '1': break
+            time.sleep(2)
+        sh('adb root'); time.sleep(4); sh('timeout 30 adb wait-for-device'); sh('adb shell "nohup /data/local/tmp/fs -D >/dev/null 2>&1 &"'); time.sleep(3); adb('input keyevent 82'); adb('cmd connectivity airplane-mode enable'); clean_bar()
     def start(self, wait=9):
-        adb(f'am force-stop {P}'); adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(wait); self.attach()
+        for go in range(4):
+            if not self.alive(): self.revive()
+            try:
+                self.k = 1; adb(f'am force-stop {P}'); time.sleep(1); adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(wait)
+                if P not in adb('dumpsys activity activities | grep -m1 topResumedActivity'): print('НЕ НА ЭКРАНЕ', adb('dumpsys activity activities | grep -m1 topResumedActivity'), flush=True); adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(5)
+                self.attach(); self.stuck = False
+                if self.do('stack', quiet=True) != 'НЕ ОТВЕТИЛО' and not self.broken: return True
+            except Exception as e: print('НЕ ЗАПУСТИЛОСЬ', e, flush=True)
+        raise SystemExit('приложение не запускается')
     def spawn(self):
         """Запуск с нуля: время замедляем до первой строчки приложения, чтобы попала заставка."""
         adb(f'am force-stop {P}'); d = frida.get_usb_device(10); self.pid = d.spawn(P); self.attach(self.pid); return d
+    def gone(self, why, crash=None): print('ОТКЛЮЧИЛОСЬ', why, crash and crash.report, flush=True)
+    def said(self, m, _):
+        print('js', m, flush=True)
+        if m.get('type') == 'error': self.broken = True
     def attach(self, pid=0):
-        pid = pid or int(adb(f'pidof {P}').split()[0]); self.s = frida.get_usb_device(10).attach(pid); self.s.on('detached', lambda *a: print('ОТКЛЮЧИЛОСЬ', a, flush=True))
-        self.sc = self.s.create_script(JS.replace('%CAMERA%', 'true' if os.environ.get('GROUP', '').startswith('camera') else 'false')); self.sc.on('message', lambda m, _: print('js', m, flush=True)); self.sc.load(); self.api = self.sc.exports_sync
-    def do(self, cmd, arg='', quiet=False, wait=45):
+        pid = pid or int(adb(f'pidof {P}').split()[0]); self.s = frida.get_usb_device(10).attach(pid); self.s.on('detached', self.gone); self.broken = False
+        self.sc = self.s.create_script(JS.replace('%CAMERA%', 'true' if os.environ.get('GROUP', '').startswith('camera') else 'false')); self.sc.on('message', self.said); self.sc.load(); self.api = self.sc.exports_sync
+    def do(self, cmd, arg='', quiet=False, wait=25):
         box = []; t = threading.Thread(target=lambda: box.append(self._run(cmd, arg)), daemon=True); t.start(); t.join(wait); r = box[0] if box else 'НЕ ОТВЕТИЛО'
-        if r == 'НЕ ОТВЕТИЛО': self.stuck = True
+        if r == 'НЕ ОТВЕТИЛО': # что делает главный поток: без этого зависание не понять
+            self.stuck = True; pid = adb(f'pidof {P}').split(); print('ГЛАВНЫЙ ПОТОК', pid and sh(f"adb shell timeout 15 debuggerd -j {pid[0]} | grep -A 28 '^\"main\"'"), flush=True)
         if not quiet: print(f'> {cmd} {str(arg)[:70]} = {str(r)[:900]}', flush=True)
         return r
     def _run(self, cmd, arg):

@@ -5,21 +5,26 @@ GROUP = sys.argv[1]; MAR, LEO, TIM = 700000002, 700000003, 700000004
 p = Phone()
 
 def begin(theme=None):
-    clean_bar(); p.start(14)
-    p.do('langs'); time.sleep(6); p.do('langs'); time.sleep(2); p.do('ru')
-    for _ in range(12):
-        time.sleep(3)
-        if 'в сети' in p.do('langis'): break
-    adb('cmd connectivity airplane-mode enable')
-    p.do('login'); time.sleep(3); p.start(12); clean_bar(); p.do('online'); p.do('prefs'); p.do('people'); p.do('fill'); p.do('short'); time.sleep(3); p.do('people'); p.do('stack')
+    clean_bar()
+    for go in range(4):
+        p.start(14); p.do('langs'); time.sleep(5); p.do('langs'); time.sleep(2); p.do('ru'); ok = False
+        for _ in range(8):
+            time.sleep(2)
+            if p.stuck: break
+            if 'в сети' in p.do('langis'): ok = True; break
+        if ok and 'true' in str(p.do('login')): break
+        print('ЕЩЁ РАЗ', go, flush=True)
+    else: raise SystemExit('не вошли')
+    adb('cmd connectivity airplane-mode enable'); time.sleep(3); p.start(12); clean_bar(); p.do('online'); p.do('prefs'); p.do('people'); p.do('fill'); p.do('short'); time.sleep(3); p.do('people')
+    if 'MainTabs' not in p.do('stack'): p.start(12); p.do('online'); p.do('people'); p.do('stack')
     if theme: p.do('theme', theme); time.sleep(3)
     p.shot('begin')
 
 def scene(f):
     try: print('=====', f.__name__, flush=True); f()
     except Exception: traceback.print_exc(); p.stuck = True
-    if p.stuck:
-        print('ПЕРЕЗАПУСК после', f.__name__, flush=True); p.stuck = False; p.shot('stuck-' + f.__name__); p.start(12); p.do('online'); p.do('people'); clean_bar()
+    if p.stuck or not p.alive():
+        print('ПЕРЕЗАПУСК после', f.__name__, flush=True); p.shot('stuck-' + f.__name__); p.start(12); p.do('online'); p.do('people'); clean_bar()
 
 def chat(who): p.do('chat', who); time.sleep(3)
 def back(): p.do('back'); time.sleep(2)
@@ -32,7 +37,7 @@ def small(name):
 def again():
     print('ЗАСТЫЛО, запускаем заново', flush=True); p.start(12); p.do('online'); p.do('people'); clean_bar(); chat(LEO)
 def themes(part):
-    names = p.do('themes').split(); half = names[:12] if part == 1 else names[12:]
+    names = p.do('themes').split(); half = names[part * 8 - 8:part * 8]
     chat(LEO); p.shot('short'); last = small('short')
     for i, n in enumerate(half):
         for go in range(2):
@@ -44,6 +49,7 @@ def themes(part):
             w = 'chatListView,chatInputViewsContainer,chatActivityEnterView,actionBar'; p.do('hide', w); time.sleep(1); p.rec('bare-' + n, 1.4); p.shot('bare-' + n); p.do('show', w); time.sleep(1)
 def themes1(): themes(1)
 def themes2(): themes(2)
+def themes3(): themes(3)
 
 # ---------- главный экран, заставка ----------
 def homes():
@@ -66,7 +72,7 @@ def sending():
     p.rec('send', 2, [(.3, lambda: p.tap(x + w / 2, y + h / 2)), at(.6, 'sent'), at(1.2, 'sent')]); p.do('sent'); p.shot('send'); back()
 def effects():
     chat(MAR); p.do('flag', 'wordFx=true')
-    for k in (0, 1, 2, 3, 4): p.rec(f'fx{k}', 1.6, [at(.15, 'effect', k)], 8); p.shot(f'fx{k}')
+    for k in (1, 2, 3, 4): p.rec(f'fx{k}', 1.6, [at(.15, 'effect', k)], 8); p.shot(f'fx{k}')
     back()
 def voices():
     chat(MAR); p.do('voice', MAR); time.sleep(2); p.do('voiceplay'); time.sleep(1); p.rec('voice', 2.4); p.shot('voice'); p.do('cells', 'voice'); p.do('stop'); back()
@@ -80,9 +86,11 @@ def record():
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- экраны мода ----------
-def screens():
+def pages(): screens(('page0', 'page1', 'page3', 'page4', 'page5', 'page6', 'page7', 'page12', 'page14', 'page16'))
+def tools(): screens(('SladkiyRulesActivity', 'SladkiyFindActivity', 'SladkiyYearActivity', 'SladkiyPluginsActivity', 'SladkiyVibrationActivity', 'SladkiyLookActivity'))
+def screens(names):
     p.do('rules'); print(p.do('year')); time.sleep(6)
-    for n in ('page0', 'page1', 'page3', 'page4', 'page5', 'page6', 'page7', 'page12', 'page14', 'page16', 'SladkiyLookActivity', 'SladkiyRulesActivity', 'SladkiyVibrationActivity', 'SladkiyFindActivity', 'SladkiyMusicActivity', 'SladkiyYearActivity', 'SladkiyPluginsActivity'):
+    for n in names:
         p.do('open', n); time.sleep(6 if n != 'SladkiyYearActivity' else 12); p.shot('s-' + n); p.do('text')
         p.rec('s-' + n, 1.8, [(.35, lambda: p.swipe(540, 1600, 540, 700, 5000))], 8); p.shot('s2-' + n); back()
 def ghost():
@@ -140,7 +148,7 @@ def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.rec('tab-' + n, 2, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects, voices, pets, times, record]),
-       'screens': ('space', [screens, ghost, look, lock]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
+ALL = {'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+       'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
