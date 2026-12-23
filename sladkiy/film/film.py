@@ -1,0 +1,69 @@
+"""Пульт съёмки: запускает приложение, кладёт в него придуманные чаты (demo.dex) и пишет экран."""
+import frida, os, re, subprocess, threading, time
+
+P = 'com.spirtiii.sladkiygram.web'
+OUT = os.path.abspath('out')
+JS = r"""
+// Время внутри приложения можно замедлить: виртуальный телефон рисует медленно, а ускоренная потом запись получается плавной
+const st=Memory.alloc(8*40), org=Memory.alloc(16);
+const cm=new CModule(`
+#include <stdint.h>
+typedef struct { long s; long n; } ts; typedef struct { long s; long u; } tv;
+extern int64_t st[]; extern void * org[];
+static int64_t slow(int64_t t,int i){ int64_t k=st[0]; if(k<=0) return t; return st[8+i*2]+(t-st[9+i*2])/k; }
+int my_clock(int id, ts * t){ int r=((int(*)(int,ts*))org[0])(id,t); if(r==0 && (id<2||(id>3&&id<8))){ int64_t v=slow(t->s*1000000000LL+t->n,id); t->s=v/1000000000LL; t->n=v%1000000000LL; } return r; }
+int my_day(tv * t, void * z){ int r=((int(*)(tv*,void*))org[1])(t,z); if(r==0&&t){ int64_t v=slow(t->s*1000000000LL+t->u*1000LL,0); t->s=v/1000000000LL; t->u=(v%1000000000LL)/1000; } return r; }
+void speed(int64_t k){ int i; ts t; int64_t raw[8], cur[8]; for(i=0;i<8;i++){ if(i==2||i==3) continue; ((int(*)(int,ts*))org[0])(i,&t); raw[i]=t.s*1000000000LL+t.n; cur[i]=slow(raw[i],i); } for(i=0;i<8;i++){ st[8+i*2]=cur[i]; st[9+i*2]=raw[i]; } st[0]=k; }
+`,{st,org});
+const C=Module.getExportByName('libc.so','clock_gettime'), G=Module.getExportByName('libc.so','gettimeofday'); let hooked=false;
+const speed=new NativeFunction(cm.speed,'void',['int64']);
+function pace(k){ if(!hooked){ hooked=true; st.writeS64(0); org.writePointer(Interceptor.replaceFast(C,cm.my_clock)); org.add(8).writePointer(Interceptor.replaceFast(G,cm.my_day)); } speed(k); return 'x'+k }
+const ready=new Promise(ok=>Java.perform(()=>{
+  Java.openClassFile('/data/local/tmp/demo.dex').load();
+  const CM=Java.use('org.telegram.tgnet.ConnectionsManager'); CM.getConnectionState.implementation=function(){return ONLINE?3:this.getConnectionState()};
+  const AL=Java.use('org.telegram.messenger.ApplicationLoader'); AL.isNetworkOnline.implementation=function(){return true};
+  ok();
+}));
+let ONLINE=true;
+rpc.exports={ pace, run:(c,a)=>ready.then(()=>new Promise(ok=>Java.perform(()=>{ const D=Java.use('sgfilm.Demo'); Java.scheduleOnMainThread(()=>{ let r; try{ r=D.run(c,a) }catch(e){ r='СБОЙ '+e } ok(r) }) }))) };
+"""
+
+def sh(c, **k):
+    r = subprocess.run(c, shell=True, capture_output=True, text=True, **k); return (r.stdout + r.stderr).strip()
+
+def adb(c): return sh('adb shell ' + "'" + c.replace("'", "'\\''") + "'")
+
+class Phone:
+    def __init__(self): self.s = None
+    def start(self, wait=9):
+        adb(f'am force-stop {P}'); adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(wait); self.attach()
+    def attach(self):
+        pid = int(adb(f'pidof {P}').split()[0]); self.s = frida.get_usb_device(10).attach(pid); self.s.on('detached', lambda *a: print('ОТКЛЮЧИЛОСЬ', a, flush=True))
+        self.sc = self.s.create_script(JS); self.sc.on('message', lambda m, _: print('js', m, flush=True)); self.sc.load(); self.api = self.sc.exports_sync
+    def do(self, cmd, arg='', quiet=False):
+        r = self.api.run(cmd, str(arg))
+        if not quiet: print(f'> {cmd} {str(arg)[:70]} = {str(r)[:900]}', flush=True)
+        return r
+    def shot(self, name): sh(f'adb exec-out screencap -p > {OUT}/{name}.png'); print('снимок', name, flush=True)
+    def tap(self, x, y): adb(f'input tap {int(x)} {int(y)}')
+    def swipe(self, x1, y1, x2, y2, ms=300): adb(f'input swipe {int(x1)} {int(y1)} {int(x2)} {int(y2)} {ms}')
+    def press(self, text, n=0, hold=0):
+        l = [x for x in self.do('find', text, True).split('\n') if x]
+        if len(l) <= n: print('НЕ НАШЁЛ', text, flush=True); return False
+        x, y, w, h = map(int, l[n].split(' ')[0].split(',')); cx, cy = x + w / 2, y + h / 2
+        self.swipe(cx, cy, cx, cy, hold) if hold else self.tap(cx, cy); return True
+    def pace(self, k): return self.api.pace(k)
+    def rec(self, name, sec, acts=None, k=4):
+        """Пишет экран sec секунд времени приложения, а acts — [(когда, что сделать)] — происходят во время записи. k — во сколько раз замедлить."""
+        if getattr(self, 'k', 1) != k: self.pace(k); self.k = k
+        p = subprocess.Popen(['adb', 'shell', f'screenrecord --bit-rate 24000000 --time-limit {int(sec * k + 2)} /sdcard/{name}.mp4']); time.sleep(.7); t = time.time()
+        for when, act in acts or []:
+            time.sleep(max(0, when * k - (time.time() - t)))
+            try: act()
+            except Exception as e: print('СБОЙ', name, e, flush=True)
+        p.wait(); sh(f'adb pull /sdcard/{name}.mp4 {OUT}/{name}-x{k}.mp4; adb shell rm /sdcard/{name}.mp4')
+        print('запись', name, sh(f'ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets,duration,width,height -of csv=p=0 {OUT}/{name}-x{k}.mp4'), flush=True)
+
+def clean_bar():
+    adb('settings put global sysui_demo_allowed 1')
+    for c in ('enter', 'clock -e hhmm 2140', 'battery -e level 100 -e plugged false', 'network -e wifi show -e level 4', 'network -e mobile hide', 'notifications -e visible false'): adb('am broadcast -a com.android.systemui.demo -e command ' + c)

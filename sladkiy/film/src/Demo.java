@@ -1,0 +1,198 @@
+package sgfilm;
+
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.*;
+import android.os.Bundle;
+import android.view.*;
+import android.widget.TextView;
+import org.telegram.messenger.*;
+import org.telegram.tgnet.*;
+import org.telegram.tgnet.tl.TL_update;
+import org.telegram.ui.*;
+import org.telegram.ui.ActionBar.*;
+import org.telegram.ui.Cells.*;
+import org.telegram.ui.Components.*;
+import java.io.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+/** Съёмка ролика: придуманные чаты в настоящем приложении. Сообщения приходят тем же путём, что и с сервера. */
+public class Demo {
+    static final int A = 0;
+    static final long ME = 700000001L;
+    // id, имя, картинка: питомец темы или рисунок темы
+    static final Object[][] PEOPLE = {
+        {700000002L, "Марина", "p:sakura"}, {700000003L, "Лёша", "p:space"}, {700000004L, "Тимур", "p:neon"}, {700000005L, "Мама", "p:strawberry"},
+        {700000006L, "Соня", "p:lavender"}, {700000007L, "Артём", "p:ocean"}, {700000008L, "Даша", "p:halloween"}, {700000009L, "Кирилл", "p:matcha"}};
+    static final long GROUP = 900000001L, GROUP2 = 900000002L;
+
+    static Field field(Class<?> c, String n) throws Exception {
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) try { Field f = k.getDeclaredField(n); f.setAccessible(true); return f; } catch (NoSuchFieldException ignore) {}
+        throw new NoSuchFieldException(c + "." + n);
+    }
+    static Object get(Object o, String n) throws Exception { return field(o instanceof Class ? (Class<?>) o : o.getClass(), n).get(o instanceof Class ? null : o); }
+    static void set(Object o, String n, Object v) throws Exception { field(o instanceof Class ? (Class<?>) o : o.getClass(), n).set(o instanceof Class ? null : o, v); }
+    static Object call(Object o, Class<?> c, String n, Object... a) throws Exception {
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) for (Method m : k.getDeclaredMethods()) if (m.getName().equals(n) && m.getParameterCount() == a.length) { m.setAccessible(true); return m.invoke(o, a); }
+        throw new NoSuchMethodException(c + "." + n);
+    }
+
+    static File out() { File f = new File(ApplicationLoader.applicationContext.getExternalFilesDir(null), "film"); f.mkdirs(); return f; }
+    static Bitmap art(String name) throws Exception { try (InputStream in = ApplicationLoader.applicationContext.getAssets().open("sladkiy_themes/" + name + ".webp")) { return BitmapFactory.decodeStream(in); } }
+    static SladkiyThemes.Sweet sweet(String id) { for (SladkiyThemes.Sweet s : SladkiyThemes.ALL) if (s.art.equals(id)) return s; return null; }
+
+    /** Аватарка: питомец темы на её рисунке. */
+    static Bitmap avatar(String what) throws Exception {
+        String id = what.substring(2); Bitmap b = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888); Canvas c = new Canvas(b); Paint p = new Paint(3);
+        Bitmap w = art(id); int side = w.getWidth(); int y = (w.getHeight() - side) / 3; c.drawBitmap(w, new Rect(0, y, side, y + side), new Rect(0, 0, 320, 320), p);
+        if (what.startsWith("p:")) {
+            Bitmap f = (Bitmap) call(null, SladkiyPet.class, "face", call(null, SladkiyPet.class, "neighbour", id, 0)); if (f != null) c.drawBitmap(f, null, new Rect(30, 40, 290, 300), p);
+        }
+        return b;
+    }
+    static void jpg(Bitmap b, String name) throws Exception {
+        for (int d : new int[]{FileLoader.MEDIA_DIR_CACHE, FileLoader.MEDIA_DIR_IMAGE}) { File f = new File(FileLoader.getDirectory(d), name); f.getParentFile().mkdirs(); try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 93, o); } }
+    }
+    static TLRPC.TL_userProfilePhoto face(long id, String what) throws Exception {
+        TLRPC.TL_userProfilePhoto p = new TLRPC.TL_userProfilePhoto(); p.photo_id = id; p.dc_id = 2;
+        p.photo_small = new TLRPC.TL_fileLocationToBeDeprecated(); p.photo_small.volume_id = -id; p.photo_small.local_id = 'a';
+        p.photo_big = new TLRPC.TL_fileLocationToBeDeprecated(); p.photo_big.volume_id = -id; p.photo_big.local_id = 'c';
+        Bitmap b = avatar(what); jpg(b, -id + "_97.jpg"); jpg(b, -id + "_99.jpg"); return p;
+    }
+    static TLRPC.TL_user person(long id, String name, String what) throws Exception {
+        TLRPC.TL_user u = new TLRPC.TL_user(); u.id = id; u.first_name = name; u.access_hash = id; u.flags = 1 | 2 | 32; u.photo = face(id, what);
+        u.status = new TLRPC.TL_userStatusOnline(); u.status.expires = (int) (System.currentTimeMillis() / 1000) + 86400; u.flags |= 64;
+        if (id != ME) { u.contact = true; u.mutual_contact = true; u.phone = ""; } else { u.self = true; u.phone = "10000000000"; u.flags |= 16; } return u;
+    }
+    static ArrayList<TLRPC.User> users() throws Exception { ArrayList<TLRPC.User> l = new ArrayList<>(); l.add(person(ME, "Я", "a:candy")); for (Object[] p : PEOPLE) l.add(person((Long) p[0], (String) p[1], (String) p[2])); return l; }
+    static ArrayList<TLRPC.Chat> chats() throws Exception {
+        ArrayList<TLRPC.Chat> l = new ArrayList<>(); long[] id = {GROUP, GROUP2}; String[] n = {"Едем на море", "Кино по пятницам"}, w = {"a:sunset", "a:tokyo"};
+        for (int i = 0; i < 2; i++) { TLRPC.TL_chat c = new TLRPC.TL_chat(); c.id = id[i]; c.title = n[i]; c.participants_count = 6; c.date = now(); c.version = 1; c.default_banned_rights = new TLRPC.TL_chatBannedRights(); c.flags = 1 << 18;
+            TLRPC.TL_chatPhoto p = new TLRPC.TL_chatPhoto(); p.photo_id = id[i]; p.dc_id = 2; p.photo_small = new TLRPC.TL_fileLocationToBeDeprecated(); p.photo_small.volume_id = -id[i]; p.photo_small.local_id = 'a'; p.photo_big = new TLRPC.TL_fileLocationToBeDeprecated(); p.photo_big.volume_id = -id[i]; p.photo_big.local_id = 'c';
+            Bitmap b = avatar(w[i]); jpg(b, -id[i] + "_97.jpg"); jpg(b, -id[i] + "_99.jpg"); c.photo = p; l.add(c); }
+        return l;
+    }
+    static int now() { return (int) (System.currentTimeMillis() / 1000); }
+
+    static int next() { android.content.SharedPreferences p = ApplicationLoader.applicationContext.getSharedPreferences("film", 0); int n = p.getInt("id", 1000) + 1; p.edit().putInt("id", n).commit(); return n; }
+    /** dialog > 0 — человек, < 0 — группа. from 0 — я. */
+    static TLRPC.TL_message msg(long dialog, long from, String text, int date) {
+        TLRPC.TL_message m = new TLRPC.TL_message(); m.id = next(); m.message = text; m.date = date; m.out = from == 0; m.flags = 256 | (m.out ? 2 : 0);
+        m.from_id = new TLRPC.TL_peerUser(); m.from_id.user_id = m.out ? ME : from; if (dialog > 0) { m.peer_id = new TLRPC.TL_peerUser(); m.peer_id.user_id = dialog; } else { m.peer_id = new TLRPC.TL_peerChat(); m.peer_id.chat_id = -dialog; }
+        m.media = new TLRPC.TL_messageMediaEmpty(); m.dialog_id = dialog; m.unread = true; return m;
+    }
+    static void photo(TLRPC.TL_message m, String art, int w, int h, float top) throws Exception {
+        long id = 5000000 + m.id; Bitmap s = art(art); Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); int sh = s.getWidth() * h / w, y = (int) ((s.getHeight() - sh) * top); new Canvas(b).drawBitmap(s, new Rect(0, y, s.getWidth(), y + sh), new Rect(0, 0, w, h), new Paint(3));
+        TLRPC.TL_photo p = new TLRPC.TL_photo(); p.id = id; p.access_hash = id; p.file_reference = new byte[0]; p.date = m.date; p.dc_id = 2;
+        for (String t : new String[]{"m", "x", "y"}) { TLRPC.TL_photoSize z = new TLRPC.TL_photoSize(); float k = t.equals("m") ? .25f : t.equals("x") ? .62f : 1; z.type = t; z.w = (int) (w * k); z.h = (int) (h * k); z.size = 90000; z.location = new TLRPC.TL_fileLocationToBeDeprecated(); z.location.volume_id = -id; z.location.local_id = t.charAt(0); z.location.dc_id = 2; p.sizes.add(z); jpg(Bitmap.createScaledBitmap(b, z.w, z.h, true), -id + "_" + (int) t.charAt(0) + ".jpg"); }
+        TLRPC.TL_messageMediaPhoto mm = new TLRPC.TL_messageMediaPhoto(); mm.photo = p; mm.flags = 1; m.media = mm; m.flags |= 512;
+    }
+    static TLRPC.TL_document file(TLRPC.TL_message m, String mime, File from, int dir, String ext) throws Exception {
+        TLRPC.TL_document d = new TLRPC.TL_document(); d.id = 6000000 + m.id; d.access_hash = d.id; d.file_reference = new byte[0]; d.date = m.date; d.mime_type = mime; d.size = from.length(); d.dc_id = 2;
+        for (int k : new int[]{dir, FileLoader.MEDIA_DIR_DOCUMENT, FileLoader.MEDIA_DIR_CACHE}) { File to = new File(FileLoader.getDirectory(k), "2_" + d.id + ext); to.getParentFile().mkdirs(); AndroidUtilities.copyFile(from, to); }
+        TLRPC.TL_messageMediaDocument mm = new TLRPC.TL_messageMediaDocument(); mm.document = d; mm.flags = 1; m.media = mm; m.flags |= 512; return d;
+    }
+    static void voice(TLRPC.TL_message m, int seconds) throws Exception {
+        TLRPC.TL_document d = file(m, "audio/ogg", new File(out(), "voice.ogg"), FileLoader.MEDIA_DIR_AUDIO, ".ogg"); TLRPC.TL_documentAttributeAudio a = new TLRPC.TL_documentAttributeAudio(); a.voice = true; a.duration = seconds; a.flags = 1024 | 4;
+        byte[] wave = new byte[63]; Random r = new Random(m.id); int bit = 0; for (int i = 0; i < 100; i++) { int v = (int) (31 * Math.min(1, Math.abs(Math.sin(i * .33) * Math.cos(i * .09)) * .85 + r.nextFloat() * .22)); int q = bit / 8, o = bit % 8; wave[q] |= (byte) (v << o); if (o > 3) wave[q + 1] |= (byte) (v >> (8 - o)); bit += 5; } a.waveform = wave; d.attributes.add(a); m.media.voice = true;
+    }
+    static void music(TLRPC.TL_message m, String title, String artist, int seconds) throws Exception {
+        TLRPC.TL_document d = file(m, "audio/mpeg", new File(out(), "song.mp3"), FileLoader.MEDIA_DIR_DOCUMENT, ".mp3"); TLRPC.TL_documentAttributeAudio a = new TLRPC.TL_documentAttributeAudio(); a.title = title; a.performer = artist; a.duration = seconds; a.flags = 3; d.attributes.add(a);
+        TLRPC.TL_documentAttributeFilename f = new TLRPC.TL_documentAttributeFilename(); f.file_name = title + ".mp3"; d.attributes.add(f);
+    }
+    static void push(ArrayList<TLRPC.Message> list) {
+        ArrayList<TLRPC.Update> u = new ArrayList<>(); for (TLRPC.Message m : list) { TL_update.TL_updateNewMessage n = new TL_update.TL_updateNewMessage(); n.message = m; u.add(n); }
+        MessagesController.getInstance(A).processUpdateArray(u, null, null, false, now());
+    }
+    static void push(TLRPC.Message m) { ArrayList<TLRPC.Message> l = new ArrayList<>(); l.add(m); push(l); }
+    static void one(TLRPC.Update u) { ArrayList<TLRPC.Update> l = new ArrayList<>(); l.add(u); MessagesController.getInstance(A).processUpdateArray(l, null, null, false, now()); }
+    static void readAll(long dialog, int max) {
+        TL_update.TL_updateReadHistoryOutbox o = new TL_update.TL_updateReadHistoryOutbox(); TL_update.TL_updateReadHistoryInbox i = new TL_update.TL_updateReadHistoryInbox(); TLRPC.Peer p;
+        if (dialog > 0) { p = new TLRPC.TL_peerUser(); p.user_id = dialog; } else { p = new TLRPC.TL_peerChat(); p.chat_id = -dialog; } o.peer = p; o.max_id = max; i.peer = p; i.max_id = max; one(o); one(i);
+    }
+
+    static final String[][] TALK = { // о чём говорит главный чат, ! — моё
+        {"Привет", "!Привет-привет", "Как прошла неделя?", "!Быстро. Уже хочу отпуск", "Вот и я о том же", "!Куда на этот раз?", "Есть одна мысль", "!Слушаю", "Помнишь тот домик у озера?", "!Конечно помню", "Там освободились выходные", "!Да ладно", "Честно, проверила утром", "!Беру плед и чай", "А я камеру", "!И настолки не забудь", "Уже в сумке", "!Во сколько поезд?", "В 9:40, вагон 5", "!Отлично, успеваем"},
+        {"Смотри, какой там закат", "!Вау, это правда оттуда?", "Да, вчера сняли", "!Всё, я собираю вещи"}};
+    static void fill() throws Exception {
+        int t = now() - 86400; long mar = (Long) PEOPLE[0][0]; ArrayList<TLRPC.Message> l = new ArrayList<>();
+        for (int i = 0; i < 24; i++) { String s = TALK[0][i % TALK[0].length]; l.add(msg(mar, s.startsWith("!") ? 0 : mar, s.replace("!", ""), t + i * 60)); }
+        int n = now() - 3000; TLRPC.TL_message p = msg(mar, mar, "Смотри, какой там закат", n); photo(p, "sunset", 1200, 860, .72f); l.add(p); l.add(msg(mar, 0, "Вау, это правда оттуда?", n + 60)); l.add(msg(mar, mar, "Да, вчера сняли", n + 120));
+        TLRPC.TL_message v = msg(mar, mar, "", n + 180); voice(v, 14); l.add(v); l.add(msg(mar, 0, "Всё, я собираю вещи", n + 260)); push(l); readAll(mar, l.get(l.size() - 1).id);
+        Object[][] last = {{1, "Скинь фотки с дачи", 0}, {2, "Го сегодня в игру?", 2}, {3, "Шарф не забудь", 0}, {4, "Билеты у меня", 1}, {5, "Какая же красивая тема", 0}, {6, "Я уже у входа", 3}, {7, "Рецепт прислать?", 0}};
+        for (Object[] q : last) { long id = (Long) PEOPLE[(Integer) q[0]][0]; int c = (Integer) q[2], d = now() - 900 - 700 * (Integer) q[0]; l = new ArrayList<>(); TLRPC.TL_message a = msg(id, 0, "Договорились", d - 4000); l.add(a); push(l); readAll(id, a.id); l = new ArrayList<>(); for (int i = 1; i < c; i++) l.add(msg(id, id, "Смотри", d - 60 * (c - i))); l.add(msg(id, id, (String) q[1], d)); push(l); if (c == 0) readAll(id, l.get(l.size() - 1).id); }
+        for (int g = 0; g < 2; g++) { long d = -(g == 0 ? GROUP : GROUP2); l = new ArrayList<>(); String[][] w = {{"Кто берёт машину?", "Я за рулём", "Тогда я беру плейлист"}, {"Что смотрим?", "Голосуем до вечера"}}; for (int i = 0; i < w[g].length; i++) l.add(msg(d, (Long) PEOPLE[1 + i + g][0], w[g][i], now() - 500 - g * 2500 + i * 40)); push(l); if (g == 1) readAll(d, l.get(l.size() - 1).id); }
+        for (Object[] s : new Object[][]{{"Подожди меня", "Комната 12", 146}, {"Ночные огни", "Синий Кит", 146}, {"Солнечный ветер", "Тихий двор", 146}}) { TLRPC.TL_message m = msg(ME, 0, "", now() - 90000); music(m, (String) s[0], (String) s[1], (Integer) s[2]); m.out = true; push(m); }
+    }
+
+    static LaunchActivity act() { return LaunchActivity.instance; }
+    static BaseFragment top() { return LaunchActivity.getLastFragment(); }
+    static ChatActivity chat() { return (ChatActivity) top(); }
+    static void walk(View v, ArrayList<View> o) { if (v == null || v.getVisibility() != View.VISIBLE) return; o.add(v); if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) walk(((ViewGroup) v).getChildAt(i), o); }
+    static List<View> roots() throws Exception { Object g = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null); return (List<View>) get(g, "mViews"); }
+    static String rect(View v) { int[] p = new int[2]; v.getLocationOnScreen(p); return p[0] + "," + p[1] + "," + v.getWidth() + "," + v.getHeight(); }
+    static CharSequence textOf(View v) { try { if (v instanceof TextView) return ((TextView) v).getText(); if (v instanceof SimpleTextView) return ((SimpleTextView) v).getText(); if (v instanceof AnimatedTextView) return ((AnimatedTextView) v).getText(); return v.getContentDescription(); } catch (Throwable e) { return null; } }
+
+    static BaseFragment screen(String n) throws Exception {
+        if (n.startsWith("page")) return new SladkiySettingsActivity(Integer.parseInt(n.substring(4)));
+        Class<?> c = Class.forName("org.telegram.ui." + n); for (Constructor<?> k : c.getConstructors()) { Class<?>[] t = k.getParameterTypes(); if (t.length == 0) return (BaseFragment) k.newInstance(); }
+        for (Constructor<?> k : c.getConstructors()) if (k.getParameterCount() == 1 && k.getParameterTypes()[0] == long.class) return (BaseFragment) k.newInstance(0L); throw new Exception("нет конструктора " + n);
+    }
+
+    public static String run(String cmd, String arg) {
+        try { String r = go(cmd, arg); return r == null ? "ok" : r; } catch (Throwable e) { StringWriter w = new StringWriter(); e.printStackTrace(new PrintWriter(w)); return "ОШИБКА " + w; }
+    }
+    static String go(String cmd, String arg) throws Throwable {
+        ConnectionsManager cm = ConnectionsManager.getInstance(A);
+        switch (cmd) {
+            case "login": {
+                ArrayList<TLRPC.User> u = users(); UserConfig c = UserConfig.getInstance(A); c.setCurrentUser(u.get(0)); c.setDialogsLoadOffset(0, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.setDialogsLoadOffset(1, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.contactsSavedCount = 0; c.saveConfig(true);
+                MessagesController.getInstance(A).putUsers(u, false); MessagesController.getInstance(A).putChats(chats(), false); MessagesStorage.getInstance(A).putUsersAndChats(u, chats(), true, true); return "вошли " + UserConfig.getInstance(A).isClientActivated();
+            }
+            case "people": MessagesController.getInstance(A).putUsers(users(), false); MessagesController.getInstance(A).putChats(chats(), false); return null;
+            case "fill": fill(); return null;
+            case "online": set(cm, "connectionState", ConnectionsManager.ConnectionStateConnected); AccountInstance.getInstance(A).getNotificationCenter().postNotificationName(NotificationCenter.didUpdateConnectionState); return "" + cm.getConnectionState();
+            case "theme": SladkiyThemes.apply(sweet(arg), null); return SladkiyThemes.currentName();
+            case "plain": { Theme.ThemeInfo i = Theme.getTheme(arg); NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needSetDayNightTheme, i, false, null, -1); return i.name; }
+            case "themes": { StringBuilder s = new StringBuilder(); for (SladkiyThemes.Sweet w : SladkiyThemes.ALL) s.append(w.art).append(' '); return s.toString(); }
+            case "open": act().presentFragment(screen(arg)); return null;
+            case "chat": { Bundle b = new Bundle(); long id = Long.parseLong(arg); if (id > 0) b.putLong("user_id", id); else b.putLong("chat_id", -id); act().presentFragment(new ChatActivity(b)); return null; }
+            case "back": top().finishFragment(); return null;
+            case "home": while (act().getActionBarLayout().getFragmentStack().size() > 1) act().getActionBarLayout().removeFragmentFromStack(act().getActionBarLayout().getFragmentStack().size() - 1); act().getActionBarLayout().rebuildAllFragmentViews(true, true); return null;
+            case "in": case "out": { String[] p = arg.split("\\|", 2); long d = Long.parseLong(p[0]); TLRPC.TL_message m = msg(d, cmd.equals("in") ? (d > 0 ? d : (Long) PEOPLE[1][0]) : 0, p[1], now()); push(m); return "" + m.id; }
+            case "photo": { String[] p = arg.split("\\|"); long d = Long.parseLong(p[0]); TLRPC.TL_message m = msg(d, d, p.length > 2 ? p[2] : "", now()); photo(m, p[1], 1200, 860, .7f); push(m); return "" + m.id; }
+            case "voice": { long d = Long.parseLong(arg); TLRPC.TL_message m = msg(d, 0, "", now()); voice(m, 14); push(m); return "" + m.id; }
+            case "typing": { TL_update.TL_updateUserTyping u = new TL_update.TL_updateUserTyping(); u.user_id = Long.parseLong(arg); u.action = new TLRPC.TL_sendMessageTypingAction(); one(u); return null; }
+            case "delete": { TL_update.TL_updateDeleteMessages u = new TL_update.TL_updateDeleteMessages(); for (String s : arg.split(",")) u.messages.add(Integer.parseInt(s.trim())); one(u); return null; }
+            case "edit": { String[] p = arg.split("\\|", 3); long d = Long.parseLong(p[0]); TLRPC.TL_message m = msg(d, d, p[2], now()); m.id = Integer.parseInt(p[1]); m.edit_date = now(); m.flags |= 32768; TL_update.TL_updateEditMessage u = new TL_update.TL_updateEditMessage(); u.message = m; one(u); return null; }
+            case "read": readAll(Long.parseLong(arg), 100000000); return null;
+            case "flag": { String[] p = arg.split("="); if (p[1].matches("-?\\d+")) SladkiyFeatures.put(p[0], Integer.parseInt(p[1])); else SladkiyFeatures.put(p[0], p[1].equals("true")); return null; }
+            case "conf": { String[] p = arg.split("="); set(SladkiyConfig.class, p[0], p[1].equals("true")); SladkiyConfig.save(); return null; }
+            case "find": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.toString().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(t).append('\n'); } return s.toString(); }
+            case "views": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) if (v.getClass().getSimpleName().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(textOf(v)).append('\n'); return s.toString(); }
+            case "text": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(top() + "\n"); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.length() > 0) s.append(rect(v)).append(' ').append(t.toString().replace('\n', ' ')).append('\n'); } return s.toString(); }
+            case "cells": { // каждый пузырь отдельной картинкой, как его рисует приложение
+                ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); StringBuilder s = new StringBuilder(); int n = 0; for (View v : o) if (v instanceof ChatMessageCell) { ChatMessageCell c = (ChatMessageCell) v; float k = 2; Bitmap b = Bitmap.createBitmap((int) (v.getWidth() * k), (int) (v.getHeight() * k), Bitmap.Config.ARGB_8888); Canvas q = new Canvas(b); q.scale(k, k); v.draw(q); File f = new File(out(), arg + "-" + n++ + ".png"); try (FileOutputStream x = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, x); } s.append(f.getName()).append(' ').append(rect(v)).append(' ').append(c.getBackgroundDrawableLeft()).append(',').append(c.getBackgroundDrawableTop()).append(',').append(c.getBackgroundDrawableRight()).append(',').append(c.getBackgroundDrawableBottom()).append(' ').append(c.getMessageObject().messageText).append('\n'); } return s.toString(); }
+            case "view": { // любая часть экрана отдельной картинкой: имя|Класс|номер
+                String[] p = arg.split("\\|"); ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); int n = p.length > 2 ? Integer.parseInt(p[2]) : 0; for (View v : o) if (v.getClass().getSimpleName().equals(p[1]) && n-- == 0) { Bitmap b = Bitmap.createBitmap(v.getWidth() * 2, v.getHeight() * 2, Bitmap.Config.ARGB_8888); Canvas q = new Canvas(b); q.scale(2, 2); v.draw(q); try (FileOutputStream x = new FileOutputStream(new File(out(), p[0] + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, x); } return rect(v); } return "нет " + p[1]; }
+            case "timeline": SladkiyTimeline.toggle(chat()); return null;
+            case "tools": SladkiyChatTools.show(chat(), null); return null;
+            case "play": { MessageObject pick = null; ArrayList<MessageObject> all = new ArrayList<>(); File song = new File(out(), "song.mp3"); String[][] w = {{"Подожди меня", "Комната 12"}, {"Ночные огни", "Синий Кит"}, {"Солнечный ветер", "Тихий двор"}}; for (String[] q : w) { TLRPC.TL_message m = msg(ME, 0, "", now()); music(m, q[0], q[1], 146); MessageObject x = new MessageObject(A, m, true, true); all.add(x); if (pick == null) pick = x; } MediaController.getInstance().setPlaylist(all, pick, 0, false, null); return "" + MediaController.getInstance().isPlayingMessage(pick); }
+            case "stop": MediaController.getInstance().cleanupPlayer(true, true); return null;
+            case "seek": MediaController.getInstance().seekToProgress(MediaController.getInstance().getPlayingMessageObject(), Float.parseFloat(arg)); return null;
+            case "player": top().showDialog(SladkiyPlayerSheet.create(act(), null)); return null;
+            case "eq": SladkiyEqualizerSheet.show(act(), null, () -> {}); return null;
+            case "voiceplay": { ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); for (int i = o.size() - 1; i >= 0; i--) if (o.get(i) instanceof ChatMessageCell && ((ChatMessageCell) o.get(i)).getMessageObject().isVoice()) return "" + MediaController.getInstance().playMessage(((ChatMessageCell) o.get(i)).getMessageObject()); return "нет голосового"; }
+            case "call": { Intent i = new Intent(act(), org.telegram.messenger.voip.VoIPService.class); i.putExtra("user_id", Long.parseLong(arg)); i.putExtra("is_outgoing", true); i.putExtra("start_outgoing_call", true); i.putExtra("video_call", false); i.putExtra("can_video_call", true); i.putExtra("account", A); act().startService(i); return null; }
+            case "callshow": VoIPFragment.show(act(), A); return null;
+            case "callon": call(org.telegram.messenger.voip.VoIPService.getSharedInstance(), org.telegram.messenger.voip.VoIPService.class, "dispatchStateChanged", org.telegram.messenger.voip.VoIPService.STATE_ESTABLISHED); return null;
+            case "vpnadd": { final String[] r = {"жду"}; SladkiyVpn.add(arg, (a, b) -> FileLog.d("sgfilm vpn add " + a + " " + b)); return null; }
+            case "vpnon": SladkiyVpn.connect(true); return null;
+            case "vpnoff": SladkiyVpn.disconnect(); return null;
+            case "vpn": return SladkiyVpn.state() + " " + SladkiyVpn.title() + " | " + SladkiyVpn.note() + " | " + SladkiyVpn.serverName();
+            case "sweep": MessagesStorage.getInstance(A).getStorageQueue().postRunnable(() -> {}); return null;
+        }
+        return "нет команды " + cmd;
+    }
+}

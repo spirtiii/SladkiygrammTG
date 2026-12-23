@@ -1,19 +1,11 @@
 #!/bin/bash
-set -x
-P=com.spirtiii.sladkiygram.web
-adb shell pm list packages | grep -i sladk
-adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null; sleep 12
-adb exec-out screencap -p > out/a1.png; adb shell pidof $P
-adb shell "nohup /data/local/tmp/fs -D >/dev/null 2>&1 &"; sleep 2
-cat > t.py <<'X'
-import frida,sys,time
-d=frida.get_usb_device(10); pid=[p for p in d.enumerate_processes() if 'ladki' in p.name]; print(pid)
-s=d.attach(pid[0].pid); sc=s.create_script("""
-Java.perform(()=>{ try{ const U=Java.use('org.telegram.messenger.UserConfig'); console.log('selected',U.selectedAccount.value);
- const C=Java.use('org.telegram.messenger.SladkiyVpn'); console.log('vpn state',C.state()); console.log('ART ok') }catch(e){console.log('ERR '+e)} });
-"""); sc.on('message',lambda m,_:print(m)); sc.load(); time.sleep(3)
-X
-python3 t.py; adb shell pidof $P
-adb shell screenrecord --bit-rate 20000000 --time-limit 8 /sdcard/r.mp4 & sleep 1; for i in 1 2 3 4; do adb shell input swipe 900 1200 100 1200 300; sleep 1; done; wait $!
-adb pull /sdcard/r.mp4 out/; ffprobe -v error -select_streams v -show_entries stream=width,height,avg_frame_rate,nb_frames,duration -of default=nw=1 out/r.mp4
-adb exec-out screencap -p > out/a2.png; adb shell dumpsys gfxinfo $P | head -30; adb logcat -d | tail -4000 > out/log.txt; adb shell dumpsys media.camera | grep -iE "camera id|facing|Device [0-9]" | head
+# готовит файлы для чатов и запускает съёмку: SCENES — какие сцены снимать
+P=com.spirtiii.sladkiygram.web; F=/sdcard/Android/data/$P/files/film
+adb shell cmd locale set-app-locales $P --locales ru-RU
+adb push sladkiy/film/demo.dex /data/local/tmp/demo.dex; adb shell chmod 644 /data/local/tmp/demo.dex
+adb shell "nohup /data/local/tmp/fs -D >/dev/null 2>&1 &"
+ffmpeg -v error -y -f lavfi -i anullsrc=r=48000:cl=mono -t 14 -c:a libopus voice.ogg
+curl -s -A Mozilla/5.0 -o song0.mp3 https://assets.mixkit.co/music/781/781.mp3; ffmpeg -v error -y -i song0.mp3 -map 0:a -c copy song.mp3; ls -la song.mp3 voice.ogg
+adb shell mkdir -p $F; adb push voice.ogg $F/; adb push song.mp3 $F/; adb shell chmod -R 777 /sdcard/Android/data/$P/files
+timeout 2400 python3 -u sladkiy/film/shoot.py; R=$?
+adb pull $F out/parts >/dev/null; rm -f out/parts/song.mp3; adb logcat -d | grep -E "AndroidRuntime|FATAL|SladkiyG|sgfilm|DEBUG  " | tail -400 > out/crash.txt; adb logcat -d | tail -6000 > out/log.txt; exit $R
