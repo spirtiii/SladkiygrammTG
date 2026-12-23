@@ -68,7 +68,7 @@ def plain():
 
 # ---------- чат ----------
 def deleted():
-    p.do('conf', 'keepDeleted=true'); p.do('conf', 'keepEdits=true'); p.do('conf', 'deletedFaded=true'); chat(MAR); a = p.do('in', f'{MAR}|Я съела твой торт'); b = p.do('in', f'{MAR}|Буду в 18:00'); time.sleep(2)
+    p.do('conf', 'keepDeleted=true'); p.do('conf', 'keepEdits=true'); p.do('conf', 'deletedFaded=false'); chat(MAR); a = p.do('in', f'{MAR}|Я съела твой торт'); b = p.do('in', f'{MAR}|Буду в 18:00'); time.sleep(2)
     p.rec('deleted', 3, [at(.5, 'delete', a), at(1.6, 'edit', f'{MAR}|{b}|Буду в 21:00')]); p.shot('deleted'); p.do('cells', 'deleted'); back()
 def lively():
     chat(MAR); p.rec('typing', 3, [at(.1, 'typing', MAR), at(1.2, 'in', f'{MAR}|Поезд уже в пути'), at(2, 'in', f'{MAR}|Ты где?')]); back()
