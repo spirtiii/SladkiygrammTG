@@ -87,6 +87,15 @@ def voices():
     chat(MAR); p.do('voice', MAR); time.sleep(2); p.do('voiceplay'); time.sleep(1); p.rec('voice', 2.4); p.shot('voice'); p.do('cells', 'voice'); p.do('stop'); back()
 def pets():
     p.do('flag', 'pet=true'); chat(MAR); time.sleep(3); p.shot('pet'); p.do('views', 'Pet'); p.rec('pet', 3, [at(.8, 'in', f'{MAR}|Кто это у нас тут?')]); p.do('flag', 'pet=false'); back()
+def homepets():
+    p.do('flag', 'pet=true')
+    for n in ('sakura', 'space', 'mint'):
+        p.do('theme', n); time.sleep(2); p.start(12); p.do('online'); p.do('people'); clean_bar(); time.sleep(2); r = p.do('views', 'SladkiyPet'); print(r); p.shot('pet-' + n); p.do('view', f'petview-{n}|SladkiyPet|0')
+        x, y, w, h = map(int, r.split('\n')[0].split(' ')[0].split(',')) if r and r[0].isdigit() else (24, 1700, 252, 294); c = f'{x + w // 2},{y + h * 2 // 3}'
+        p.rec('pet-' + n, 2.4, [at(.3, 'swipe', f'{c},{c},60'), at(1.3, 'in', f'{LEO}|Какой милый')], 10); p.shot('petz-' + n)
+def year():
+    p.do('theme', 'caramel'); print(p.do('months', MAR)); time.sleep(8); chat(MAR); time.sleep(3); p.do('timeline'); time.sleep(5); p.shot('timeline'); r = p.do('rail')
+    if r and r[0].isdigit(): x, y, w, h = map(int, r.split(' ')[0].split(',')); p.rec('timeline', 2.4, [at(.2, 'swipe', f'{x + w // 2},{y + h - 20},{x + w // 2},{y + 20},1500,500')], 10); p.shot('timeline2')
 def times():
     chat(MAR); p.do('timeline'); time.sleep(4); p.shot('timeline'); p.rec('timeline', 1.4); p.do('timeline'); p.do('tools'); time.sleep(3); p.shot('tools'); adb('input keyevent 4'); time.sleep(2); back()
 def record():
@@ -159,7 +168,7 @@ def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.snaps('tab-' + n, 1.6, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+ALL = {'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
