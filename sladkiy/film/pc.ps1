@@ -4,7 +4,7 @@ try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "разр�
 Invoke-WebRequest https://github.com/spirtiii/SladkiygrammTG/releases/download/windows/SladkiyGram-Setup.exe -OutFile setup.exe
 Start-Process setup.exe -ArgumentList '/S' -Wait
 $policy = 'HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-New-Item $policy -Force | Out-Null; Set-ItemProperty $policy 'SladkiyGram.exe' '--remote-debugging-port=9222'
+New-Item $policy -Force | Out-Null; Set-ItemProperty $policy 'SladkiyGram.exe' '--remote-debugging-port=9222 --lang=ru-RU'
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' AppsUseLightTheme 0 -ErrorAction SilentlyContinue
 Start-Process "$env:LOCALAPPDATA\SladkiyGram\SladkiyGram.exe"
 npm install --no-audit --no-fund --no-save playwright-core@1.56.1 | Out-Null
