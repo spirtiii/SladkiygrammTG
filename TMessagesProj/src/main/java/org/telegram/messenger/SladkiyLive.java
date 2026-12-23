@@ -270,6 +270,32 @@ public class SladkiyLive {
         return true;
     }
 
+    /** Кисть без рисунка: только украшения нынешней темы, чтобы сыпать ими где угодно. @return false, пока они не загрузились */
+    boolean ready(View parent) {
+        SladkiyThemes.Sweet s = SladkiyThemes.current();
+        drawn = s == null ? null : life(s.art, parent);
+        return drawn != null;
+    }
+
+    /** То же, что {@link #piece}, а у шоколада и карамели — капля. Круглое не вертится. */
+    boolean drop(Canvas canvas, int index, float x, float y, float size, float degrees, float alpha) {
+        Life life = drawn;
+        if (life == null || life.strip == null) return false;
+        if (small(life) == null) {
+            if (life.drips.length == 0) return false;
+            int cell = life.cells.length - 1;
+            int[] c = life.cells[cell];
+            part(canvas, life, cell, x, y, size * 0.8 / Math.max(c[2], c[3]), 0, false, alpha);
+            return true;
+        }
+        return piece(canvas, index, x, y, size, life.fall != null && life.fall.optDouble("spin", 40) == 0 ? 0 : degrees, alpha);
+    }
+
+    /** Пузырьки всплывают, остальное падает. */
+    boolean rises() {
+        return drawn != null && drawn.fall != null && at(drawn.fall, "speed", 0) < 0;
+    }
+
     /** Чем сыплет тема: лепестки, снежинки, пузырьки. null — только огоньки. */
     private static JSONArray small(Life life) {
         JSONObject o = life.touch != null ? life.touch : life.fall;
@@ -311,7 +337,7 @@ public class SladkiyLive {
         canvas.restore();
         // один таймер на чат: лишние перерисовки фона не должны его умножать
         parent.removeCallbacks(again);
-        parent.postDelayed(again, swings.isEmpty() && bits.isEmpty() && throwns.isEmpty() ? FRAME_MS : FRAME_MS / 2);
+        parent.postDelayed(again, swings.isEmpty() && bits.isEmpty() && throwns.isEmpty() && SladkiyBeat.on == 0 ? FRAME_MS : FRAME_MS / 2);
     }
 
     /** Число от 0 до 1, одно и то же для пары номеров. */
@@ -324,20 +350,51 @@ public class SladkiyLive {
         return 0.5 + 0.5 * Math.sin(t);
     }
 
+    private int danced;
+
+    /** Под музыку: кто-то из предметов кивает, а мелочь подлетает. */
+    private void danceOn(Life life) {
+        if (danced == SladkiyBeat.count || view == null || art == null) return;
+        danced = SladkiyBeat.count;
+        if (life.toys.length > 0 && danced % 2 == 0) swing(life.toys[danced / 2 * 7 % life.toys.length], danced % 4 == 0 ? 0.55f : -0.55f);
+        float up = 150 * SladkiyBeat.hit * (danced % 2 == 0 ? 1 : 0.5f);
+        for (Particle[] list : new Particle[][]{falling, drifting}) {
+            if (list != null) for (Particle p : list) p.vy = clamp(p.vy - Math.signum(p.speed) * up * (0.5f + 0.5f * (float) hash((int) p.size, danced)));
+        }
+    }
+
+    /** Мягкие волны света у нижнего края поднимаются с громкостью. */
+    private void glow(Canvas canvas, double t) {
+        if (art == null) return;
+        double power = SladkiyBeat.on * (0.35 + 0.65 * SladkiyBeat.loud);
+        for (int i = 0; i < 5; i++) {
+            double v = wave(t * 1.4 + i * 2.1) * 0.6 + SladkiyBeat.hit * (SladkiyBeat.count % 5 == i ? 0.9 : 0.4);
+            spot(canvas, i % 2 == 0 ? art.theme.accent : art.theme.out1, W * (i + 0.5) / 5, H, W * 0.27, H * (0.09 + 0.17 * v) * (0.5 + SladkiyBeat.loud), power * (0.2 + 0.3 * v));
+        }
+    }
+
     void frame(Canvas canvas, Life life, double t, double dt) {
+        SladkiyBeat.step();
+        // пока играет музыка, всё движется быстрее и вспыхивает на ударах
+        final double on = SladkiyBeat.on, hit = SladkiyBeat.hit * on;
+        t += SladkiyBeat.dance;
+        dt *= 1 + on * SladkiyBeat.loud * 0.9;
+        if (on > 0.3) danceOn(life);
+        if (on > 0) glow(canvas, t);
         swing(canvas);
         for (int i = 0; i < life.veils.length; i++) { // сияние и туман переливаются
             Point p = life.veils[i];
             double v = wave(t * (0.45 + 0.2 * hash(i, 1)) + i * 1.7);
-            spot(canvas, p.color, p.v[0] + Math.sin(t * 0.16 + i * 2) * p.v[2] * 0.3, p.v[1] + Math.sin(t * 0.23 + i) * p.v[3] * 0.12, p.v[2] * (1 + 0.16 * v), p.v[3], 0.05 + 0.24 * v);
+            spot(canvas, p.color, p.v[0] + Math.sin(t * 0.16 + i * 2) * p.v[2] * 0.3, p.v[1] + Math.sin(t * 0.23 + i) * p.v[3] * 0.12, p.v[2] * (1 + 0.16 * v), p.v[3] * (1 + 0.22 * hit), 0.05 + 0.24 * v + 0.2 * hit);
         }
         for (Point p : life.pulse) {
-            double v = wave(t * 1.1), r = p.v[2] * (1 + 0.08 * v);
-            spot(canvas, p.color, p.v[0], p.v[1], r, r, 0.08 + 0.26 * v);
+            double v = wave(t * 1.1), r = p.v[2] * (1 + 0.08 * v + 0.26 * hit);
+            spot(canvas, p.color, p.v[0], p.v[1], r, r, 0.08 + 0.26 * v + 0.34 * hit);
         }
         for (int i = 0; i < life.stars.length; i++) {
             Point p = life.stars[i];
             double v = Math.pow(wave(t * (0.7 + 0.7 * hash(i, 1)) + hash(i, 2) * TAU), 3), q = p.v[2] * (0.6 + 0.4 * v);
+            if (hash(i, SladkiyBeat.count) > 0.55) v = Math.max(v, hit); // на каждый удар вспыхивают разные
             spot(canvas, p.color, p.v[0], p.v[1], q * 7, q * 7, v * 0.55);
             spot(canvas, p.color, p.v[0], p.v[1], q * 17, q * 1.3, v);
             spot(canvas, p.color, p.v[0], p.v[1], q * 1.3, q * 17, v);
@@ -345,6 +402,7 @@ public class SladkiyLive {
         for (int i = 0; i < life.glints.length; i++) {
             Point p = life.glints[i];
             double v = Math.pow(wave(t * (1 + hash(i, 1)) + hash(i, 2) * TAU), 3);
+            if (hash(i, SladkiyBeat.count) > 0.6) v = Math.max(v, hit);
             spot(canvas, p.color, p.v[0] + Math.sin(t * 0.5 + i) * 14, p.v[1], p.v[2], p.v[3], v * 0.95);
         }
         for (Point p : life.smoke) {
@@ -355,13 +413,16 @@ public class SladkiyLive {
         }
         for (Point p : life.lamps) {
             double v = Math.pow(0.5 + 0.5 * Math.cos(TAU * (t / 3.4 - p.v[3] / 4)), 2), q = p.v[2], tall = q > 12 ? 1.35 : 1; // большие лампочки вытянуты вниз
+            v += ((((int) p.v[3] + SladkiyBeat.count) % 2 == 0 ? 0.25 + 0.75 * SladkiyBeat.hit : 0.12) - v) * on;
             spot(canvas, NIGHT, p.v[0], p.v[1], q * 1.8, q * 1.8 * tall, 0.62 * (1 - v), true);
             spot(canvas, p.color, p.v[0], p.v[1], q * 6, q * 6, 0.75 * v);
             spot(canvas, Color.WHITE, p.v[0], p.v[1], q * 1.5, q * 1.5 * tall, 0.85 * v);
         }
         for (int i = 0; i < life.signs.length; i++) {
             Point p = life.signs[i];
-            spot(canvas, WALL, p.v[0], p.v[1], p.v[2], p.v[2], 0.8 * flicker(t + 5 * i, 13 + 4 * i), true);
+            double off = flicker(t + 5 * i, 13 + 4 * i);
+            off += (((i + SladkiyBeat.count) % 2 == 0 ? 0 : 0.85 * (1 - SladkiyBeat.hit)) - off) * on;
+            spot(canvas, WALL, p.v[0], p.v[1], p.v[2], p.v[2], 0.8 * off, true);
         }
         if (life.meteor != null) meteor(canvas, life.meteor.optDouble("every"), t);
         for (int i = throwns.size() - 1; i >= 0; i--) {
@@ -427,6 +488,7 @@ public class SladkiyLive {
             double x = W * hash(i, 1) + wind * 70 + Math.sin(t * 0.21 + i) * 90 + Math.sin(t * 0.5 + i * 2.1) * 34;
             double y = H * hash(i, 2) + Math.cos(t * 0.17 + i * 1.7) * 90 + Math.sin(t * 0.43 + i) * 34;
             double v = Math.pow(wave(t * (0.6 + 0.5 * hash(i, 3)) + i), 2);
+            if (hash(i, SladkiyBeat.count) > 0.5) v = Math.max(v, SladkiyBeat.hit * SladkiyBeat.on);
             double r = at(f, "size", 0) + (at(f, "size", 1) - at(f, "size", 0)) * hash(i, 4);
             spot(canvas, color, x, y, r * 9, r * 9, 0.5 * v);
             spot(canvas, 0xFFFFF8E0, x, y, r * 1.8, r * 1.8, v);
@@ -463,7 +525,7 @@ public class SladkiyLive {
                 p.vx = p.vy = 0;
             }
             double bob = keep ? Math.sin(t * 0.9 + i * 2) * 16 : flap ? Math.sin(t * 1.3 + i * 2) * 26 : 0;
-            part(canvas, life, p.cell, p.x, p.y + bob, p.size / 440, 0, !keep && i % 2 == 1, d.optDouble("alpha"),
+            part(canvas, life, p.cell, p.x, p.y + bob, p.size / 440 * (1 + 0.07 * SladkiyBeat.hit * SladkiyBeat.on), 0, !keep && i % 2 == 1, d.optDouble("alpha"),
                     flap ? 0.4 + 0.6 * Math.abs(Math.sin(t * 7 + i * 1.3)) : 1);
         }
     }
@@ -502,7 +564,7 @@ public class SladkiyLive {
             else if (p.x > W + edge) p.x -= W + 2 * edge;
             if (slip) spot(canvas, 0xFFDCEBFF, p.x, p.y - p.size * 2.3, p.size * 0.16, p.size * 2.3, 0.4);
             int[] c = life.cells[p.cell];
-            part(canvas, life, p.cell, p.x + Math.sin(t * 0.7 + p.phase) * sway, p.y, p.size / Math.max(c[2], c[3]),
+            part(canvas, life, p.cell, p.x + Math.sin(t * 0.7 + p.phase) * sway, p.y, p.size / Math.max(c[2], c[3]) * (1 + 0.22 * SladkiyBeat.hit * SladkiyBeat.on),
                     spin == 0 ? slip ? -wind * 20 : 0 : Math.toDegrees(p.phase) + spin * t * (i % 2 == 1 ? 1 : -1), false, alpha);
         }
     }
@@ -709,9 +771,10 @@ public class SladkiyLive {
 
     private static final int MESH = 14;
 
-    private void swing(Point toy, int side) {
+    private void swing(Point toy, float side) {
         for (Swing s : swings) {
             if (s.toy == toy) { // уже качается — подтолкнём
+                if (Math.abs(side) < 1 && SystemClock.elapsedRealtime() - s.started < 900) return;
                 s.started = SystemClock.elapsedRealtime();
                 s.power = side;
                 return;

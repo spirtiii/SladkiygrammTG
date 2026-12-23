@@ -4712,9 +4712,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         floatingButtonStories.setOnClickListener(v -> openStoriesRecorder());
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
-        if (org.telegram.messenger.SladkiyFeatures.pet() && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0) { // SladkiyGram: 🐾 питомец
+        if (initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0) { // SladkiyGram: питомец темы
             sgPet = new org.telegram.messenger.SladkiyPet(context);
-            contentView.addView(sgPet, LayoutHelper.createFrame(96, 92, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 8, 0, 8, 10));
+            contentView.addView(sgPet, LayoutHelper.createFrame(org.telegram.messenger.SladkiyPet.WIDTH, org.telegram.messenger.SladkiyPet.HEIGHT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, 8, 0, 8, 10));
         }
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
@@ -7060,6 +7060,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (sgPet != null) sgPet.refresh(); // SladkiyGram
         listViewTick();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();

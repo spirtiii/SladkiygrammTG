@@ -38,10 +38,12 @@ import java.util.ArrayList;
 public class SladkiyCallCamera implements CapturerObserver {
 
     public static final String[] BACKGROUNDS = {"Комната", "Размытие", "Новый год", "Космос", "Неон", "Закат", "Облака", "Конфетка", "Черника", "Мята", "Карамель", "Персик", "Шоколад",
-            "Сакура", "Океан", "Хэллоуин", "Северное сияние", "Дождливый город", "Клубника", "Осенний лес"};
+            "Сакура", "Океан", "Хэллоуин", "Северное сияние", "Дождливый город", "Клубника", "Осенний лес",
+            "Арбуз", "Лаванда", "Сладкая вата", "Матча", "Ночной Токио", "Звёздная пустыня"};
     /** Рисунки тех же сладких тем. */
     private static final String[] ART = {null, null, "newyear", "space", "neon", "sunset", "light", "candy", "blueberry", "mint", "caramel", "peach", "dark",
-            "sakura", "ocean", "halloween", "aurora", "rain", "strawberry", "autumn"};
+            "sakura", "ocean", "halloween", "aurora", "rain", "strawberry", "autumn",
+            "watermelon", "lavender", "cotton", "matcha", "tokyo", "desert"};
     private static final int BLUR = 1;
 
     public static volatile int filter, mask, background;

@@ -135,7 +135,8 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         }
         // First, remove stuff
         boolean hadThanos = false;
-        final boolean supportsThanos = getThanosEffectContainer != null && supportsThanosEffectContainer != null && supportsThanosEffectContainer.run();
+        final boolean supportsThanos = org.telegram.messenger.SladkiyScatter.on() || getThanosEffectContainer != null && // SladkiyGram
+            supportsThanosEffectContainer != null && supportsThanosEffectContainer.run();
         if (supportsThanos) {
             LongSparseArray<ArrayList<RecyclerView.ViewHolder>> groupsToRemoveWithThanos = null;
             for (int i = 0; i < mPendingRemovals.size(); ++i) {
@@ -1577,6 +1578,10 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         }
         final View view = holder.itemView;
         mRemoveAnimations.add(holder);
+        if (thanos && org.telegram.messenger.SladkiyScatter.on()) { // SladkiyGram: рассыпается в материал темы
+            sgScatter(new ArrayList<>(Collections.singletonList(holder)));
+            return;
+        }
         if (thanos && getThanosEffectContainer != null) {
             ThanosEffect thanosEffect = getThanosEffectContainer.run();
             dispatchRemoveStarting(holder);
@@ -1615,11 +1620,36 @@ public class ChatListItemAnimator extends DefaultItemAnimator {
         recyclerListView.stopScroll();
     }
 
+    /** SladkiyGram: сообщение сразу уходит из списка, а его снимок рассыпается поверх. */
+    private void sgScatter(final ArrayList<RecyclerView.ViewHolder> holders) {
+        final ArrayList<View> views = new ArrayList<>();
+        for (RecyclerView.ViewHolder holder : holders) {
+            dispatchRemoveStarting(holder);
+            views.add(holder.itemView);
+        }
+        org.telegram.messenger.SladkiyScatter.play(recyclerListView, views, () -> {
+            boolean removed = false;
+            for (RecyclerView.ViewHolder holder : holders) {
+                holder.itemView.setVisibility(View.VISIBLE);
+                if (mRemoveAnimations.remove(holder)) {
+                    dispatchRemoveFinished(holder);
+                    removed = true;
+                }
+            }
+            if (removed) dispatchFinishedWhenDone();
+        });
+        recyclerListView.stopScroll();
+    }
+
     private void animateRemoveGroupImpl(final ArrayList<RecyclerView.ViewHolder> holders) {
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("animate remove group impl with thanos");
         }
         mRemoveAnimations.addAll(holders);
+        if (org.telegram.messenger.SladkiyScatter.on()) { // SladkiyGram
+            sgScatter(holders);
+            return;
+        }
         ThanosEffect thanosEffect = getThanosEffectContainer.run();
         for (int i = 0; i < holders.size(); ++i) {
             dispatchRemoveStarting(holders.get(i));

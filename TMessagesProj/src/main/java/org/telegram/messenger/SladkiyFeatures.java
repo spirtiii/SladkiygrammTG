@@ -110,7 +110,7 @@ public class SladkiyFeatures {
     public static final String VIBRO_POWER = "vibroPower";       // индекс SladkiyVibration.POWER_NAMES
     public static final String WORD_FX = "wordFx";
     public static final String PET = "pet";
-    public static final String PET_KIND = "petKind";
+    public static final String PET_KIND = "petWho", PET_WALKS = "petWalks";
     public static final String AVATAR_SHAPE = "avatarShape";     // индекс SHAPE_NAMES
     public static final String COMPACT = "compact";
     public static final String MSG_ANIM = "msgAnim";             // индекс ANIM_NAMES
@@ -131,6 +131,7 @@ public class SladkiyFeatures {
     public static boolean glass() { return bool(GLASS, false); }
     public static boolean wordFx() { return bool(WORD_FX, true); }
     public static boolean pet() { return bool(PET, false); }
+    public static boolean petWalks() { return bool(PET_WALKS, true); }
     public static boolean compact() { return bool(COMPACT, false); }
     public static final String CASCADE = "cascade", PRESS = "pressBounce", SPINNER = "candySpinner";
     public static boolean candySpinner() { return bool(SPINNER, true); }

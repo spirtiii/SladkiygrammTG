@@ -63,6 +63,7 @@ public class SeekBarWaveform {
 
     private float waveScaling = 1f;
 
+    private org.telegram.messenger.SladkiyVoiceFill sgFill; // SladkiyGram
     private Path path;
     private Path alphaPath;
     private boolean loading;
@@ -393,10 +394,21 @@ public class SeekBarWaveform {
             canvas.restore();
         }
 
+        // SladkiyGram: прослушанная часть — из материала темы
+        final boolean sgSweet = heights != null && fromHeights == null && !exploding && explosionRate <= 0 && !loading && messageObject != null && !messageObject.isVoiceOnce() && org.telegram.messenger.SladkiyVoiceFill.on();
+        final boolean sgPlaying = sgSweet && MediaController.getInstance().isPlayingMessage(messageObject) && !MediaController.getInstance().isMessagePaused();
+        final float sgFront = progress * (width + AndroidUtilities.dpf2(2)), sgCenter = (height - dp(14)) / 2 + dp(7);
+        if (sgSweet) {
+            if (sgFill == null) sgFill = new org.telegram.messenger.SladkiyVoiceFill();
+            sgFill.behind(canvas, parentView, heights, reverse, waveScaling, sgFront, sgCenter, outerColor, this.alpha, sgPlaying);
+        }
+
         canvas.save();
         canvas.clipPath(path);
         drawFill(canvas, this.alpha);
         canvas.restore();
+
+        if (sgSweet) sgFill.front(canvas, sgFront, sgCenter, outerColor, this.alpha, sgPlaying);
 
         if (exploding || explosionRate > 0) {
             canvas.restore();

@@ -1,8 +1,8 @@
-// node render.js sheet|out|live|home|icons [имена] — лист для просмотра, готовые WebP, живой слой (live.json и ленты рисунков), украшения у чатов или значки
+// node render.js sheet|out|live|home|icons|pets [имена] — лист для просмотра, готовые WebP, живой слой (live.json и ленты рисунков), украшения у чатов, значки или питомцы
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
-(async()=>{const[,,mode,...only]=process.argv;const names=only.length?only:['newyear','space','sunset','dark','blueberry','neon','light','candy','caramel','mint','peach','sakura','ocean','halloween','aurora','rain','strawberry','autumn'];
+(async()=>{const[,,mode,...only]=process.argv;const names=only.length?only:['newyear','space','sunset','dark','blueberry','neon','light','candy','caramel','mint','peach','sakura','ocean','halloween','aurora','rain','strawberry','autumn','watermelon','lavender','cotton','matcha','tokyo','desert'];
 const b=await chromium.launch();const open=async()=>{const p=await b.newPage({viewport:{width:800,height:600}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>console.log(m.text()));
-await p.setContent('<canvas id=c></canvas>');for(const f of['art.js','more.js','icons.js'])await p.addScriptTag({path:path.join(__dirname,f)});return p};
+await p.setContent('<canvas id=c></canvas>');for(const f of['art.js','more.js','icons.js','summer.js','pets.js'])await p.addScriptTag({path:path.join(__dirname,f)});return p};
 // темы рисуются в нескольких вкладках сразу
 const each=async f=>{const queue=[...names];await Promise.all(Array.from({length:Math.min(4,names.length)},async()=>{const p=await open();while(queue.length)await f(p,queue.shift())}))};
 const p=mode==='sheet'?await open():null;
@@ -11,6 +11,7 @@ if(mode==='sheet'){const d=await p.evaluate(async names=>{const w=1080,h=2340,k=
 else if(mode==='live'){fs.mkdirSync('out',{recursive:true});const all={};await each(async(p,n)=>{const{strip,...d}=await p.evaluate(n=>alive(n),n);all[n]=d;if(strip)fs.writeFileSync(`out/${n}-live.webp`,Buffer.from(strip.split(',')[1],'base64'))});
   fs.writeFileSync('out/live.json','{\n'+names.map(n=>` ${JSON.stringify(n)}:${JSON.stringify(all[n])}`).join(',\n')+'\n}\n')}
 else if(mode==='icons'){fs.mkdirSync('out',{recursive:true});await each(async(p,n)=>{for(const[k,d]of Object.entries(await p.evaluate(n=>({icons:iconStrip(n),disc:disc(n,216)}),n)))fs.writeFileSync(`out/${n}-${k}.webp`,Buffer.from(d.split(',')[1],'base64'))})}
+else if(mode==='pets'){fs.mkdirSync('out',{recursive:true});await each(async(p,n)=>fs.writeFileSync(`out/${n}-pet.webp`,Buffer.from((await p.evaluate(n=>petSheet(n),n)).split(',')[1],'base64')))}
 else if(mode==='home'){fs.mkdirSync('out',{recursive:true});const themes=JSON.parse(fs.readFileSync(path.join(__dirname,'themes.json')));
   await each(async(p,n)=>{const d=await p.evaluate(([n,e])=>stickers(n,e),[n,themes.find(t=>t.id===n).bg]);fs.writeFileSync(`out/${n}-home.webp`,Buffer.from(d.split(',')[1],'base64'))})}
 else{fs.mkdirSync('out',{recursive:true});await each(async(p,n)=>{const a=await shot(p,n,1080,2400,.86),l=await shot(p,n,1920,1200,.84);fs.writeFileSync(`out/${n}.webp`,a);const small=async(W,H,k)=>{const d=await p.evaluate(([n,W,H,k])=>{let q=k,s=document.createElement('canvas');s.width=W*k;s.height=H*k;paint(s.getContext('2d'),n,W*k,H*k);while(q>1){q=Math.max(1,q/2);const d=document.createElement('canvas');d.width=W*q;d.height=H*q;const x=d.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(s,0,0,d.width,d.height);s=d}return s.toDataURL('image/webp',.86)},[n,W,H,k]);return Buffer.from(d.split(',')[1],'base64')};

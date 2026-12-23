@@ -31568,6 +31568,7 @@ public class ChatActivity extends BaseFragment implements
         super.onResume();
         org.telegram.messenger.SladkiyFeatures.requestChatUnlock(this, getDialogId()); // SladkiyGram: 🔐 PIN на чат
         SladkiySplitActivity.attach(this); // SladkiyGram: сюда можно перетащить сообщение из второго чата
+        org.telegram.messenger.SladkiyAmbient.enter(this); // SladkiyGram: звук темы
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -31796,6 +31797,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onPause() {
+        org.telegram.messenger.SladkiyAmbient.leave(this); // SladkiyGram
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
