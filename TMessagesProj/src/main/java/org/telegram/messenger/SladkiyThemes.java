@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * SladkiyGram: сладкие темы. У каждой свой рисованный фон (assets/sladkiy_themes) и своя палитра для всего приложения.
- * Рисунки и цвета живут в sladkiy/art: themes.json — палитры, art.js — картины, check.py — проверка контраста.
+ * Рисунки и цвета живут в sladkiy/art: themes.json — палитры, art.js и more.js — картины, check.py — проверка контраста.
  */
 public class SladkiyThemes {
 
@@ -81,6 +81,20 @@ public class SladkiyThemes {
                     0xFFFAFFFC, 0xFFECFAF1, 0xFFDAF4E4, 0xFFCDEADB, 0xFF12382A, 0xFF4F7562),
             new Sweet(70, "peach", "Персик", false, 0xFFC24425, 0xFFC84A2A, 0xFFA9381C, 0xFFFFDFD3, 0xFFFFFFFF,
                     0xFFFFFCFA, 0xFFFFF2EA, 0xFFFFE6D9, 0xFFF6D9CA, 0xFF44200F, 0xFF8A6554),
+            new Sweet(76, "sakura", "Сакура", false, 0xFFA83A66, 0xFFB04A74, 0xFF8F3A68, 0xFFFFDCE9, 0xFFFFFFFF,
+                    0xFFFFFBFD, 0xFFF8F1FA, 0xFFF1E4F4, 0xFFE6D6EA, 0xFF3A1F38, 0xFF7C6480),
+            new Sweet(77, "ocean", "Океан", true, 0xFF5FDCEA, 0xFF0D7F98, 0xFF0F5F93, 0xFFC9F3FB, 0xFF0B3A55,
+                    0xFF041A2B, 0xFF07263C, 0xFF0F3B56, 0xFF114460, 0xFFEBFAFF, 0xFF86B3C8),
+            new Sweet(78, "halloween", "Хэллоуин", true, 0xFFFF9F45, 0xFFC2500F, 0xFF8A2F5A, 0xFFFFDCC2, 0xFF311A44,
+                    0xFF130A1D, 0xFF1D102B, 0xFF321C46, 0xFF3A2350, 0xFFF8EFFC, 0xFFAE95BF),
+            new Sweet(79, "aurora", "Северное сияние", true, 0xFF6FF0B6, 0xFF177C6C, 0xFF3B55A8, 0xFFD0F5EA, 0xFF12344A,
+                    0xFF061423, 0xFF0A1E32, 0xFF15364E, 0xFF1A3F58, 0xFFECFAF8, 0xFF8BB0BD),
+            new Sweet(80, "rain", "Дождливый город", true, 0xFFFFBE73, 0xFF45689A, 0xFF3D4F86, 0xFFDBE7FB, 0xFF24324A,
+                    0xFF0E1522, 0xFF151F30, 0xFF263550, 0xFF2A3A56, 0xFFEFF4FC, 0xFF95A6C0),
+            new Sweet(81, "strawberry", "Клубника", false, 0xFFC5202F, 0xFFCC2B3A, 0xFFA81D31, 0xFFFFDCDC, 0xFFFFFFFF,
+                    0xFFFFFBFA, 0xFFFFF1F0, 0xFFFFE4E2, 0xFFF6D4D3, 0xFF41141A, 0xFF875C60),
+            new Sweet(82, "autumn", "Осенний лес", false, 0xFFA2421A, 0xFFAB4A1C, 0xFF7F3A22, 0xFFFFE2CC, 0xFFFFFFFF,
+                    0xFFFFFDF8, 0xFFFBF3E6, 0xFFF5E7D0, 0xFFE9D8BC, 0xFF38220F, 0xFF7D6449),
     };
 
     /** Вызывается из Theme.java при создании встроенных тем Day и Night. */
@@ -104,7 +118,7 @@ public class SladkiyThemes {
     }
 
     private static final String KEY = "sladkiy_theme", KEY_KEPT = "sladkiy_theme_kept", KEY_RETURN = "sladkiy_theme_return";
-    private static final int FIRST = 61, LAST = 75;
+    private static final int FIRST = 61, LAST = 82; // 71–74 — своя тема и Material You
 
     /** Номер нашей темы, которая сейчас на экране, 0 — стандартная тема Telegram. */
     public static int currentId() {
@@ -166,6 +180,12 @@ public class SladkiyThemes {
             case 68: return 63;
             case 69: return 75;
             case 70: return 62;
+            case 76: return 79;          // Сакура → Северное сияние
+            case 77: case 80: return 66; // Океан, Дождливый город → Облака
+            case 78: return 82;          // Хэллоуин → Осенний лес
+            case 79: return 76;
+            case 81: return 65;          // Клубника → Неон
+            case 82: return 78;
             case SladkiyFeatures.THEME_DAY_ID: case SladkiyMonet.DAY_ID: return 61;
             default: return 66;
         }

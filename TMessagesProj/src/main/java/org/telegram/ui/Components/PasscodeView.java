@@ -563,6 +563,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             @Override
             protected void onDraw(Canvas canvas) {
                 drawBackground(canvas);
+                if (sgLock != null) return; // SladkiyGram: стеклянных кнопок нет, копия фона не нужна
                 // the copy follows every frame of the background, e.g. the gradient animation
                 if (glassBitmap != null && glassCanvas != null && getMeasuredWidth() > 0 && getMeasuredHeight() > 0) {
                     glassBitmap.eraseColor(0);
@@ -574,7 +575,18 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 }
             }
 
+            @Override
+            public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) sgOnKey = sgHitsKey(e); // SladkiyGram
+                if (sgLock != null && !sgOnKey) sgLock.touch(e);
+                return super.dispatchTouchEvent(e);
+            }
+
             private void drawBackground(Canvas canvas) {
+                if (sgLock != null) { // SladkiyGram
+                    sgLock.draw(this, canvas, Math.max(0, PasscodeView.this.keyboardHeight));
+                    return;
+                }
                 if (backgroundDrawable != null) {
                     if (backgroundDrawable instanceof MotionBackgroundDrawable || backgroundDrawable instanceof ColorDrawable || backgroundDrawable instanceof GradientDrawable) {
                         backgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
@@ -960,6 +972,35 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             numbersFrameLayout.addView(frameLayout, LayoutHelper.createFrame(BUTTON_SIZE, BUTTON_SIZE, Gravity.TOP | Gravity.LEFT));
         }
         checkFingerprintButton();
+    }
+
+    // SladkiyGram: экран блокировки в духе темы. Тему могли сменить, поэтому кнопки проверяются при каждом показе.
+    private org.telegram.messenger.SladkiyLock sgLock;
+    private boolean sgOnKey;
+    private final int[] sgAt = new int[2], sgKeyAt = new int[2];
+
+    /** Под нажатой цифрой фон не отвечает: по крошкам можно было бы подсмотреть код. */
+    private boolean sgHitsKey(android.view.MotionEvent e) {
+        backgroundFrameLayout.getLocationInWindow(sgAt);
+        for (FrameLayout key : numberFrameLayouts) {
+            key.getLocationInWindow(sgKeyAt);
+            final float x = e.getX() + sgAt[0] - sgKeyAt[0], y = e.getY() + sgAt[1] - sgKeyAt[1];
+            if (key.isShown() && x >= 0 && y >= 0 && x <= key.getWidth() && y <= key.getHeight()) return true;
+        }
+        return false;
+    }
+
+    private void sgDress() {
+        final boolean was = sgLock != null;
+        sgLock = org.telegram.messenger.SladkiyLock.create();
+        if (sgLock != null) backgroundDrawable = null;
+        if (sgLock == null && !was) return;
+        for (FrameLayout key : numberFrameLayouts) {
+            key.setBackground(sgLock != null ? sgLock.key(key) : createGlass(key));
+            ((PasscodeButton) key).sgDress(sgLock != null);
+            ScaleStateListAnimator.apply(key, sgLock != null ? .04f : .15f, 1.5f);
+        }
+        backgroundFrameLayout.invalidate();
     }
 
     private void animateBackground(MotionBackgroundDrawable motionBackgroundDrawable) {
@@ -1537,6 +1578,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             }
             ((MotionBackgroundDrawable) backgroundDrawable).setParentView(backgroundFrameLayout);
         }
+        sgDress(); // SladkiyGram
 
         passcodeTextView.setText(isAppLock() ? LocaleController.getString(R.string.AppLocked) : title);
 
@@ -1975,6 +2017,14 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             textView2.setTextColor(0x7fffffff);
             textView2.setGravity(Gravity.CENTER);
             addView(textView2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 14, 0, 0));
+        }
+
+        /** SladkiyGram: на кнопке из материала темы буквы ярче, а у цифры лёгкая тень. */
+        void sgDress(boolean candy) {
+            textView2.setTextColor(candy ? 0xE6FFFFFF : 0x7fffffff);
+            textView1.setShadowLayer(candy ? dp(2) : 0, 0, dp(1), candy ? 0x66000000 : 0);
+            textView2.setShadowLayer(candy ? dp(1.5f) : 0, 0, dp(0.66f), candy ? 0x66000000 : 0);
+            if (!candy) for (int i = 0; i < getChildCount(); i++) getChildAt(i).setTranslationY(0);
         }
 
         public void setImage(int resId) {
