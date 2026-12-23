@@ -577,7 +577,8 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
             @Override
             public boolean dispatchTouchEvent(android.view.MotionEvent e) {
-                if (sgLock != null) sgLock.touch(e); // SladkiyGram
+                if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) sgOnKey = sgHitsKey(e); // SladkiyGram
+                if (sgLock != null && !sgOnKey) sgLock.touch(e);
                 return super.dispatchTouchEvent(e);
             }
 
@@ -975,6 +976,18 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
 
     // SladkiyGram: экран блокировки в духе темы. Тему могли сменить, поэтому кнопки проверяются при каждом показе.
     private org.telegram.messenger.SladkiyLock sgLock;
+    private boolean sgOnKey;
+    private final int[] sgAt = new int[2];
+
+    /** Под нажатой цифрой фон не отвечает: по крошкам можно было бы подсмотреть код. */
+    private boolean sgHitsKey(android.view.MotionEvent e) {
+        for (FrameLayout key : numberFrameLayouts) {
+            key.getLocationOnScreen(sgAt);
+            final float x = e.getRawX() - sgAt[0], y = e.getRawY() - sgAt[1];
+            if (key.isShown() && x >= 0 && y >= 0 && x <= key.getWidth() && y <= key.getHeight()) return true;
+        }
+        return false;
+    }
 
     private void sgDress() {
         final boolean was = sgLock != null;

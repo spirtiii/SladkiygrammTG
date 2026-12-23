@@ -65,7 +65,7 @@ public class SladkiyLock {
         canvas.drawRect(0, 0, w, h, shade);
     }
 
-    /** Предметы за кнопками качаются, а под пальцем сыплется мелочь. */
+    /** Предметы качаются, а под пальцем сыплется мелочь. Нажатия на цифры сюда не приходят. */
     public void touch(MotionEvent e) {
         live.touch(e, true);
     }
