@@ -142374,7 +142374,7 @@ index e6e23df8..5481d4ee 100644
          }
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
-index 8d4bcffe..da43f1e3 100644
+index 8d4bcffe..c721d8fe 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/PasscodeView.java
 @@ -563,6 +563,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
@@ -142404,20 +142404,21 @@ index 8d4bcffe..da43f1e3 100644
                  if (backgroundDrawable != null) {
                      if (backgroundDrawable instanceof MotionBackgroundDrawable || backgroundDrawable instanceof ColorDrawable || backgroundDrawable instanceof GradientDrawable) {
                          backgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
-@@ -962,6 +974,34 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -962,6 +974,35 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
          checkFingerprintButton();
      }
  
 +    // SladkiyGram: экран блокировки в духе темы. Тему могли сменить, поэтому кнопки проверяются при каждом показе.
 +    private org.telegram.messenger.SladkiyLock sgLock;
 +    private boolean sgOnKey;
-+    private final int[] sgAt = new int[2];
++    private final int[] sgAt = new int[2], sgKeyAt = new int[2];
 +
 +    /** Под нажатой цифрой фон не отвечает: по крошкам можно было бы подсмотреть код. */
 +    private boolean sgHitsKey(android.view.MotionEvent e) {
++        backgroundFrameLayout.getLocationInWindow(sgAt);
 +        for (FrameLayout key : numberFrameLayouts) {
-+            key.getLocationOnScreen(sgAt);
-+            final float x = e.getRawX() - sgAt[0], y = e.getRawY() - sgAt[1];
++            key.getLocationInWindow(sgKeyAt);
++            final float x = e.getX() + sgAt[0] - sgKeyAt[0], y = e.getY() + sgAt[1] - sgKeyAt[1];
 +            if (key.isShown() && x >= 0 && y >= 0 && x <= key.getWidth() && y <= key.getHeight()) return true;
 +        }
 +        return false;
@@ -142439,7 +142440,7 @@ index 8d4bcffe..da43f1e3 100644
      private void animateBackground(MotionBackgroundDrawable motionBackgroundDrawable) {
          if (backgroundAnimationSpring != null && backgroundAnimationSpring.isRunning()) {
              backgroundAnimationSpring.cancel();
-@@ -1097,6 +1137,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1097,6 +1138,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
  
      protected void processDone(boolean fingerprint) {
          if (dismissing || getVisibility() != VISIBLE) return;
@@ -142447,7 +142448,7 @@ index 8d4bcffe..da43f1e3 100644
          if (!fingerprint) {
              if (SharedConfig.passcodeRetryInMs > 0) {
                  return;
-@@ -1111,7 +1152,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1111,7 +1153,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                  onPasscodeError();
                  return;
              }
@@ -142456,7 +142457,7 @@ index 8d4bcffe..da43f1e3 100644
                  SharedConfig.increaseBadPasscodeTries();
                  if (SharedConfig.passcodeRetryInMs > 0) {
                      checkRetryTextView();
-@@ -1124,7 +1165,10 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1124,7 +1166,10 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                  }
                  return;
              }
@@ -142467,7 +142468,7 @@ index 8d4bcffe..da43f1e3 100644
          dismissing = true;
          onPause();
          SharedConfig.badPasscodeTries = 0;
-@@ -1150,6 +1194,13 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1150,6 +1195,13 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
          hide(true);
      }
  
@@ -142481,7 +142482,7 @@ index 8d4bcffe..da43f1e3 100644
      /** Cancels a confirmation view without accepting the passcode or unlocking the app. */
      public void dismiss() {
          if (isAppLock() || dismissing) return;
-@@ -1526,6 +1577,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1526,6 +1578,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
              }
              ((MotionBackgroundDrawable) backgroundDrawable).setParentView(backgroundFrameLayout);
          }
@@ -142489,7 +142490,7 @@ index 8d4bcffe..da43f1e3 100644
  
          passcodeTextView.setText(isAppLock() ? LocaleController.getString(R.string.AppLocked) : title);
  
-@@ -1966,6 +2018,14 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
+@@ -1966,6 +2019,14 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
              addView(textView2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 14, 0, 0));
          }
  
