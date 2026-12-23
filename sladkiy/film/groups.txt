@@ -1,1 +1,8 @@
-themes1 themes2 home chat screens camera call vpn tablet windows
+themes1
+themes2
+home
+vpn
+camera
+camera-real
+camera-hd
+windows

@@ -1,5 +1,5 @@
 """Сцены ролика. Запуск: shoot.py <группа>. Каждая группа снимается на своём телефоне."""
-import os, re, sys, time, traceback; sys.path.insert(0, 'sladkiy/film')
+import os, re, subprocess, sys, time, traceback; sys.path.insert(0, 'sladkiy/film')
 from film import *
 GROUP = sys.argv[1]; MAR, LEO, TIM = 700000002, 700000003, 700000004
 p = Phone()
@@ -26,11 +26,20 @@ def back(): p.do('back'); time.sleep(2)
 def at(t, *a): return (t, lambda: p.do(*a))
 
 # ---------- темы ----------
+def small(name):
+    import numpy as np; from PIL import Image
+    return np.asarray(Image.open(f'out/{name}.png').convert('RGB').resize((54, 108))).astype(int)
+def again():
+    print('ЗАСТЫЛО, запускаем заново', flush=True); p.start(12); p.do('online'); p.do('people'); clean_bar(); chat(LEO)
 def themes(part):
     names = p.do('themes').split(); half = names[:12] if part == 1 else names[12:]
-    chat(LEO); p.shot('short')
+    chat(LEO); p.shot('short'); last = small('short')
     for i, n in enumerate(half):
-        p.do('theme', n); time.sleep(3); p.rec('t-' + n, 1.4, [at(.3, 'typing', LEO)] if i % 2 == 0 else []); p.do('cells', 't-' + n, True); p.shot('t-' + n)
+        for go in range(2):
+            p.do('theme', n); time.sleep(3); p.shot('t-' + n); now = small('t-' + n)
+            if abs(now - last).mean() > 4 or go: break
+            again()
+        last = now; p.rec('t-' + n, 1.4, [at(.3, 'typing', LEO)] if i % 2 == 0 else []); p.do('cells', 't-' + n, True); p.shot('t-' + n)
         if n in ('ocean', 'sakura', 'neon', 'candy', 'strawberry', 'space', 'tokyo', 'aurora'):
             w = 'chatListView,chatInputViewsContainer,chatActivityEnterView,actionBar'; p.do('hide', w); time.sleep(1); p.rec('bare-' + n, 1.4); p.shot('bare-' + n); p.do('show', w); time.sleep(1)
 def themes1(): themes(1)
@@ -39,7 +48,7 @@ def themes2(): themes(2)
 # ---------- главный экран, заставка ----------
 def homes():
     for n in ('space', 'sakura', 'tokyo', 'candy', 'ocean', 'halloween', 'aurora', 'newyear'):
-        p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1'); p.do('theme', n); time.sleep(4); p.rec('h-' + n, 1.2); p.shot('h-' + n)
+        p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1'); p.do('theme', n); time.sleep(4); p.shot('h-' + n); p.rec('h-' + n, 1.4, [(.1, lambda: subprocess.Popen(['adb', 'shell', 'input swipe 540 1500 540 1000 6000'])), (.8, lambda: subprocess.Popen(['adb', 'shell', 'input swipe 540 1000 540 1500 5000']))])
 def splash():
     for n in ('candy', 'neon', 'newyear'):
         p.do('theme', n); time.sleep(4); p.rec('splash-' + n, 2.4, [at(.05, 'splash')], 12)
@@ -85,17 +94,31 @@ def lock():
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- камера ----------
+REAL = GROUP == 'camera-real'
+def feed(**k):
+    open('feed.json', 'w').write(__import__('json').dumps(k)); m = str(os.path.getmtime('feed.json'))
+    for _ in range(60):
+        if os.path.exists('feed.ok') and open('feed.ok').read() == m: break
+        time.sleep(1)
+    time.sleep(3)
+def spot(name):
+    """Где на снимке белая точка: доли от чёрного круга."""
+    import numpy as np; from PIL import Image
+    p.shot(name); a = np.asarray(Image.open(f'out/{name}.png').convert('L')).astype(int)[300:1700]; d = a < 40; ys, xs = np.where(d); x0, x1 = np.percentile(xs, [.5, 99.5]); y0, y1 = np.percentile(ys, [.5, 99.5]); r = (x1 - x0) / 2; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    Y, X = np.mgrid[0:a.shape[0], 0:a.shape[1]]; w = (a > 200) & ((X - cx) ** 2 + (Y - cy) ** 2 < (r * .93) ** 2); print('круг', cx, cy + 300, r, 'точка', w.sum(), flush=True); return (X[w].mean() - cx) / r, (Y[w].mean() - cy) / r
+def center():
+    """Кружок показывает только часть кадра камеры. Две точки говорят, какую, и кукла встаёт ровно туда."""
+    asp = 4 / 3; P = [(.5, .5), (.4, .42)]; r = []
+    for i, q in enumerate(P): feed(dot=q); r.append(spot(f'dot{i}'))
+    kx = (r[1][0] - r[0][0]) / (P[1][0] - P[0][0]); ky = (r[1][1] - r[0][1]) / (P[1][1] - P[0][1]); cx, cy = P[0][0] - r[0][0] / kx, P[0][1] - r[0][1] / ky; size = 2 / abs(ky); print('середина', cx, cy, 'размер', size, 2 / abs(kx) * asp, flush=True); feed(doll=[cx, cy, size * 1.04])
 def masks():
-    chat(MAR); p.do('mask', 0); p.do('round', 0); time.sleep(5); p.shot('round0'); p.do('picker'); time.sleep(3); p.shot('round1')
+    chat(MAR); p.do('mask', 0); p.do('round', 0); time.sleep(9); p.shot('round0'); center(); p.shot('round1'); p.do('mask', 7); time.sleep(8); p.shot('round7'); p.do('picker'); time.sleep(4); p.shot('round8')
     order = [7, 14, 10, 1, 18, 15, 20, 13, 4, 16]
-    p.rec('masks', .55 * len(order) + .3, [at(.55 * i, 'mask', m) for i, m in enumerate(order)], 8); p.shot('round2')
-    p.rec('filters', 2.4, [at(0, 'mask', 7)] + [at(.1 + .4 * i, 'filter', f) for i, f in enumerate([8, 2, 7, 5, 6])], 8); p.do('filter', 0)
-    p.do('round', 2); time.sleep(3); p.shot('round3'); back()
-def masks_each():
-    chat(MAR)
+    p.rec('masks', .55 * len(order) + .3, [at(.55 * i, 'mask', m) for i, m in enumerate(order)], 6, REAL); p.shot('round2')
+    p.do('picker'); time.sleep(2)
     for m in (7, 14, 10, 18, 15, 20, 21, 11, 12, 19):
-        p.do('mask', m); p.do('round', 0); time.sleep(4); p.rec(f'm{m}', 1.2, k=6); p.shot(f'm{m}'); p.do('round', 2); time.sleep(3)
-    back()
+        p.do('mask', m); time.sleep(4); p.rec(f'm{m}', 1.6, k=6, real=REAL); p.shot(f'm{m}')
+    p.do('mask', 7); time.sleep(3); p.rec('filters', 2.4, [at(.1 + .4 * i, 'filter', f) for i, f in enumerate([8, 2, 7, 5, 6])], 6, REAL); p.do('filter', 0); p.do('round', 2); time.sleep(3); back()
 
 # ---------- музыка и звонок ----------
 def player():
@@ -118,6 +141,6 @@ def tablet():
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.rec('tab-' + n, 2, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
 ALL = {'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects, voices, pets, times, record]),
-       'screens': ('space', [screens, ghost, look, lock]), 'camera': ('lavender', [masks, masks_each]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
+       'screens': ('space', [screens, ghost, look, lock]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)

@@ -8,7 +8,7 @@ on:
     paths: [ '.github/workflows/film.yml', 'sladkiy/film/**' ]
 
 concurrency:
-  group: film-${{ github.ref }}
+  group: film-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:

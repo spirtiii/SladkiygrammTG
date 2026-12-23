@@ -22,9 +22,16 @@ const ready=new Promise(ok=>Java.perform(()=>{
   Java.openClassFile('/data/local/tmp/demo.dex').load();
   const CM=Java.use('org.telegram.tgnet.ConnectionsManager'); CM.getConnectionState.implementation=function(){return ONLINE?3:this.getConnectionState()};
   const AL=Java.use('org.telegram.messenger.ApplicationLoader'); AL.isNetworkOnline.implementation=function(){return true};
+  if(CAMERA){ // запись кружка ждёт первый кадр 2 секунды: без видеокарты с маской это дольше, поэтому на съёмке не торопим
+    const R='org.telegram.utils.recorder.round.RoundVideo', X=Java.use('java.lang.Exception'), say=(a,b)=>send(a+' '+b); let logs=0;
+    const D=Java.use(R+'Diagnostics'); D.log.implementation=function(m){ if(logs++<60) say('кружок',m); return this.log(m) }; D.error.implementation=function(m,e){ say('кружок ОШИБКА '+m,e); return this.error(m,e) };
+    const C=Java.use(R+'CameraController'); C.onFirstFrameTimeout.implementation=function(){ say('кружок','не торопим') }; C.reportError.implementation=function(e){ say('камера',e) };
+    const G=Java.use(R+'GlProcessor'); G.reportError.implementation=function(e){ say('рисование',e) };
+    const V=Java.use(R+'CodecRecorder'); V.reportError.implementation=function(e){ say('кодек',e) };
+  }
   ok();
 }));
-let ONLINE=true;
+let ONLINE=true; const CAMERA=%CAMERA%;
 rpc.exports={ pace, run:(c,a)=>ready.then(()=>new Promise(ok=>Java.perform(()=>{ const D=Java.use('sgfilm.Demo'); Java.scheduleOnMainThread(()=>{ let r; try{ r=D.run(c,a) }catch(e){ r='СБОЙ '+e } ok(r) }) }))) };
 """
 
@@ -42,7 +49,7 @@ class Phone:
         adb(f'am force-stop {P}'); d = frida.get_usb_device(10); self.pid = d.spawn(P); self.attach(self.pid); return d
     def attach(self, pid=0):
         pid = pid or int(adb(f'pidof {P}').split()[0]); self.s = frida.get_usb_device(10).attach(pid); self.s.on('detached', lambda *a: print('ОТКЛЮЧИЛОСЬ', a, flush=True))
-        self.sc = self.s.create_script(JS); self.sc.on('message', lambda m, _: print('js', m, flush=True)); self.sc.load(); self.api = self.sc.exports_sync
+        self.sc = self.s.create_script(JS.replace('%CAMERA%', 'true' if os.environ.get('GROUP', '').startswith('camera') else 'false')); self.sc.on('message', lambda m, _: print('js', m, flush=True)); self.sc.load(); self.api = self.sc.exports_sync
     def do(self, cmd, arg='', quiet=False, wait=45):
         box = []; t = threading.Thread(target=lambda: box.append(self._run(cmd, arg)), daemon=True); t.start(); t.join(wait); r = box[0] if box else 'НЕ ОТВЕТИЛО'
         if r == 'НЕ ОТВЕТИЛО': self.stuck = True
@@ -60,15 +67,17 @@ class Phone:
         x, y, w, h = map(int, l[n].split(' ')[0].split(',')); cx, cy = x + w / 2, y + h / 2
         self.swipe(cx, cy, cx, cy, hold) if hold else self.tap(cx, cy); return True
     def pace(self, k): return self.api.pace(k)
-    def rec(self, name, sec, acts=None, k=10):
-        """Пишет экран sec секунд времени приложения, а acts — [(когда, что сделать)] — происходят во время записи. k — во сколько раз замедлить."""
-        if getattr(self, 'k', 1) != k: self.pace(k); self.k = k
+    def rec(self, name, sec, acts=None, k=10, real=False):
+        """Пишет экран sec секунд времени приложения, а acts — [(когда, что сделать)] — происходят во время записи. k — во сколько раз замедлить; real — часы не трогать, медленно всё идёт и так."""
+        if not real and getattr(self, 'k', 1) != k: self.pace(k); self.k = k
         p = subprocess.Popen(['adb', 'shell', f'screenrecord --bit-rate 24000000 --time-limit {int(sec * k + 2)} /sdcard/{name}.mp4']); time.sleep(.7); t = time.time()
         for when, act in acts or []:
             time.sleep(max(0, when * k - (time.time() - t)))
             try: act()
             except Exception as e: print('СБОЙ', name, e, flush=True)
-        p.wait(); self.pace(0); self.k = 1; time.sleep(1.5);  sh(f'adb pull /sdcard/{name}.mp4 {OUT}/{name}-x{k}.mp4; adb shell rm /sdcard/{name}.mp4')
+        p.wait()
+        if not real: self.pace(0); self.k = 1; time.sleep(1.5)
+        sh(f'adb pull /sdcard/{name}.mp4 {OUT}/{name}-x{k}.mp4; adb shell rm /sdcard/{name}.mp4')
         print('запись', name, sh(f'ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets,duration,width,height -of csv=p=0 {OUT}/{name}-x{k}.mp4'), flush=True)
 
 def clean_bar():
