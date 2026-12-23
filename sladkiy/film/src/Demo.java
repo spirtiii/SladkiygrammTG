@@ -134,6 +134,8 @@ public class Demo {
     static String rect(View v) { int[] p = new int[2]; v.getLocationOnScreen(p); return p[0] + "," + p[1] + "," + v.getWidth() + "," + v.getHeight(); }
     static CharSequence textOf(View v) { try { if (v instanceof TextView) return ((TextView) v).getText(); if (v instanceof SimpleTextView) return ((SimpleTextView) v).getText(); if (v instanceof AnimatedTextView) return ((AnimatedTextView) v).getText(); return v.getContentDescription(); } catch (Throwable e) { return null; } }
 
+    static void redraw() throws Exception { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); for (View v : o) if (v instanceof SladkiyCameraPicker.Row) ((SladkiyCameraPicker.Row) v).update(); }
+
     static BaseFragment screen(String n) throws Exception {
         if (n.startsWith("page")) return new SladkiySettingsActivity(Integer.parseInt(n.substring(4)));
         Class<?> c = Class.forName("org.telegram.ui." + n); for (Constructor<?> k : c.getConstructors()) { Class<?>[] t = k.getParameterTypes(); if (t.length == 0) return (BaseFragment) k.newInstance(); }
@@ -148,8 +150,16 @@ public class Demo {
         switch (cmd) {
             case "login": {
                 ArrayList<TLRPC.User> u = users(); UserConfig c = UserConfig.getInstance(A); c.setCurrentUser(u.get(0)); c.setDialogsLoadOffset(0, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.setDialogsLoadOffset(1, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.contactsSavedCount = 0; c.saveConfig(true);
-                MessagesController.getInstance(A).putUsers(u, false); MessagesController.getInstance(A).putChats(chats(), false); MessagesStorage.getInstance(A).putUsersAndChats(u, chats(), true, true); return "вошли " + UserConfig.getInstance(A).isClientActivated();
+                MessagesController.getInstance(A).putUsers(u, false); MessagesController.getInstance(A).putChats(chats(), false); MessagesStorage.getInstance(A).putUsersAndChats(u, chats(), true, true); SerializedData d = new SerializedData(); u.get(0).serializeToStream(d); UserConfig.getInstance(A).getPreferences().edit().putString("user", android.util.Base64.encodeToString(d.toByteArray(), 0)).putInt("selectedAccount", 0).putBoolean("syncContacts", false).commit();
+                MessagesController.getGlobalMainSettings().edit().putBoolean("intro_shown", true).commit(); return "вошли " + UserConfig.getInstance(A).isClientActivated();
             }
+            case "prefs": { // чистый экран: без ночного режима по расписанию, все красоты включены
+                Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE; Theme.saveAutoNightThemeConfig(); SharedConfig.overrideDevicePerformanceClass(SharedConfig.PERFORMANCE_CLASS_HIGH); LiteMode.updatePresets(null); LiteMode.setAllFlags(LiteMode.PRESET_HIGH);
+                return LiteMode.getValue() + " " + SharedConfig.getDevicePerformanceClass();
+            }
+            case "langs": LocaleController.getInstance().loadRemoteLanguages(A, false); return "" + LocaleController.getInstance().remoteLanguages.size();
+            case "ru": { for (LocaleController.LocaleInfo i : LocaleController.getInstance().remoteLanguages) if (i.shortName.equals("ru")) { LocaleController.getInstance().applyLanguage(i, true, false, false, true, A, null); return i.name; } return "нет русского"; }
+            case "langis": { LocaleController.LocaleInfo i = LocaleController.getInstance().getCurrentLocaleInfo(); return (i == null ? "-" : i.getKey()) + " " + LocaleController.getServerString("Online") + " " + LocaleController.getServerString("TypeMessage"); }
             case "people": MessagesController.getInstance(A).putUsers(users(), false); MessagesController.getInstance(A).putChats(chats(), false); return null;
             case "fill": fill(); return null;
             case "online": set(cm, "connectionState", ConnectionsManager.ConnectionStateConnected); AccountInstance.getInstance(A).getNotificationCenter().postNotificationName(NotificationCenter.didUpdateConnectionState); return "" + cm.getConnectionState();
@@ -158,7 +168,7 @@ public class Demo {
             case "themes": { StringBuilder s = new StringBuilder(); for (SladkiyThemes.Sweet w : SladkiyThemes.ALL) s.append(w.art).append(' '); return s.toString(); }
             case "open": act().presentFragment(screen(arg)); return null;
             case "chat": { Bundle b = new Bundle(); long id = Long.parseLong(arg); if (id > 0) b.putLong("user_id", id); else b.putLong("chat_id", -id); act().presentFragment(new ChatActivity(b)); return null; }
-            case "back": top().finishFragment(); return null;
+            case "back": if (act().getActionBarLayout().getFragmentStack().size() < 2 && !AndroidUtilities.isTablet()) return "некуда"; top().finishFragment(); return null;
             case "home": while (act().getActionBarLayout().getFragmentStack().size() > 1) act().getActionBarLayout().removeFragmentFromStack(act().getActionBarLayout().getFragmentStack().size() - 1); act().getActionBarLayout().rebuildAllFragmentViews(true, true); return null;
             case "in": case "out": { String[] p = arg.split("\\|", 2); long d = Long.parseLong(p[0]); TLRPC.TL_message m = msg(d, cmd.equals("in") ? (d > 0 ? d : (Long) PEOPLE[1][0]) : 0, p[1], now()); push(m); return "" + m.id; }
             case "photo": { String[] p = arg.split("\\|"); long d = Long.parseLong(p[0]); TLRPC.TL_message m = msg(d, d, p.length > 2 ? p[2] : "", now()); photo(m, p[1], 1200, 860, .7f); push(m); return "" + m.id; }
@@ -191,6 +201,27 @@ public class Demo {
             case "vpnon": SladkiyVpn.connect(true); return null;
             case "vpnoff": SladkiyVpn.disconnect(); return null;
             case "vpn": return SladkiyVpn.state() + " " + SladkiyVpn.title() + " | " + SladkiyVpn.note() + " | " + SladkiyVpn.serverName();
+            case "year": { // год переписки: столько сообщений, чтобы итоги было что считать
+                String[] w = {"Доброе утро ☀️", "Уже бегу 🍬", "Ахаха 😂", "Люблю такие вечера 🍬", "Договорились 👌", "Скоро буду", "Это лучший день 🍬", "Кто за пиццей? 🍕", "Спасибо тебе 💜", "Спокойной ночи 🌙"}; Random r = new Random(5); Calendar c = Calendar.getInstance(); int year = c.get(Calendar.YEAR); int[] per = {90, 120, 104, 150, 210, 260, 300, 280, 190, 170, 220, 240};
+                ArrayList<TLRPC.Message> l = new ArrayList<>(); for (int m = 0; m < 12; m++) for (int i = 0; i < per[m]; i++) { c.set(year, m, 1 + r.nextInt(m == 11 ? 22 : 28), 9 + r.nextInt(13), r.nextInt(60)); long who = (Long) PEOPLE[r.nextInt(3) == 0 ? 6 : 7][0]; TLRPC.TL_message x = msg(who, 0, w[r.nextInt(w.length)], (int) (c.getTimeInMillis() / 1000)); x.unread = false; if (r.nextInt(14) == 0) voice(x, 8 + r.nextInt(50)); l.add(x); }
+                MessagesStorage.getInstance(A).putMessages(l, true, true, true, 0, 0, 0); return "" + l.size(); }
+            case "short": { // короткий чат для показа тем: рисунок виден целиком
+                long d = (Long) PEOPLE[1][0]; int t = now() - 240; ArrayList<TLRPC.Message> l = new ArrayList<>(); String[] w = {"Это что за тема?", "!SladkiyGram", "Она ещё и двигается", "!Ага, всё живое"}; for (int i = 0; i < w.length; i++) l.add(msg(d, w[i].startsWith("!") ? 0 : d, w[i].replace("!", ""), t + i * 20)); TLRPC.TL_message v = msg(d, 0, "", t + 90); voice(v, 9); l.add(v); l.add(msg(d, d, "Хочу такую же", t + 120)); push(l); readAll(d, l.get(l.size() - 1).id); return null; }
+            case "wipe": { ArrayList<Integer> ids = new ArrayList<>(); MessagesController.getInstance(A).deleteDialog(Long.parseLong(arg), 1); return null; }
+            case "type": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); e.setFieldText(arg); return rect(e.getSendButton()); }
+            case "sent": { // отправленное без сети помечаем доставленным
+                ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); int n = 0; for (View v : o) if (v instanceof ChatMessageCell && ((ChatMessageCell) v).getMessageObject().messageOwner.send_state != 0) { ((ChatMessageCell) v).getMessageObject().messageOwner.send_state = 0; v.invalidate(); n++; } return "" + n; }
+            case "round": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); ((ChatActivityEnterView.ChatActivityEnterViewDelegate) get(e, "delegate")).needStartRecordVideo(Integer.parseInt(arg), true, 0, 0, 0, 0, 0); return null; }
+            case "picker": { Object v = get(chat(), "instantCameraView"); ((SladkiyCameraPicker) get(v, "sgPicker")).toggle(); return v.getClass().getSimpleName(); }
+            case "mask": SladkiyFeatures.put(SladkiyCamera.KEY_MASK, Integer.parseInt(arg)); redraw(); return SladkiyCamera.MASKS[Integer.parseInt(arg)];
+            case "filter": SladkiyFeatures.put(SladkiyCamera.KEY_FILTER, Integer.parseInt(arg)); redraw(); return SladkiyCamera.FILTERS[Integer.parseInt(arg)];
+            case "effect": SladkiyEffects.play(act(), Integer.parseInt(arg)); return null;
+            case "burst": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); SladkiyBurst.from(e.getSendButton(), SladkiyBurst.kind()); return null; }
+            case "lock": SharedConfig.passcodeType = SharedConfig.PASSCODE_TYPE_PIN; SharedConfig.passcodeHash = "00"; act().showPasscodeActivity(false, true, -1, -1, null, null); return null;
+            case "rules": { String[][] w = {{"5", "", "", "loud"}, {"7", "", "", "copy"}, {"0", "аренда, счёт", "", "show"}}; long id = 1; for (String[] q : w) { SladkiyRules.Rule x = new SladkiyRules.Rule(); x.id += id++; x.type = Integer.parseInt(q[0]); x.words = q[1]; set(x, q[3], true); if (id == 2) x.chats.add((Long) PEOPLE[3][0]); SladkiyRules.save(A, x); }
+                SladkiyRules.Rule n = new SladkiyRules.Rule(); n.id += 9; n.from = 23 * 60; n.to = 8 * 60; n.quiet = true; n.reply = "Сплю, отвечу утром"; SladkiyRules.save(A, n); return null; }
+            case "tab": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) if (v.getClass().getSimpleName().equals("GlassTabView")) s.append(rect(v)).append('\n'); return s.toString(); }
+            case "stack": { StringBuilder s = new StringBuilder(); for (BaseFragment f : act().getActionBarLayout().getFragmentStack()) s.append(f.getClass().getSimpleName()).append(' '); return s.toString(); }
             case "sweep": MessagesStorage.getInstance(A).getStorageQueue().postRunnable(() -> {}); return null;
         }
         return "нет команды " + cmd;
