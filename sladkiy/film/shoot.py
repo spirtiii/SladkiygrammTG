@@ -10,8 +10,7 @@ def begin(theme=None):
     for _ in range(12):
         time.sleep(3)
         if 'в сети' in p.do('langis'): break
-    if GROUP == 'vpn': print(sh('for n in 149.154.160.0/20 91.108.0.0/16 91.105.192.0/23 185.76.151.0/24 95.161.64.0/20; do sudo iptables -I OUTPUT -d $n -j REJECT; done; sudo iptables -L OUTPUT -n | head'))
-    else: adb('cmd connectivity airplane-mode enable')
+    adb('cmd connectivity airplane-mode enable')
     p.do('login'); time.sleep(3); p.start(12); clean_bar(); p.do('online'); p.do('prefs'); p.do('people'); p.do('fill'); p.do('short'); time.sleep(3); p.do('people'); p.do('stack')
     if theme: p.do('theme', theme); time.sleep(3)
     p.shot('begin')
@@ -31,7 +30,9 @@ def themes(part):
     names = p.do('themes').split(); half = names[:12] if part == 1 else names[12:]
     chat(LEO); p.shot('short')
     for i, n in enumerate(half):
-        p.do('theme', n); time.sleep(3); p.rec('t-' + n, 1.4, [at(.45, 'in', f'{LEO}|Вау')] if i % 3 == 0 else []); p.do('cells', 't-' + n, True); p.shot('t-' + n)
+        p.do('theme', n); time.sleep(3); p.rec('t-' + n, 1.4, [at(.3, 'typing', LEO)] if i % 2 == 0 else []); p.do('cells', 't-' + n, True); p.shot('t-' + n)
+        if n in ('ocean', 'sakura', 'neon', 'candy', 'strawberry', 'space', 'tokyo', 'aurora'):
+            w = 'chatListView,chatInputViewsContainer,chatActivityEnterView,actionBar'; p.do('hide', w); time.sleep(1); p.rec('bare-' + n, 1.4); p.shot('bare-' + n); p.do('show', w); time.sleep(1)
 def themes1(): themes(1)
 def themes2(): themes(2)
 
@@ -40,9 +41,8 @@ def homes():
     for n in ('space', 'sakura', 'tokyo', 'candy', 'ocean', 'halloween', 'aurora', 'newyear'):
         p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1'); p.do('theme', n); time.sleep(4); p.rec('h-' + n, 1.2); p.shot('h-' + n)
 def splash():
-    for n in ('candy', 'neon'):
-        p.do('theme', n); time.sleep(4); d = p.spawn(); p.pace(8)
-        proc = subprocess.Popen(['adb', 'shell', f'screenrecord --bit-rate 24000000 --time-limit 32 /sdcard/s.mp4']); time.sleep(1); d.resume(p.pid); proc.wait(); sh(f'adb pull /sdcard/s.mp4 {OUT}/splash-{n}-x8.mp4'); p.shot('splash-' + n); p.pace(1); time.sleep(2); p.do('online'); p.do('people')
+    for n in ('candy', 'neon', 'newyear'):
+        p.do('theme', n); time.sleep(4); p.rec('splash-' + n, 2.4, [at(.05, 'splash')], 12)
 def plain():
     p.do('plain', 'Day'); time.sleep(4); p.shot('plain-home'); p.rec('plain-home', 2, [(.4, lambda: p.swipe(540, 1500, 540, 900, 2500))]); chat(LEO); p.shot('plain-chat'); p.rec('plain-chat', 2.4, [at(.3, 'typing', LEO), at(1.3, 'in', f'{LEO}|Ок')]); p.do('cells', 'plain'); back()
 
@@ -108,14 +108,9 @@ def call():
 
 # ---------- VPN ----------
 def vpn():
-    adb(f'appops set {P} ACTIVATE_VPN allow'); adb('cmd connectivity airplane-mode disable'); time.sleep(5); print(adb('ping -c 2 10.0.2.2'), adb('curl -sI https://www.gstatic.com/generate_204 | head -1'))
-    key = open('key.txt').read().strip(); p.do('open', 'SladkiyVpnActivity'); time.sleep(4); p.shot('vpn0'); p.rec('vpn0', 1.4); p.do('vpnadd', key); time.sleep(5); p.shot('vpn1'); p.do('vpn')
-    sh('pkill -STOP xray'); p.rec('vpnon', 3.4, [at(.3, 'vpnon'), (1.7, lambda: sh('pkill -CONT xray'))], 5); p.do('vpn'); p.shot('vpn2'); p.do('text')
-    for _ in range(8):
-        if p.do('vpn').startswith('2') or 'включён' in p.do('vpn', '', True): break
-        time.sleep(3)
-    p.shot('vpn3'); p.rec('vpnlive', 2.4); print(adb('dumpsys connectivity | grep -i vpn | head -5')); print(sh('tail -5 xray.log'))
-    p.do('views', 'ImageView', True); back(); p.shot('vpnhome')
+    p.do('open', 'SladkiyVpnActivity'); time.sleep(6); p.shot('vpn0'); p.rec('vpnkey', 2.4, [at(.6, 'vpnadd', 'vless://' + str(__import__('uuid').uuid4()) + '@10.0.2.2:24443?encryption=none&type=tcp&security=none#Мой сервер')]); p.shot('vpn1')
+    p.rec('vpnon', 3.2, [at(.3, 'vpnstate', 1), at(1.5, 'vpnstate', 2)], 12); p.do('vpn'); p.shot('vpn2'); p.do('text'); p.rec('vpnlive', 2, k=12); p.do('vpnstate', 0); back(); time.sleep(2)
+    p.rec('vpnhome', 2.4, [at(.4, 'vpnstate', 1), at(1.2, 'vpnstate', 2)]); p.shot('vpnhome')
 
 # ---------- планшет ----------
 def tablet():

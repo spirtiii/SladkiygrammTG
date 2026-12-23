@@ -34,8 +34,4 @@ adb root; sleep 3; adb wait-for-device; adb shell getprop ro.product.cpu.abilist
 adb install -g app.apk; adb push frida-server* /data/local/tmp/fs || adb push frida /data/local/tmp/fs; adb shell chmod 755 /data/local/tmp/fs
 adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
-if [ "$GROUP" = vpn ]; then # свой сервер на этой же машине, ключ одноразовый
-  mkdir -p xray; curl -sL -o xray/x.zip https://github.com/XTLS/Xray-core/releases/latest/download/Xray-linux-64.zip; unzip -qo xray/x.zip -d xray; U=$(cat /proc/sys/kernel/random/uuid)
-  echo '{"log":{"loglevel":"info"},"inbounds":[{"listen":"0.0.0.0","port":24443,"protocol":"vless","settings":{"clients":[{"id":"'$U'"}],"decryption":"none"}}],"outbounds":[{"protocol":"freedom","settings":{"domainStrategy":"UseIPv4"}}]}' > xray/c.json
-  echo "vless://$U@10.0.2.2:24443?encryption=none&type=tcp&security=none#Мой сервер" > key.txt; nohup xray/xray run -c xray/c.json > xray.log 2>&1 & sleep 2; cat xray.log
-fi
+# сеть выключит shoot.py, когда приложение скачает русский язык

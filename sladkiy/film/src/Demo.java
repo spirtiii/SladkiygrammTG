@@ -151,10 +151,10 @@ public class Demo {
             case "login": {
                 ArrayList<TLRPC.User> u = users(); UserConfig c = UserConfig.getInstance(A); c.setCurrentUser(u.get(0)); c.setDialogsLoadOffset(0, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.setDialogsLoadOffset(1, Integer.MAX_VALUE, 0, 0, 0, 0, 0); c.contactsSavedCount = 0; c.saveConfig(true);
                 MessagesController.getInstance(A).putUsers(u, false); MessagesController.getInstance(A).putChats(chats(), false); MessagesStorage.getInstance(A).putUsersAndChats(u, chats(), true, true); SerializedData d = new SerializedData(); u.get(0).serializeToStream(d); UserConfig.getInstance(A).getPreferences().edit().putString("user", android.util.Base64.encodeToString(d.toByteArray(), 0)).putInt("selectedAccount", 0).putBoolean("syncContacts", false).commit();
-                MessagesController.getGlobalMainSettings().edit().putBoolean("intro_shown", true).commit(); return "вошли " + UserConfig.getInstance(A).isClientActivated();
+                MessagesController.getGlobalMainSettings().edit().putBoolean("intro_shown", true).commit(); MessagesController.getInstance(A).getMainSettings().edit().putBoolean("storyhint", false).commit(); return "вошли " + UserConfig.getInstance(A).isClientActivated();
             }
             case "prefs": { // чистый экран: без ночного режима по расписанию, все красоты включены
-                Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE; Theme.saveAutoNightThemeConfig(); SharedConfig.overrideDevicePerformanceClass(SharedConfig.PERFORMANCE_CLASS_HIGH); LiteMode.updatePresets(null); LiteMode.setAllFlags(LiteMode.PRESET_HIGH);
+                Theme.selectedAutoNightType = Theme.AUTO_NIGHT_TYPE_NONE; Theme.saveAutoNightThemeConfig(); SharedConfig.overrideDevicePerformanceClass(SharedConfig.PERFORMANCE_CLASS_HIGH); LiteMode.setAllFlags(LiteMode.PRESET_HIGH);
                 return LiteMode.getValue() + " " + SharedConfig.getDevicePerformanceClass();
             }
             case "langs": LocaleController.getInstance().loadRemoteLanguages(A, false); return "" + LocaleController.getInstance().remoteLanguages.size();
@@ -222,6 +222,13 @@ public class Demo {
                 SladkiyRules.Rule n = new SladkiyRules.Rule(); n.id += 9; n.from = 23 * 60; n.to = 8 * 60; n.quiet = true; n.reply = "Сплю, отвечу утром"; SladkiyRules.save(A, n); return null; }
             case "tab": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) if (v.getClass().getSimpleName().equals("GlassTabView")) s.append(rect(v)).append('\n'); return s.toString(); }
             case "stack": { StringBuilder s = new StringBuilder(); for (BaseFragment f : act().getActionBarLayout().getFragmentStack()) s.append(f.getClass().getSimpleName()).append(' '); return s.toString(); }
+            case "hide": case "show": { // спрятать части чата, чтобы снять фон, шапку и строку ввода отдельно
+                StringBuilder s = new StringBuilder(); for (String n : arg.split(",")) { View v = (View) (n.equals("actionBar") ? top().getActionBar() : get(chat(), n)); v.setAlpha(cmd.equals("hide") ? 0 : 1); s.append(n).append(' ').append(rect(v)).append('\n'); } return s.toString(); }
+            case "part": { // часть чата отдельной картинкой: имя|поле
+                String[] p = arg.split("\\|"); View v = (View) (p[1].equals("actionBar") ? top().getActionBar() : get(chat(), p[1])); Bitmap b = Bitmap.createBitmap(v.getWidth() * 2, v.getHeight() * 2, Bitmap.Config.ARGB_8888); Canvas q = new Canvas(b); q.scale(2, 2); v.draw(q); try (FileOutputStream x = new FileOutputStream(new File(out(), p[0] + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, x); } return rect(v); }
+            case "vpnstate": { // движок VPN собран для ARM и на виртуальном x86-телефоне не работает: экран настоящий, состояние ставим сами
+                int n = Integer.parseInt(arg); if (n == 2) { set(SladkiyVpn.class, "since", android.os.SystemClock.elapsedRealtime()); set(SladkiyVpn.class, "delay", 38); set(SladkiyVpn.class, "rx", 2_400_000L); set(SladkiyVpn.class, "tx", 310_000L); } if (n > 0) for (SladkiyVpn.Server v : SladkiyVpn.servers()) { set(SladkiyVpn.class, "serverId", v.id); set(SladkiyVpn.class, "serverName", v.name); break; } call(null, SladkiyVpn.class, "change", n, ""); return SladkiyVpn.title(); }
+            case "splash": { Class<?> c = Class.forName("org.telegram.ui.SladkiySplash"); set(c, "shown", false); set(c, "current", null); call(null, c, "show", act()); return null; }
             case "sweep": MessagesStorage.getInstance(A).getStorageQueue().postRunnable(() -> {}); return null;
         }
         return "нет команды " + cmd;
