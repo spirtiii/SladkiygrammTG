@@ -101,7 +101,7 @@ def screens(names):
         p.do('open', n); time.sleep(6 if n != 'SladkiyYearActivity' else 12); p.shot('s-' + n); p.do('text')
         p.rec('s-' + n, 1.8, [at(.35, 'swipe', '540,1600,540,700,600')], 8); p.shot('s2-' + n); back()
 def ghost():
-    p.do('theme', 'halloween'); time.sleep(3); p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'ризрак', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
+    p.do('theme', 'blueberry'); time.sleep(3); p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'Включить всё', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
 def look():
     p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [at(.3, 'swipe', '300,700,760,700,900,650')]); p.shot('look'); back()
 def lock():
