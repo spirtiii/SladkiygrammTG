@@ -55,7 +55,7 @@ public class SladkiyPluginHooks {
 
     private static Object call(String fn, Object... args) {
         SladkiyPython.Engine eng = SladkiyPython.engine;
-        if (eng == null) return null;
+        if (eng == null || SladkiyPluginGuard.active()) return null;
         try {
             return eng.call(fn, args);
         } catch (Throwable t) {
@@ -140,7 +140,7 @@ public class SladkiyPluginHooks {
 
     /** События приложения: START, STOP, PAUSE, RESUME. */
     public static void appEvent(String event) {
-        if (SladkiyPython.engine == null) return;
+        if (SladkiyPython.engine == null || SladkiyPluginGuard.active()) return;
         Utilities.globalQueue.postRunnable(() -> call("app_event", event));
     }
 }

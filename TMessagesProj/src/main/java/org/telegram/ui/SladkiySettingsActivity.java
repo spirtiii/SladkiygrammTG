@@ -12,6 +12,8 @@ import org.telegram.messenger.SladkiyHome;
 import org.telegram.messenger.SladkiyPet;
 import org.telegram.messenger.SladkiyExtras;
 import org.telegram.messenger.SladkiyJs;
+import org.telegram.messenger.SladkiyLight;
+import org.telegram.messenger.SladkiyVpn;
 import org.telegram.messenger.SladkiyCamera;
 import org.telegram.messenger.SladkiyChatTools;
 import org.telegram.messenger.SladkiyDelivery;
@@ -110,7 +112,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
             ID_ANIM_SET = 209, ID_SEND_FX = 210, ID_CASCADE = 211, ID_PRESS = 212, ID_SPINNER = 213, ID_GHOST_VOICE = 214,
             ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
             ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225, ID_MUSIC = 226, ID_DOUBLE = 227, ID_CALL_SCENE = 228, ID_LIVE_TOUCH = 229, ID_T_ICONS = 230, ID_T_LOCK = 231, ID_T_VOICE = 232, ID_T_TYPING = 233, ID_T_PROFILE = 234,
-            ID_PET_WALKS = 235, ID_BEAT = 236, ID_T_DELETE = 237, ID_T_WAVE = 238, ID_AMBIENT = 239, ID_AMBIENT_VOLUME = 240;
+            ID_PET_WALKS = 235, ID_BEAT = 236, ID_T_DELETE = 237, ID_T_WAVE = 238, ID_AMBIENT = 239, ID_AMBIENT_VOLUME = 240,
+            ID_LIGHT = 241, ID_LIGHT_LEVEL = 242, ID_VPN = 243;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -204,7 +207,9 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asCheck(ID_GHOST_ALL, "Режим призрака").setChecked(SladkiyConfig.isGhostFull()));
                 items.add(UItem.asCheck(ID_ADS, "Без рекламы").setChecked(SladkiyConfig.noAds));
                 items.add(UItem.asCheck(ID_DELETED, "Сохранять удалённые").setChecked(SladkiyConfig.keepDeleted));
-                items.add(UItem.asShadow(null));
+                items.add(UItem.asCheck(ID_LIGHT, "Лёгкий режим").setChecked(SladkiyLight.byHand()));
+                items.add(UItem.asButton(ID_VPN, R.drawable.outline_shield_plain_24, "VPN", SladkiyVpn.has() ? SladkiyVpn.active() ? SladkiyVpn.serverName() : "выключен" : "нужен ключ"));
+                items.add(UItem.asShadow(SladkiyLight.byBattery() ? "Батарея садится, лёгкий режим включился сам. Порог можно поменять в «Анимациях»." : null));
                 items.add(UItem.asHeader("Оформление"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_LOOK, R.drawable.msg_palette, "Внешний вид", SladkiyThemes.currentName()));
                 items.add(UItem.asButton(ID_PAGE + PAGE_CHATS, R.drawable.msg_msgbubble3, "Чаты", "пузыри, фон, время"));
@@ -240,7 +245,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 }
                 items.add(UItem.asHeader("Ещё"));
                 int plugins = SladkiyPlugins.enabledCount();
-                items.add(UItem.asButton(ID_PAGE + PAGE_PLUGINS, R.drawable.msg_addbot, "Плагины", plugins == 0 ? "нет включённых" : "включено: " + plugins));
+                items.add(UItem.asButton(ID_PAGE + PAGE_PLUGINS, R.drawable.msg_addbot, "Плагины", org.telegram.messenger.SladkiyPluginGuard.active() ? "безопасный режим" : plugins == 0 ? "нет включённых" : "включено: " + plugins));
                 if (!second) items.add(UItem.asButton(ID_PAGE + PAGE_UPDATES, R.drawable.msg_download, "Обновления и копия", "сборка " + SladkiyUpdater.currentBuild()));
                 items.add(UItem.asCenterShadow("SladkiyGram " + SladkiyJs.VERSION + " · сборка " + SladkiyUpdater.currentBuild() + "\nСоздатель: " + SladkiyConfig.CREATOR + " · " + SladkiyConfig.YEAR));
                 break;
@@ -472,6 +477,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 if (animPreview == null) {
                     animPreview = new org.telegram.ui.Components.SladkiyAnimPreview(getContext());
                 }
+                items.add(UItem.asHeader("Лёгкий режим"));
+                items.add(UItem.asCheck(ID_LIGHT, "Включить").setChecked(SladkiyLight.byHand()));
+                items.add(UItem.asButton(ID_LIGHT_LEVEL, R.drawable.msg_settings, "Включать при заряде", SladkiyLight.LEVEL_NAMES[SladkiyLight.levelIndex()].toLowerCase()));
+                items.add(UItem.asShadow((SladkiyLight.byBattery() ? "Сейчас включён из-за заряда. " : "") + "Темы и цвета остаются, а живые фоны, стекло, размытие, снег, звук темы и автозапуск видео замирают. Телефон меньше греется и дольше держит заряд. Твои настройки сохранятся и вернутся вместе с выключением."));
                 items.add(UItem.asHeader("Сообщения"));
                 items.add(UItem.asCustom(animPreview, 124));
                 items.add(UItem.asButton(ID_ANIM_SET, R.drawable.msg_emoji_activities, "Готовый набор", animSetName()));
@@ -495,8 +504,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Эффекты"));
                 items.add(UItem.asCheck(ID_SPLASH, "Заставка при запуске").setChecked(SladkiyFeatures.bool(SladkiySplash.KEY, true)));
                 if (android.os.Build.VERSION.SDK_INT >= 31) {
-                    items.add(UItem.asCheck(ID_BLUR, "Размытие (стекло)").setChecked(LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)));
-                    items.add(UItem.asCheck(ID_GLASS, "Жидкое стекло").setChecked(LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)));
+                    items.add(UItem.asCheck(ID_BLUR, "Размытие (стекло)").setChecked(LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR)));
+                    items.add(UItem.asCheck(ID_GLASS, "Жидкое стекло").setChecked(LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS)));
                 }
                 items.add(UItem.asCheck(ID_SNOW, "Снегопад").setChecked(SladkiyConfig.snow));
                 items.add(UItem.asCheck(ID_CANDY, "Конфетный дождь от 🍬 и 🍭").setChecked(SladkiyConfig.candyRain));
@@ -545,7 +554,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             }
             case PAGE_PLUGINS: {
                 items.add(UItem.asHeader("Плагины"));
-                items.add(UItem.asButton(ID_PLUGINS, R.drawable.msg_addbot, "Мои плагины", String.valueOf(countEnabledPlugins())));
+                items.add(UItem.asButton(ID_PLUGINS, R.drawable.msg_addbot, "Мои плагины", org.telegram.messenger.SladkiyPluginGuard.active() ? "безопасный режим" : String.valueOf(countEnabledPlugins())));
                 items.add(UItem.asButton(ID_STORE, R.drawable.msg_add, "Магазин плагинов"));
                 items.add(UItem.asShadow("Поставить плагин из чата — нажми на файл .py или .plugin: SladkiyGram проверит его и предложит установить. Плагины exteraGram работают целиком: хуки запросов и обновлений, перехват методов, меню и свои настройки. Нажми на плагин в списке, чтобы открыть его настройки."));
                 break;
@@ -775,10 +784,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 SladkiyConfig.snow = !SladkiyConfig.snow;
                 break;
             case ID_BLUR:
-                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, !LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR));
+                LiteMode.toggleFlag(LiteMode.FLAG_CHAT_BLUR, !LiteMode.isEnabledSetting(LiteMode.FLAG_CHAT_BLUR));
                 break;
             case ID_GLASS:
-                LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, !LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS));
+                LiteMode.toggleFlag(LiteMode.FLAG_LIQUID_GLASS, !LiteMode.isEnabledSetting(LiteMode.FLAG_LIQUID_GLASS));
                 break;
             case ID_PLUGINS:
                 presentFragment(new SladkiyPluginsActivity());
@@ -948,6 +957,14 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_SPINNER: toggle(SladkiyFeatures.SPINNER, SladkiyFeatures.candySpinner()); return true;
             case ID_LOOK: presentFragment(new SladkiyLookActivity()); return true;
             case ID_DOUBLE: presentFragment(new SladkiyDoubleActivity()); return true;
+            case ID_VPN: presentFragment(new SladkiyVpnActivity()); return true;
+            case ID_LIGHT: SladkiyLight.set(!SladkiyLight.byHand()); listView.adapter.update(true); return true;
+            case ID_LIGHT_LEVEL:
+                choose("Включать при заряде", SladkiyLight.LEVEL_NAMES, i -> {
+                    SladkiyLight.setLevelIndex(i);
+                    listView.adapter.update(true);
+                });
+                return true;
             case ID_MUSIC: presentFragment(new SladkiyMusicActivity()); return true;
             case ID_FIND: presentFragment(new SladkiyFindActivity(0)); return true;
             case ID_RULES: presentFragment(new SladkiyRulesActivity()); return true;

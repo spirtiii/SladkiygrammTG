@@ -41,9 +41,10 @@ public class SladkiyHookBridge {
     }
 
     /** @return объект для unhook() или null, если не получилось. */
-    public static MethodHook.Unhook hook(Member member, Callback cb) {
+    public static MethodHook.Unhook hook(Member member, Callback cb, String plugin) {
         if (member == null || cb == null) return null;
         if (init() != null) return null;
+        SladkiyPluginGuard.onHook(member.getDeclaringClass().getName() + "." + (member instanceof java.lang.reflect.Constructor ? "<init>" : member.getName()), plugin);
         try {
             return Pine.hook(member, new MethodHook() {
                 @Override

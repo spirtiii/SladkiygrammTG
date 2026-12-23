@@ -12,6 +12,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyJs;
+import org.telegram.messenger.SladkiyPluginGuard;
 import org.telegram.messenger.SladkiyPlugins;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
@@ -31,6 +32,7 @@ public class SladkiyPluginsActivity extends UniversalFragment {
     private static final int ID_RELOAD = 3;
     private static final int ID_STORE = 4;
     private static final int ID_NEW = 5; // SladkiyGram 6.2: редактор кода
+    private static final int ID_SAFE_OFF = 6, ID_SAFE_WITHOUT = 7, ID_SAFE_ON = 8, ID_GUARD = 9; // SladkiyGram 12.0: безопасный режим
     private static final int ID_PLUGIN = 1000;
 
     private final ArrayList<SladkiyJs.Plugin> plugins = new ArrayList<>();
@@ -82,12 +84,28 @@ public class SladkiyPluginsActivity extends UniversalFragment {
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
+        final boolean safe = SladkiyPluginGuard.active();
+        final String suspect = SladkiyPluginGuard.suspect();
+        if (safe) {
+            String name = null;
+            int others = 0;
+            for (SladkiyJs.Plugin p : plugins) {
+                if (!SladkiyPlugins.isEnabled(p.id)) continue;
+                if (p.id.equals(suspect)) name = p.name; else others++;
+            }
+            items.add(UItem.asHeader("Безопасный режим"));
+            if (name != null && others > 0) items.add(UItem.asButton(ID_SAFE_WITHOUT, R.drawable.msg_block, "Вернуть все, кроме «" + name + "»"));
+            items.add(UItem.asButton(ID_SAFE_OFF, R.drawable.msg_retry, "Вернуть плагины"));
+            items.add(UItem.asShadow(SladkiyPluginGuard.reason() + " Сейчас ни один плагин не работает. Ниже можно выбрать, какие вернутся."));
+        }
         items.add(UItem.asHeader("Установленные"));
         for (int i = 0; i < plugins.size(); i++) {
             SladkiyJs.Plugin p = plugins.get(i);
             StringBuilder sub = new StringBuilder();
             String err = SladkiyPlugins.isEnabled(p.id) ? SladkiyPlugins.runtimeError(p) : p.error;
-            if (err != null) {
+            if (safe && p.id.equals(suspect)) {
+                sub.append("⚠ Из-за него включился безопасный режим");
+            } else if (err != null) {
                 sub.append("⚠ ").append(err);
             } else {
                 sub.append(p.description);
@@ -107,6 +125,10 @@ public class SladkiyPluginsActivity extends UniversalFragment {
         items.add(UItem.asButton(ID_HOWTO, R.drawable.msg_info, "Как написать свой плагин"));
         items.add(UItem.asButton(ID_RELOAD, R.drawable.msg_retry, "Перезагрузить плагины"));
         items.add(UItem.asShadow("Python-плагины получают полный доступ к приложению. Ставь только те, которым доверяешь."));
+        items.add(UItem.asHeader("Если плагин сломается"));
+        items.add(UItem.asCheck(ID_GUARD, "Безопасный режим после вылета").setChecked(SladkiyPluginGuard.auto()));
+        if (!safe) items.add(UItem.asButton(ID_SAFE_ON, R.drawable.msg_block, "Выключить все плагины сейчас"));
+        items.add(UItem.asShadow("Когда приложение вылетает или зависает из-за плагина, при следующем запуске все плагины будут выключены, и чаты откроются как обычно. Вернуть их можно здесь одной кнопкой."));
     }
 
     @Override
@@ -124,6 +146,19 @@ public class SladkiyPluginsActivity extends UniversalFragment {
             return;
         }
         switch (item.id) {
+            case ID_GUARD:
+                org.telegram.messenger.SladkiyFeatures.put(SladkiyPluginGuard.KEY, !SladkiyPluginGuard.auto());
+                listView.adapter.update(true);
+                break;
+            case ID_SAFE_ON:
+                SladkiyPluginGuard.pause(this::refresh);
+                break;
+            case ID_SAFE_OFF:
+                SladkiyPluginGuard.resume(null, this::refresh);
+                break;
+            case ID_SAFE_WITHOUT:
+                SladkiyPluginGuard.resume(SladkiyPluginGuard.suspect(), this::refresh);
+                break;
             case ID_ADD:
                 showAddDialog();
                 break;

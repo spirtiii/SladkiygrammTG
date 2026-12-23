@@ -7485,7 +7485,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
         } else if (id == NotificationCenter.didUpdateConnectionState) {
             int state = ConnectionsManager.getInstance(account).getConnectionState();
-            if (currentConnectionState != state) {
+            if (currentConnectionState != state || org.telegram.messenger.SladkiyVpn.blocks()) { // SladkiyGram
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("switch to state " + state);
                 }
@@ -8531,6 +8531,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         if (currentConnectionState == ConnectionsManager.ConnectionStateWaitingForNetwork) {
             title = "WaitingForNetwork";
             titleId = R.string.WaitingForNetwork;
+            if (org.telegram.messenger.SladkiyVpn.blocks()) { // SladkiyGram: чаты ждут VPN
+                titleId = org.telegram.messenger.SladkiyVpn.waitTitle();
+                title = "sg_vpn_" + titleId;
+                action = () -> {
+                    if (!(getSafeLastFragment() instanceof SladkiyVpnActivity)) presentFragment(new SladkiyVpnActivity());
+                };
+            }
         } else if (currentConnectionState == ConnectionsManager.ConnectionStateUpdating) {
             title = "Updating";
             titleId = R.string.Updating;

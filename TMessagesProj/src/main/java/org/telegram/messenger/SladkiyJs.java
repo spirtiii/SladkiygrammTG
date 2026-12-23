@@ -37,6 +37,8 @@ public class SladkiyJs {
         public boolean py, pySend, pyCommand, pyMessage;
         /** Плагин exteraGram (.plugin): включается через on_plugin_load, может иметь экран настроек. */
         public boolean extera, hasSettings;
+        /** Безопасный режим: известно только название, сам файл не запускался. */
+        public boolean asleep;
         /** Пункты меню сообщения: [id, название] */
         public final java.util.ArrayList<String[]> menu = new java.util.ArrayList<>();
         Scriptable scope;
@@ -57,7 +59,7 @@ public class SladkiyJs {
         }
     }
 
-    public static final String VERSION = "9.0";
+    public static final String VERSION = "12.0";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 

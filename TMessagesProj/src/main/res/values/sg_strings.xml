@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SladkiyGram: надписи, которые Telegram берёт только из ресурсов -->
+<resources>
+    <string name="sg_vpn_wait">Включаю VPN...</string>
+    <string name="sg_vpn_failed">VPN не включился</string>
+    <string name="sg_vpn_off">VPN выключен</string>
+</resources>

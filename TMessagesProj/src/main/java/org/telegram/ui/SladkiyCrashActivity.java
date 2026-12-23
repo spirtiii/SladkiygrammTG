@@ -32,7 +32,8 @@ public class SladkiyCrashActivity extends Activity {
         });
 
         root.addView(text("SladkiyGram не запускается", 22, 0xFFFFFFFF));
-        TextView hint = text("Скопируй отчёт и пришли его разработчику: там видно, что сломалось. Сам он никуда не отправляется.", 15, 0xCCFFFFFF);
+        boolean safe = org.telegram.messenger.SladkiyPluginGuard.isOnFor(this); // плагины уже выключены: можно пробовать снова
+        TextView hint = text((safe ? "Плагины выключены: возможно, дело в них. Попробуй запустить ещё раз. Если не поможет, скопируй" : "Скопируй") + " отчёт и пришли его разработчику: там видно, что сломалось. Сам он никуда не отправляется.", 15, 0xCCFFFFFF);
         hint.setPadding(0, pad / 3, 0, pad / 2);
         root.addView(hint);
 
@@ -52,7 +53,7 @@ public class SladkiyCrashActivity extends Activity {
         });
         root.addView(copy);
         Button again = new Button(this);
-        again.setText("Попробовать запустить");
+        again.setText(safe ? "Запустить без плагинов" : "Попробовать запустить");
         again.setAllCaps(false);
         again.setOnClickListener(v -> {
             Intent intent = getPackageManager().getLaunchIntentForPackage(getPackageName());

@@ -16,6 +16,8 @@ import re
 import sys
 import traceback
 
+import sg_guard
+
 
 def validate_source(source):
     """Compile only. Never import or execute the editor buffer."""
@@ -36,6 +38,12 @@ except Exception:  # запуск вне Android (тесты)
 
 import base_plugin as bp
 
+if jclass is not None:
+    try:
+        sg_guard.open_mark(str(jclass("org.telegram.messenger.SladkiyPluginGuard").markPath()))  # SladkiyGram 12.0
+    except Exception:
+        pass
+
 _plugins = {}   # pid -> модуль
 _enabled = {}   # pid -> bool
 
@@ -45,7 +53,7 @@ class SG:
 
     def __init__(self, pid):
         self._pid = pid
-        self.version = str(_J.version()) if _J else "6.0"
+        self.version = str(_J.version()) if _J else "12.0"
 
     def toast(self, text):
         if _J:
@@ -83,6 +91,11 @@ def _jarr(items):
 # ===================== загрузка =====================
 
 def load(pid, path):
+    with sg_guard.running(pid):
+        return _load(pid, path)
+
+
+def _load(pid, path):
     try:
         unload(pid)
         name = "sgplugin_" + re.sub(r"\W", "_", pid)
@@ -165,7 +178,8 @@ def set_enabled(pid, on):
         inst.enabled = True
         inst.error_message = None
         try:
-            inst.on_plugin_load()
+            with sg_guard.running(pid):
+                inst.on_plugin_load()
             inst.initialized = True
         except Exception as e:
             inst._report(e)
@@ -176,7 +190,8 @@ def set_enabled(pid, on):
     elif not on and inst.enabled:
         inst.enabled = False
         try:
-            inst.on_plugin_unload()
+            with sg_guard.running(pid):
+                inst.on_plugin_unload()
         except Exception as e:
             inst._report(e)
         inst._unhook_all()
@@ -264,7 +279,8 @@ def menu_click(pid, item_id, account, dialog_id, message, fragment):
     except Exception:
         pass
     try:
-        item.on_click(ctx)
+        with sg_guard.running(pid):
+            item.on_click(ctx)
     except Exception as e:
         inst._report(e)
         return _err(e)
@@ -277,7 +293,8 @@ def on_menu(pid, item, text, chat_id):
     if not callable(fn):
         return ["none"]
     try:
-        r = fn(str(item), str(text), int(chat_id))
+        with sg_guard.running(pid):
+            r = fn(str(item), str(text), int(chat_id))
     except Exception as e:
         return ["error", _err(e)]
     if r is None or r is False or r is True:
@@ -298,7 +315,8 @@ def pre_request(name, account, request):
         if not p._matches(name):
             continue
         try:
-            r = p.pre_request_hook(name, account, cur)
+            with sg_guard.running(p._pid):
+                r = p.pre_request_hook(name, account, cur)
         except Exception as e:
             p._report(e)
             continue
@@ -319,7 +337,8 @@ def post_request(name, account, response, error):
         if not p._matches(name):
             continue
         try:
-            r = p.post_request_hook(name, account, cur_r, cur_e)
+            with sg_guard.running(p._pid):
+                r = p.post_request_hook(name, account, cur_r, cur_e)
         except Exception as e:
             p._report(e)
             continue
@@ -342,7 +361,8 @@ def _update_like(fn_name, attr, name, account, obj):
         if not p._matches(name):
             continue
         try:
-            r = getattr(p, fn_name)(name, account, cur)
+            with sg_guard.running(p._pid):
+                r = getattr(p, fn_name)(name, account, cur)
         except Exception as e:
             p._report(e)
             continue
@@ -373,7 +393,8 @@ def send_hook(account, params):
         if not p._send_hook:
             continue
         try:
-            r = p.on_send_message_hook(account, cur)
+            with sg_guard.running(p._pid):
+                r = p.on_send_message_hook(account, cur)
         except Exception as e:
             p._report(e)
             continue
@@ -395,7 +416,8 @@ def app_event(name):
         return None
     for p in _ordered():
         try:
-            p.on_app_event(ev)
+            with sg_guard.running(p._pid):
+                p.on_app_event(ev)
         except Exception as e:
             p._report(e)
     return None
@@ -432,7 +454,8 @@ def settings(pid, path):
     if inst is None:
         return "[]"
     try:
-        items = _items(inst, path)
+        with sg_guard.running(pid):
+            items = _items(inst, path)
     except Exception as e:
         inst._report(e)
         return json.dumps([{"t": "error", "text": _err(e)}], ensure_ascii=False)
@@ -477,7 +500,8 @@ def setting_set(pid, path, index, value):
         inst.set_setting(it.key, val)
         cb = getattr(it, "on_change", None)
         if callable(cb):
-            cb(val)
+            with sg_guard.running(pid):
+                cb(val)
     except Exception as e:
         inst._report(e)
         return _err(e)
@@ -492,7 +516,8 @@ def setting_click(pid, path, index, view):
         it = _items(inst, path)[int(index)]
         cb = getattr(it, "on_click", None)
         if callable(cb):
-            cb(view)
+            with sg_guard.running(pid):
+                cb(view)
     except Exception as e:
         inst._report(e)
         return _err(e)
@@ -582,7 +607,8 @@ def on_send(pid, text, chat_id):
     if not callable(fn):
         return ["none"]
     try:
-        r = fn(str(text), int(chat_id))
+        with sg_guard.running(pid):
+            r = fn(str(text), int(chat_id))
     except Exception as e:
         return ["error", _err(e)]
     if r is False:
@@ -598,7 +624,8 @@ def on_message(pid, text, chat_id, sender_id):
     if not callable(fn):
         return ["none"]
     try:
-        r = fn(str(text), int(chat_id), int(sender_id))
+        with sg_guard.running(pid):
+            r = fn(str(text), int(chat_id), int(sender_id))
     except Exception as e:
         return ["error", _err(e)]
     if r is None or r is False or r is True:
@@ -612,7 +639,8 @@ def on_command(pid, cmd, args, chat_id):
     if not callable(fn):
         return ["none"]
     try:
-        r = fn(str(cmd), str(args), int(chat_id))
+        with sg_guard.running(pid):
+            r = fn(str(cmd), str(args), int(chat_id))
     except Exception as e:
         return ["error", _err(e)]
     if r is False:

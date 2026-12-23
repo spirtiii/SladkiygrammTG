@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, Optional
 
+import sg_guard
+
 try:
     from java import jclass, dynamic_proxy
     _HOOKS = jclass("org.telegram.messenger.SladkiyPluginHooks")
@@ -230,10 +232,11 @@ def _make_callback(hook, owner):
                 if not self.o.enabled:
                     return
                 try:
-                    if isinstance(self.h, MethodReplacement):
-                        frame.setResult(self.h.replace_hooked_method(frame))
-                    elif hasattr(self.h, "before_hooked_method"):
-                        self.h.before_hooked_method(frame)
+                    with sg_guard.running(self.o._pid):
+                        if isinstance(self.h, MethodReplacement):
+                            frame.setResult(self.h.replace_hooked_method(frame))
+                        elif hasattr(self.h, "before_hooked_method"):
+                            self.h.before_hooked_method(frame)
                 except Exception as e:
                     self.o._report(e)
 
@@ -242,7 +245,8 @@ def _make_callback(hook, owner):
                     return
                 try:
                     if hasattr(self.h, "after_hooked_method"):
-                        self.h.after_hooked_method(frame)
+                        with sg_guard.running(self.o._pid):
+                            self.h.after_hooked_method(frame)
                 except Exception as e:
                     self.o._report(e)
         _proxy_cls = _Cb
@@ -266,6 +270,7 @@ class BasePlugin:
         self._menu = []
         self._unhooks = []
         self._sg = None
+        self._pid = None
 
     # --- жизненный цикл ---
     def on_plugin_load(self):
@@ -331,9 +336,10 @@ class BasePlugin:
             method_or_constructor.setAccessible(True)
         except Exception:
             pass
-        u = b.hook(method_or_constructor, _make_callback(xposed_hook, self))
+        u = b.hook(method_or_constructor, _make_callback(xposed_hook, self), self._pid)
         if u is not None:
             self._unhooks.append(u)
+            _count_hooks()
         return u
 
     def hook_all_methods(self, hook_class, method_name, xposed_hook, priority=None):
@@ -369,6 +375,7 @@ class BasePlugin:
             b.unhook(unhook)
         if unhook in self._unhooks:
             self._unhooks.remove(unhook)
+            _count_hooks()
 
     def _unhook_all(self):
         b = _bridge()
@@ -379,6 +386,7 @@ class BasePlugin:
             except Exception:
                 pass
         self._unhooks = []
+        _count_hooks()
 
     # --- меню ---
     def add_menu_item(self, menu_item_data):
@@ -449,6 +457,11 @@ def _flat_settings(plugin):
 
 # ---- реестр активных плагинов (заполняет sladkiy_host) ----
 active = {}
+
+
+def _count_hooks():
+    own = {p._pid: len(p._unhooks) for p in active.values() if p._unhooks}
+    sg_guard.hooks(sum(own.values()), own.keys())
 
 
 def _sync_hooks():

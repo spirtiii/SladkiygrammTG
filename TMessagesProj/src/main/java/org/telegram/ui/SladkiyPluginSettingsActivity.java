@@ -168,7 +168,9 @@ public class SladkiyPluginSettingsActivity extends UniversalFragment {
             }
         }
         if (isRoot()) {
-            if (!any && p.extera && SladkiyPlugins.isEnabled(pluginId) && p.hasSettings) {
+            if (org.telegram.messenger.SladkiyPluginGuard.active()) { // SladkiyGram 12.0
+                items.add(UItem.asShadow("Сейчас безопасный режим: плагины не работают, поэтому настроек не видно."));
+            } else if (!any && p.extera && SladkiyPlugins.isEnabled(pluginId) && p.hasSettings) {
                 items.add(UItem.asShadow("Настройки появятся после включения плагина."));
             }
             if (!SladkiyPlugins.isEnabled(pluginId) && p.hasSettings) {
