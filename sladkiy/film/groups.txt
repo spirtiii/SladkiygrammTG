@@ -1,1 +1,1 @@
-camera-hd camera private
+voip voip2 tablet tablet2 private private2

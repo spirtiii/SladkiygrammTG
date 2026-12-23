@@ -30,7 +30,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
   VP.seekTo.overload('long','boolean',RUN).implementation=function(ms,f,r){ Demo.rewind(this,ms); this.seekTo(ms,f,r) };
   Java.use('android.media.AudioTrack').play.implementation=function(){}; Java.use('android.media.MediaPlayer').start.overload().implementation=function(){};
   Java.use('android.media.SoundPool').play.implementation=function(){ return 0 };
-  const Win=Java.use('android.view.Window'); Win.setFlags.implementation=function(f,m){ return this.setFlags(f&~0x2000,m) };
+  const Win=Java.use('android.view.Window'); Win.setFlags.implementation=function(f,m){ return this.setFlags(f&~0x2000,m) }; Win.setAttributes.implementation=function(a){ a.flags.value=a.flags.value&~0x2000; return this.setAttributes(a) };
   Java.use('org.telegram.messenger.MediaController').shouldUseAudioRecorderV2.implementation=function(){ return false };
   if(!CAMERA){ const AR=Java.use('android.media.AudioRecord'); AR.startRecording.overload().implementation=function(){}; AR.read.overload('java.nio.ByteBuffer','int').implementation=function(b,n){ return Demo.hear(b,n,this.getSampleRate()) } }
   if(CAMERA){ // запись кружка ждёт первый кадр 2 секунды: без видеокарты с маской это дольше, поэтому на съёмке не торопим
@@ -61,6 +61,7 @@ class Phone:
     def revive(self):
         """Телефон сам перезагрузился: ждём его и снова ставим frida."""
         print('ТЕЛЕФОН ПЕРЕЗАГРУЗИЛСЯ', flush=True); sh('timeout 90 adb wait-for-device')
+        if subprocess.run(['adb', 'get-state'], capture_output=True, text=True).stdout.strip() != 'device': raise SystemExit('телефон не вернулся')
         for _ in range(60):
             if adb('getprop sys.boot_completed') == '1': break
             time.sleep(2)

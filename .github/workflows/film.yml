@@ -42,9 +42,9 @@ jobs:
         group: ${{ fromJSON(needs.plan.outputs.phones) }}
     env:
       GROUP: ${{ matrix.group }}
-      W: ${{ matrix.group == 'tablet' && 1920 || 1080 }}
-      H: ${{ matrix.group == 'tablet' && 1200 || 2160 }}
-      DPI: ${{ matrix.group == 'tablet' && 240 || 420 }}
+      W: ${{ startsWith(matrix.group, 'tablet') && 1920 || 1080 }}
+      H: ${{ startsWith(matrix.group, 'tablet') && 1200 || 2160 }}
+      DPI: ${{ startsWith(matrix.group, 'tablet') && 240 || 420 }}
     steps:
       - uses: actions/checkout@v4
         with:

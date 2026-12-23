@@ -117,7 +117,7 @@ def calm():
     r = [z for z in (p.do('find', 'Закрыть', True) or '').split('\n') if z]
     if r: x, y, w, h = map(int, r[0].split(' ')[0].split(',')); p.do('swipe', f'{x + w // 2},{y + h // 2},{x + w // 2},{y + h // 2},60'); time.sleep(4)
 def ghost():
-    p.do('pump', 1); p.do('theme', 'blueberry'); time.sleep(3); p.do('open', 'page4'); time.sleep(5); calm(); r = p.do('find', 'Включить всё', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
+    p.do('pump', 1); p.do('theme', 'blueberry'); time.sleep(3); p.do('open', 'page4'); time.sleep(5); calm(); r = p.do('find', 'Включить всё', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'click', 'Включить всё')]); p.shot('ghost'); back()
 def look():
     p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [at(.3, 'swipe', '300,700,760,700,900,650')]); p.shot('look'); back()
 def lock():
@@ -172,6 +172,6 @@ def tablet():
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.snaps('tab-' + n, 1.6, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
 ALL = {'private': ('blueberry', [ghost, lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
-       'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
+       'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet]), 'tablet2': ('ocean', [tablet]), 'voip': ('sunset', [call]), 'voip2': ('neon', [call]), 'private2': ('blueberry', [lock, ghost])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
