@@ -316,7 +316,7 @@ public class SladkiyThemes {
         return null;
     }
 
-    private static synchronized Bitmap full(Sweet s) {
+    static synchronized Bitmap full(Sweet s) {
         Bitmap b = cachedId == s.id && cached != null ? cached.get() : null;
         if (b == null || b.isRecycled()) {
             b = load(s.art, 1);

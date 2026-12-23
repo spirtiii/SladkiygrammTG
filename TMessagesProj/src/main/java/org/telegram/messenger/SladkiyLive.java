@@ -380,8 +380,8 @@ public class SladkiyLive {
         t += SladkiyBeat.dance;
         dt *= 1 + on * SladkiyBeat.loud * 0.9;
         if (on > 0.3) danceOn(life);
-        if (on > 0) glow(canvas, t);
         swing(canvas);
+        if (on > 0) glow(canvas, t); // после качания: оно перерисовывает кусок рисунка
         for (int i = 0; i < life.veils.length; i++) { // сияние и туман переливаются
             Point p = life.veils[i];
             double v = wave(t * (0.45 + 0.2 * hash(i, 1)) + i * 1.7);

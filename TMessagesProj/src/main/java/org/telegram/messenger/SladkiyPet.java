@@ -78,6 +78,51 @@ public class SladkiyPet extends View {
         return names;
     }
 
+    /** Кто живёт в теме, а с {@code step} — следующие по порядку. Нужны, когда вместо людей рисуют питомцев. */
+    static int neighbour(String art, int step) {
+        Kind[] all = kinds();
+        int from = 0;
+        for (int i = 0; i < all.length; i++) if (all[i].art.equals(art)) from = i;
+        return all.length == 0 ? -1 : (from + step * 5) % all.length; // шаг 5: соседи по списку бывают похожи
+    }
+
+    static String nameOf(int index) {
+        Kind[] all = kinds();
+        return index < 0 || index >= all.length ? null : all[index].name;
+    }
+
+    /** Питомец целиком в квадрате, чтобы влез и в круг. Читает файл. */
+    static Bitmap face(int index) {
+        Kind[] all = kinds();
+        if (index < 0 || index >= all.length) return null;
+        Bitmap sheet = SladkiyThemes.load(all[index].art + "-pet", 1);
+        if (sheet == null) return null;
+        int cell = sheet.getWidth() / COLUMNS;
+        int tall = sheet.getHeight() / ROWS, left = cell, right = 0, top = tall, bottom = 0;
+        int[] row = new int[cell];
+        for (int y = 0; y < tall; y += 2) {
+            sheet.getPixels(row, 0, cell, 0, y, cell, 1);
+            for (int x = 0; x < cell; x += 2) {
+                if (row[x] >>> 24 < 120) continue; // тень и блёстки не в счёт
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+        }
+        if (right <= left) return null;
+        float half = Math.max(right - left, bottom - top) * 0.56f, cx = (left + right) / 2f, cy = (top + bottom) / 2f;
+        int side = Math.min(256, Math.round(half * 2));
+        Bitmap face = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(face);
+        c.scale(side / (half * 2), side / (half * 2));
+        c.translate(half - cx, half - cy);
+        c.clipRect(0, 0, cell, tall);
+        c.drawBitmap(sheet, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
+        sheet.recycle();
+        return face;
+    }
+
     public static int kind() {
         return Math.max(0, Math.min(kinds().length, SladkiyFeatures.integer(SladkiyFeatures.PET_KIND, 0)));
     }

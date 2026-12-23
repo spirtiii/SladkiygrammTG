@@ -40,6 +40,9 @@ public class SladkiyChatTools {
             add(names, icons, actions, "Найди мне в этом чате", R.drawable.msg_search, () -> chat.presentFragment(new org.telegram.ui.SladkiyFindActivity(chat.getDialogId())));
             add(names, icons, actions, "Два чата сразу", R.drawable.sg_split, () -> org.telegram.ui.SladkiySplitActivity.open(chat));
         }
+        if (chat.getCurrentEncryptedChat() == null) {
+            add(names, icons, actions, "Картинка из переписки", R.drawable.msg_photos, () -> org.telegram.ui.SladkiyShotActivity.open(chat, chat.sgOnScreen()));
+        }
         add(names, icons, actions, "Шаблоны ответов", R.drawable.menu_quickreply, () -> chooseTemplate(chat));
         add(names, icons, actions, "Стиль текста", R.drawable.msg_photo_text_framed, () -> SladkiyFeatures.chooseTextStyle(chat));
         add(names, icons, actions, "Войсченджер", R.drawable.msg_voicechat, () -> SladkiyFeatures.chooseVoice(chat));

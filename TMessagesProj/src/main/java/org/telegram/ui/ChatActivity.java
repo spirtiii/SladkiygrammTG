@@ -3906,6 +3906,9 @@ public class ChatActivity extends BaseFragment implements
                     createDeleteMessagesAlert(null, null);
                 } else if (id == forward) {
                     openForward(true);
+                } else if (id == SG_SHOT) { // SladkiyGram
+                    org.telegram.ui.SladkiyShotActivity.open(ChatActivity.this, sgSelected());
+                    clearSelectionMode();
                 } else if (id == share) {
                     share();
                 } else if (id == open_direct) {
@@ -11050,6 +11053,9 @@ public class ChatActivity extends BaseFragment implements
                 actionModeViews.add(actionMode.addItemWithWidth(forward, R.drawable.msg_forward, dp(48), LocaleController.getString(R.string.Forward)));
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
+            if (org.telegram.ui.SladkiyShotActivity.forbidden(currentAccount, dialog_id) == null) { // SladkiyGram: картинка из выделенного
+                actionModeViews.add(actionMode.addItemWithWidth(SG_SHOT, R.drawable.msg_photos, dp(48), "Картинка из переписки"));
+            }
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
         } else {
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
@@ -31479,6 +31485,34 @@ public class ChatActivity extends BaseFragment implements
         MessageObject.GroupedMessages group = message.getGroupId() != 0 ? getGroup(message.getGroupId()) : null;
         if (group != null) list.addAll(group.messages);
         if (list.isEmpty()) list.add(message);
+        return list;
+    }
+
+    private static final int SG_SHOT = 0x5a1101; // SladkiyGram: «Картинка из переписки»
+
+    /** SladkiyGram: выделенные сообщения по порядку. Старая группа до переезда стоит первой. */
+    private ArrayList<MessageObject> sgSelected() {
+        ArrayList<MessageObject> list = new ArrayList<>();
+        for (int a = 1; a >= 0; a--) {
+            ArrayList<MessageObject> part = new ArrayList<>();
+            for (int i = 0; i < selectedMessagesIds[a].size(); i++) part.add(selectedMessagesIds[a].valueAt(i));
+            Collections.sort(part, (x, y) -> Integer.compare(x.getId(), y.getId()));
+            list.addAll(part);
+        }
+        return list;
+    }
+
+    /** SladkiyGram: сообщения, которые сейчас видно, сверху вниз. */
+    public ArrayList<MessageObject> sgOnScreen() {
+        ArrayList<MessageObject> list = new ArrayList<>();
+        if (chatListView == null) return list;
+        ArrayList<View> cells = new ArrayList<>();
+        for (int i = 0; i < chatListView.getChildCount(); i++) if (chatListView.getChildAt(i) instanceof ChatMessageCell) cells.add(chatListView.getChildAt(i));
+        Collections.sort(cells, (x, y) -> Float.compare(x.getY(), y.getY()));
+        for (View cell : cells) {
+            MessageObject message = ((ChatMessageCell) cell).getMessageObject();
+            if (message != null) list.add(message);
+        }
         return list;
     }
 
