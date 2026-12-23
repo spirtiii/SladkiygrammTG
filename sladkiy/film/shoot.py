@@ -112,12 +112,16 @@ def screens(names):
         if n in LOOKS: p.do('theme', LOOKS[n]); time.sleep(3)
         p.do('open', n); time.sleep(6 if n != 'SladkiyYearActivity' else 12); p.shot('s-' + n); p.do('text')
         p.rec('s-' + n, 1.8, [at(.35, 'swipe', '540,1600,540,700,600')], 8); p.shot('s2-' + n); back()
+def calm():
+    """Замедленное приложение система иногда считает зависшим, и при следующем запуске оно предлагает отчёт: закрываем окно."""
+    r = [z for z in (p.do('find', 'Закрыть', True) or '').split('\n') if z]
+    if r: x, y, w, h = map(int, r[0].split(' ')[0].split(',')); p.do('swipe', f'{x + w // 2},{y + h // 2},{x + w // 2},{y + h // 2},60'); time.sleep(4)
 def ghost():
-    p.do('pump', 1); p.do('theme', 'blueberry'); time.sleep(3); p.do('open', 'page4'); time.sleep(5); r = p.do('find', 'Включить всё', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
+    p.do('pump', 1); p.do('theme', 'blueberry'); time.sleep(3); p.do('open', 'page4'); time.sleep(5); calm(); r = p.do('find', 'Включить всё', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
 def look():
     p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [at(.3, 'swipe', '300,700,760,700,900,650')]); p.shot('look'); back()
 def lock():
-    p.do('pump', 0); p.do('theme', 'neon'); time.sleep(3); p.do('lock'); time.sleep(4); p.shot('lock'); p.do('views', 'Passcode'); p.do('find', '2'); p.rec('lock', 1.8, [at(.3 + .3 * i, 'swipe', f'{x},{y},{x},{y},90') for i, (x, y) in enumerate([(540, 1230), (240, 1440), (840, 1440), (540, 1650)])]); p.do('text')
+    p.do('pump', 1); p.do('theme', 'neon'); time.sleep(3); calm(); p.do('lock'); time.sleep(4); p.shot('lock'); p.do('views', 'Passcode'); p.do('find', '2'); p.rec('lock', 1.8, [at(.3 + .3 * i, 'swipe', f'{x},{y},{x},{y},90') for i, (x, y) in enumerate([(540, 1230), (240, 1440), (840, 1440), (540, 1650)])]); p.do('text')
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- камера ----------
@@ -167,7 +171,7 @@ def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.snaps('tab-' + n, 1.6, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'private': ('blueberry', [record, ghost, lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+ALL = {'private': ('blueberry', [ghost, lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)

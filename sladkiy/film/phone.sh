@@ -8,8 +8,8 @@ SDK=$ANDROID_HOME; M=$SDK/cmdline-tools/latest/bin; I='system-images;android-34;
 (yes | $M/sdkmanager --licenses >/dev/null 2>&1; $M/sdkmanager emulator platform-tools "$I" >/dev/null) & A=$!
 (curl -sL -o frida.xz https://github.com/frida/frida/releases/download/16.7.19/frida-server-16.7.19-android-x86_64.xz; xz -d frida.xz; pip install -q frida==16.7.19 frida-tools==13.7.1 numpy pillow) & B=$!
 (curl -sL -o app.apk https://github.com/spirtiii/SladkiygrammTG/releases/latest/download/SladkiyGram.apk; ls -la app.apk) & C=$!
-(sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >apt.log 2>&1; [[ $GROUP == camera* ]] || exit 0; sudo apt-get install -y -qq "linux-headers-$(uname -r)" v4l2loopback-dkms v4l-utils >>apt.log 2>&1; tail -3 apt.log; find /lib/modules/$(uname -r) -name "videodev*" -o -name "v4l2loop*" | head; sudo modprobe v4l2loopback video_nr=0 card_label=Doll exclusive_caps=1 max_buffers=2; sudo udevadm settle; ls -la /dev/video*) & D=$!
-[[ $GROUP == camera* ]] && (pip install -q mediapipe; sudo apt-get install -y -qq libgles2 libegl1 >/dev/null 2>&1; curl -sL -o face.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task; ls -la face.task) & E=$!
+(sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg libgles2 libegl1 >apt.log 2>&1; [[ $GROUP == camera* ]] || exit 0; sudo apt-get install -y -qq "linux-headers-$(uname -r)" v4l2loopback-dkms v4l-utils >>apt.log 2>&1; tail -3 apt.log; find /lib/modules/$(uname -r) -name "videodev*" -o -name "v4l2loop*" | head; sudo modprobe v4l2loopback video_nr=0 card_label=Doll exclusive_caps=1 max_buffers=2; sudo udevadm settle; ls -la /dev/video*) & D=$!
+[[ $GROUP == camera* ]] && (pip install -q mediapipe; curl -sL -o face.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task; ls -la face.task) & E=$!
 wait $A $B $C $D $E
 echo no | $M/avdmanager create avd -n p -k "$I" -d pixel_6 --force
 cat >> ~/.android/avd/p.avd/config.ini <<X

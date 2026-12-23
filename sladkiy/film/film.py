@@ -30,6 +30,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
   VP.seekTo.overload('long','boolean',RUN).implementation=function(ms,f,r){ Demo.rewind(this,ms); this.seekTo(ms,f,r) };
   Java.use('android.media.AudioTrack').play.implementation=function(){}; Java.use('android.media.MediaPlayer').start.overload().implementation=function(){};
   Java.use('android.media.SoundPool').play.implementation=function(){ return 0 };
+  const Win=Java.use('android.view.Window'); Win.setFlags.implementation=function(f,m){ return this.setFlags(f&~0x2000,m) };
   Java.use('org.telegram.messenger.MediaController').shouldUseAudioRecorderV2.implementation=function(){ return false };
   if(!CAMERA){ const AR=Java.use('android.media.AudioRecord'); AR.startRecording.overload().implementation=function(){}; AR.read.overload('java.nio.ByteBuffer','int').implementation=function(b,n){ return Demo.hear(b,n,this.getSampleRate()) } }
   if(CAMERA){ // запись кружка ждёт первый кадр 2 секунды: без видеокарты с маской это дольше, поэтому на съёмке не торопим
@@ -40,7 +41,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
     const Dm=Java.use('sgfilm.Demo'), O=Java.use('org.telegram.messenger.SladkiyCamera$GlOverlay'), E=Java.use('org.telegram.messenger.SladkiyMaskEngine'), B=Java.use(R+'Session$Builder');
     O.copyFrame.implementation=function(w,h){ return Dm.copy(this,w,h) };
     E.render.implementation=function(i,t,w,h,time,to){ this.render(i,t,w,h,time,to); if(to===0) Dm.after(this,w,h) };
-    let own=0; E.mesh.implementation=function(b){ if(own<3){ own++; const t=Date.now(); try{ const l=this.mesh(b); say('ML Kit','лиц '+l.size()+' за '+(Date.now()-t)+' мс') }catch(e){ say('ML Kit',e) } } return Dm.mesh(b) };
+    let own=0; E.mesh.implementation=function(b){ if(own<3){ own++; const t=Date.now(); try{ const l=this.mesh(b); say('ML Kit','лиц '+l.size()+' за '+(Date.now()-t)+' мс') }catch(e){ say('ML Kit',e) } } const l=Dm.mesh(b); return Dm.line.value===null?this.mesh(b):l };
     B.build.implementation=function(){ this.maximumDurationMs.value=int64(3600000); return this.build() };
     const V=Java.use(R+'CodecRecorder'); V.reportError.implementation=function(e){ say('кодек',e) };
   }

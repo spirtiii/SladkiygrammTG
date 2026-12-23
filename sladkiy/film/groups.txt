@@ -1,1 +1,1 @@
-private
+camera-hd camera private

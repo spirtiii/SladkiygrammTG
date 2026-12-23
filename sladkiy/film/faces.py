@@ -20,4 +20,5 @@ class Ask(socketserver.StreamRequestHandler):
 
 if __name__ == '__main__':
     socketserver.TCPServer.allow_reuse_address = True
-    with socketserver.TCPServer(('127.0.0.1', 9777), Ask) as s: s.serve_forever()
+    find(np.zeros((300, 300, 4), 'u1'))
+    with socketserver.TCPServer(('127.0.0.1', 9777), Ask) as s: print('готов', flush=True); s.serve_forever()

@@ -228,7 +228,7 @@ public class Demo {
             case "sent": { // отправленное без сети помечаем доставленным
                 ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); int n = 0; for (View v : o) if (v instanceof ChatMessageCell && ((ChatMessageCell) v).getMessageObject().messageOwner.send_state != 0) { ((ChatMessageCell) v).getMessageObject().messageOwner.send_state = 0; v.invalidate(); n++; } return "" + n; }
             case "rec": { Object e = get(chat(), "chatActivityEnterView"); ((Runnable) get(e, "recordAudioVideoRunnable")).run(); return "видео " + ((ChatActivityEnterView) e).isInVideoMode(); }
-            case "round": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); ((ChatActivityEnterView.ChatActivityEnterViewDelegate) get(e, "delegate")).needStartRecordVideo(Integer.parseInt(arg), true, 0, 0, 0, 0, 0); return null; }
+            case "round": { SharedConfig.lockRecordAudioVideoHint = 3; ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); ((ChatActivityEnterView.ChatActivityEnterViewDelegate) get(e, "delegate")).needStartRecordVideo(Integer.parseInt(arg), true, 0, 0, 0, 0, 0); return null; }
             case "long": { Object t = get(get(chat(), "chatActivityEnterView"), "recordTimerView"); set(t, "stoppedInternal", true); return "без минуты"; }
             case "gl": { String r = GL.toString(); GL.setLength(0); return r; }
             case "picker": { Object v = get(chat(), "instantCameraView"); ((SladkiyCameraPicker) get(v, "sgPicker")).toggle(); return v.getClass().getSimpleName(); }
