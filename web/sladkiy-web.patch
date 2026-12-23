@@ -318389,10 +318389,10 @@ index 0000000..bed27c3
 +}
 diff --git a/src/sladkiy/live.ts b/src/sladkiy/live.ts
 new file mode 100644
-index 0000000..1bc127c
+index 0000000..ed3b37c
 --- /dev/null
 +++ b/src/sladkiy/live.ts
-@@ -0,0 +1,819 @@
+@@ -0,0 +1,836 @@
 +// SladkiyGram Web: живой слой поверх рисунка темы. Точки и рисунки собраны в sladkiy/art репозитория мода,
 +// та же логика в приложении — SladkiyLive.java: меняешь одно, меняй и другое.
 +import { config } from './config';
@@ -318611,8 +318611,25 @@ index 0000000..1bc127c
 +export function drawLight(target: CanvasRenderingContext2D, color: string, x: number, y: number, r: number, alpha: number) {
 +  const before = ctx;
 +  ctx = target;
-+  spot(color, x, y, r, r, alpha);
++  spot(toHex(color, target), x, y, r, r, alpha);
 +  ctx = before;
++}
++
++const hexes: Record<string, string> = {};
++
++/** Цвет из стилей страницы приходит и как `rgb(…)`, а к пятну света дописывается прозрачность: нужен `#rrggbb`. */
++function toHex(color: string, target: CanvasRenderingContext2D) {
++  if (/^#[\da-f]{6}$/i.test(color)) return color;
++  if (!hexes[color]) {
++    target.save();
++    target.fillStyle = '#ffffff';
++    target.fillStyle = color;
++    const ready = String(target.fillStyle); // непрозрачный браузер отдаёт как #rrggbb, полупрозрачный — как rgba(…)
++    target.restore();
++    hexes[color] = ready.startsWith('#') ? ready
++      : `#${(ready.match(/[\d.]+/g) || []).slice(0, 3).map((v) => Math.round(Number(v)).toString(16).padStart(2, '0')).join('')}`;
++  }
++  return hexes[color];
 +}
 +
 +/** Пузырьки всплывают, остальное падает. */
