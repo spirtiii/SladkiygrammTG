@@ -184,9 +184,11 @@ public class Demo {
                 String[] p = arg.split(","); float x1 = Float.parseFloat(p[0]), y1 = Float.parseFloat(p[1]), x2 = Float.parseFloat(p[2]), y2 = Float.parseFloat(p[3]); long ms = Long.parseLong(p[4]), hold = p.length > 5 ? Long.parseLong(p[5]) : 0;
                 View r = null; for (View v : roots()) if (v.isShown() && v.getWidth() > 0 && (v.hasWindowFocus() || r == null)) r = v; final View root = r; int[] at = new int[2]; root.getLocationOnScreen(at); final long down = android.os.SystemClock.uptimeMillis();
                 touch(root, down, MotionEvent.ACTION_DOWN, x1 - at[0], y1 - at[1]);
-                android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1); a.setInterpolator(null); a.setDuration(ms + hold); float[] last = {0};
-                a.addUpdateListener(z -> { float k = Math.max(0, ((float) z.getAnimatedValue() * (ms + hold) - hold) / ms); k = k * k * (3 - 2 * k); if (k != last[0] && k < 1) { last[0] = k; touch(root, down, MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * k - at[0], y1 + (y2 - y1) * k - at[1]); } });
-                a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator z) { touch(root, down, MotionEvent.ACTION_UP, x2 - at[0], y2 - at[1]); } }); a.start(); return root.getClass().getSimpleName(); }
+                float[] last = {0}; Runnable[] go = {null}; go[0] = () -> { // не аниматором: на неподвижном экране в замедленном приложении он засыпает
+                    long t = android.os.SystemClock.uptimeMillis() - down; root.invalidate(); if (t >= ms + hold) { touch(root, down, MotionEvent.ACTION_UP, x2 - at[0], y2 - at[1]); return; }
+                    float k = Math.max(0, (t - hold) / (float) ms); k = k * k * (3 - 2 * k); if (k != last[0]) { last[0] = k; touch(root, down, MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * k - at[0], y1 + (y2 - y1) * k - at[1]); } AndroidUtilities.runOnUIThread(go[0], 6); };
+                AndroidUtilities.runOnUIThread(go[0], 6); return root.getClass().getSimpleName(); }
+            case "pump": { boolean was = pumping; pumping = !"0".equals(arg); if (pumping && !was) pump(); return null; }
             case "find": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.toString().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(t).append('\n'); } return s.toString(); }
             case "views": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) if (v.getClass().getSimpleName().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(textOf(v)).append('\n'); return s.toString(); }
             case "text": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(top() + "\n"); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.length() > 0) s.append(rect(v)).append(' ').append(t.toString().replace('\n', ' ')).append('\n'); } return s.toString(); }
@@ -225,6 +227,7 @@ public class Demo {
             case "type": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); e.setFieldText(arg); return rect(e.getSendButton()); }
             case "sent": { // отправленное без сети помечаем доставленным
                 ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); int n = 0; for (View v : o) if (v instanceof ChatMessageCell && ((ChatMessageCell) v).getMessageObject().messageOwner.send_state != 0) { ((ChatMessageCell) v).getMessageObject().messageOwner.send_state = 0; v.invalidate(); n++; } return "" + n; }
+            case "rec": { Object e = get(chat(), "chatActivityEnterView"); ((Runnable) get(e, "recordAudioVideoRunnable")).run(); return "видео " + ((ChatActivityEnterView) e).isInVideoMode(); }
             case "round": { ChatActivityEnterView e = (ChatActivityEnterView) get(chat(), "chatActivityEnterView"); ((ChatActivityEnterView.ChatActivityEnterViewDelegate) get(e, "delegate")).needStartRecordVideo(Integer.parseInt(arg), true, 0, 0, 0, 0, 0); return null; }
             case "long": { Object t = get(get(chat(), "chatActivityEnterView"), "recordTimerView"); set(t, "stoppedInternal", true); return "без минуты"; }
             case "gl": { String r = GL.toString(); GL.setLength(0); return r; }
@@ -284,6 +287,8 @@ public class Demo {
         for (int i = 0; i < n && i < s.remaining() + i; i++) { phase += 2 * Math.PI * 190 / Math.max(8000, rate); s.put((short) (loud * (.7 * Math.sin(phase) + .3 * Math.sin(phase * 3.1)))); }
         b.position(p); return n * 2; }
     static double loud(double t) { return Math.max(.08, Math.abs(Math.sin(t * 7.3)) * (.55 + .45 * Math.sin(t * 2.1)) * (Math.sin(t * 1.3) > -.75 ? 1 : .2)); }
+    private static boolean pumping;
+    static void pump() { if (!pumping) return; try { for (View v : roots()) v.invalidate(); } catch (Exception ignore) { } AndroidUtilities.runOnUIThread(Demo::pump, 8); }
     private static boolean talking;
     static void talk() { if (!talking) return; float a = (float) loud(android.os.SystemClock.uptimeMillis() / 1000.0);
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.webRtcSpeakerAmplitudeEvent, a); NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.webRtcMicAmplitudeEvent, a * .4f); AndroidUtilities.runOnUIThread(Demo::talk, 60); }

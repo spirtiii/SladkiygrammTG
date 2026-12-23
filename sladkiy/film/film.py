@@ -30,6 +30,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
   VP.seekTo.overload('long','boolean',RUN).implementation=function(ms,f,r){ Demo.rewind(this,ms); this.seekTo(ms,f,r) };
   Java.use('android.media.AudioTrack').play.implementation=function(){}; Java.use('android.media.MediaPlayer').start.overload().implementation=function(){};
   Java.use('android.media.SoundPool').play.implementation=function(){ return 0 };
+  Java.use('org.telegram.messenger.MediaController').shouldUseAudioRecorderV2.implementation=function(){ return false };
   if(!CAMERA){ const AR=Java.use('android.media.AudioRecord'); AR.startRecording.overload().implementation=function(){}; AR.read.overload('java.nio.ByteBuffer','int').implementation=function(b,n){ return Demo.hear(b,n,this.getSampleRate()) } }
   if(CAMERA){ // запись кружка ждёт первый кадр 2 секунды: без видеокарты с маской это дольше, поэтому на съёмке не торопим
     const R='org.telegram.utils.recorder.round.RoundVideo', X=Java.use('java.lang.Exception'), say=(a,b)=>send(a+' '+b); let logs=0;
