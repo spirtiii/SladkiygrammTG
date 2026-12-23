@@ -204,6 +204,7 @@ public class Demo {
             case "voiceplay": { ArrayList<View> o = new ArrayList<>(); walk(chat().getChatListView(), o); for (int i = o.size() - 1; i >= 0; i--) if (o.get(i) instanceof ChatMessageCell && ((ChatMessageCell) o.get(i)).getMessageObject().isVoice()) return "" + MediaController.getInstance().playMessage(((ChatMessageCell) o.get(i)).getMessageObject()); return "нет голосового"; }
             case "call": { Intent i = new Intent(act(), org.telegram.messenger.voip.VoIPService.class); i.putExtra("user_id", Long.parseLong(arg)); i.putExtra("is_outgoing", true); i.putExtra("start_outgoing_call", true); i.putExtra("video_call", false); i.putExtra("can_video_call", true); i.putExtra("account", A); act().startService(i); return null; }
             case "callshow": VoIPFragment.show(act(), A); return null;
+            case "talk": { boolean was = talking; talking = !"0".equals(arg); if (talking && !was) talk(); return null; }
             case "callon": call(org.telegram.messenger.voip.VoIPService.getSharedInstance(), org.telegram.messenger.voip.VoIPService.class, "dispatchStateChanged", org.telegram.messenger.voip.VoIPService.STATE_ESTABLISHED); return null;
             case "vpnadd": { final String[] r = {"жду"}; SladkiyVpn.add(arg, (a, b) -> FileLog.d("sgfilm vpn add " + a + " " + b)); return null; }
             case "vpnon": SladkiyVpn.connect(true); return null;
@@ -262,6 +263,39 @@ public class Demo {
     }
 
     @SuppressWarnings("unchecked")
+    // Звук на виртуальном телефоне роняет сам телефон, поэтому плеер идёт молча: место в песне считаем по часам приложения
+    private static final WeakHashMap<Object, long[]> TAPES = new WeakHashMap<>();
+    private static synchronized long[] tapeOf(Object player) { long[] t = TAPES.get(player); if (t == null) TAPES.put(player, t = new long[]{0, -1}); return t; }
+    public static void tape(Object player, boolean on) { long[] t = tapeOf(player); long at = where(player); t[0] = at; t[1] = on ? android.os.SystemClock.uptimeMillis() : -1; }
+    public static long where(Object player) { long[] t = tapeOf(player); return t[1] < 0 ? t[0] : t[0] + android.os.SystemClock.uptimeMillis() - t[1]; }
+    public static void rewind(Object player, long ms) { long[] t = tapeOf(player); t[0] = ms; if (t[1] >= 0) t[1] = android.os.SystemClock.uptimeMillis(); }
+    public static boolean going(Object player) { return tapeOf(player)[1] >= 0; }
+    private static long heardAt; private static double phase;
+    /** Микрофон на съёмке: вместо комнаты сервера — ровный звук с громкостью как у речи. */
+    public static int hear(java.nio.ByteBuffer b, int size, int rate) {
+        int n = size / 2; long now = android.os.SystemClock.uptimeMillis(); if (heardAt < now - 400) heardAt = now; heardAt += n * 1000L / Math.max(8000, rate);
+        while (android.os.SystemClock.uptimeMillis() < heardAt) try { Thread.sleep(2); } catch (InterruptedException e) { return 0; }
+        double t = heardAt / 1000.0, loud = loud(t) * 15000; int p = b.position(); java.nio.ShortBuffer s = b.duplicate().order(java.nio.ByteOrder.nativeOrder()).asShortBuffer();
+        for (int i = 0; i < n && i < s.remaining() + i; i++) { phase += 2 * Math.PI * 190 / Math.max(8000, rate); s.put((short) (loud * (.7 * Math.sin(phase) + .3 * Math.sin(phase * 3.1)))); }
+        b.position(p); return n * 2; }
+    static double loud(double t) { return Math.max(.08, Math.abs(Math.sin(t * 7.3)) * (.55 + .45 * Math.sin(t * 2.1)) * (Math.sin(t * 1.3) > -.75 ? 1 : .2)); }
+    private static boolean talking;
+    static void talk() { if (!talking) return; float a = (float) loud(android.os.SystemClock.uptimeMillis() / 1000.0);
+        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.webRtcSpeakerAmplitudeEvent, a); NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.webRtcMicAmplitudeEvent, a * .4f); AndroidUtilities.runOnUIThread(Demo::talk, 60); }
+
+    private static java.net.Socket line; private static int asked;
+    /** Лицо на кадре ищет компьютер (adb reverse): ML Kit на виртуальном телефоне молчит. Размеры и точки те же, что ждёт приложение. */
+    public static synchronized ArrayList<float[]> mesh(Bitmap b) {
+        ArrayList<float[]> out = new ArrayList<>();
+        try {
+            if (line == null) { line = new java.net.Socket("127.0.0.1", 9777); line.setSoTimeout(8000); }
+            int w = b.getWidth(), h = b.getHeight(); java.nio.ByteBuffer d = java.nio.ByteBuffer.allocate(8 + w * h * 4); d.putInt(w).putInt(h); b.copyPixelsToBuffer(d);
+            if (asked++ < 3) try (FileOutputStream f = new FileOutputStream(new File(out(), "small" + asked + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, f); }
+            line.getOutputStream().write(d.array()); line.getOutputStream().flush(); DataInputStream in = new DataInputStream(line.getInputStream());
+            for (int n = in.readInt(); n > 0; n--) { float[] p = new float[468 * 3]; for (int i = 0; i < p.length; i++) p[i] = in.readFloat(); out.add(p); }
+        } catch (Throwable e) { if (asked++ < 20) GL.append(" | связь: ").append(e); try { if (line != null) line.close(); } catch (Exception ignore) { } line = null; }
+        return out; }
+
     public static int copy(Object overlay, int w, int h) {
         try {
             int old = android.opengl.GLES20.glGetError(); boolean say = glCount++ % 25 < 2; ArrayList<int[]> frames = (ArrayList<int[]>) get(overlay, "frames"); int[] f = null; for (int[] one : frames) if (one[0] == w && one[1] == h) f = one;

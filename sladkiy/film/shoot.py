@@ -145,7 +145,7 @@ def player():
     if p.press('екст'): time.sleep(3); p.shot('lyrics'); p.rec('lyrics', 2)
     adb('input keyevent 4'); time.sleep(2); p.do('eq'); time.sleep(3); p.shot('eq'); p.rec('eq', 1.4); adb('input keyevent 4'); time.sleep(2); p.do('open', 'SladkiyMusicActivity'); time.sleep(5); p.shot('music'); p.rec('music', 1.4); back(); p.do('stop')
 def call():
-    p.do('call', MAR); time.sleep(4); p.do('callshow'); time.sleep(4); p.shot('call0'); p.rec('call0', 2); p.do('callon'); time.sleep(4); p.shot('call1'); p.do('text'); p.rec('call1', 2.6)
+    p.do('call', MAR); time.sleep(4); p.do('callshow'); time.sleep(4); p.shot('call0'); p.rec('call0', 2); p.do('callon'); time.sleep(4); p.do('talk', 1); time.sleep(1); p.shot('call1'); p.do('text'); p.rec('call1', 2.6)
     if p.press('🍬') or p.press('Sladkiy'): time.sleep(3); p.shot('call2'); p.rec('call2', 1.4)
 
 # ---------- VPN ----------
@@ -157,9 +157,9 @@ def vpn():
 # ---------- планшет ----------
 def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
-        p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.rec('tab-' + n, 2, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
+        p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.snaps('tab-' + n, 1.6, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+ALL = {'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)

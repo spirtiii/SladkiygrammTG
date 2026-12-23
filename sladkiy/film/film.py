@@ -23,6 +23,14 @@ const ready=new Promise(ok=>Java.perform(()=>{
   Java.openClassFile('/data/local/tmp/demo.dex').load();
   const CM=Java.use('org.telegram.tgnet.ConnectionsManager'); CM.getConnectionState.implementation=function(){return ONLINE?3:this.getConnectionState()};
   const AL=Java.use('org.telegram.messenger.ApplicationLoader'); AL.isNetworkOnline.implementation=function(){return true};
+  // Звук роняет виртуальный телефон целиком, поэтому на съёмке приложение играет молча, а место в песне идёт по его часам
+  const Demo=Java.use('sgfilm.Demo'), VP=Java.use('org.telegram.ui.Components.VideoPlayer'), RUN='java.lang.Runnable';
+  VP.play.implementation=function(){ Demo.tape(this,true) }; VP.pause.implementation=function(){ Demo.tape(this,false) }; VP.setPlayWhenReady.implementation=function(z){ Demo.tape(this,z) };
+  VP.getCurrentPosition.implementation=function(){ return Demo.where(this) }; VP.isPlaying.implementation=function(){ return Demo.going(this) };
+  VP.seekTo.overload('long','boolean',RUN).implementation=function(ms,f,r){ Demo.rewind(this,ms); this.seekTo(ms,f,r) };
+  Java.use('android.media.AudioTrack').play.implementation=function(){}; Java.use('android.media.MediaPlayer').start.overload().implementation=function(){};
+  Java.use('android.media.SoundPool').play.implementation=function(){ return 0 };
+  if(!CAMERA){ const AR=Java.use('android.media.AudioRecord'); AR.startRecording.overload().implementation=function(){}; AR.read.overload('java.nio.ByteBuffer','int').implementation=function(b,n){ return Demo.hear(b,n,this.getSampleRate()) } }
   if(CAMERA){ // запись кружка ждёт первый кадр 2 секунды: без видеокарты с маской это дольше, поэтому на съёмке не торопим
     const R='org.telegram.utils.recorder.round.RoundVideo', X=Java.use('java.lang.Exception'), say=(a,b)=>send(a+' '+b); let logs=0;
     const D=Java.use(R+'Diagnostics'); D.log.implementation=function(m){ if(logs++<60) say('кружок',m); return this.log(m) }; D.error.implementation=function(m,e){ say('кружок ОШИБКА '+m,e); return this.error(m,e) };
@@ -31,6 +39,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
     const Dm=Java.use('sgfilm.Demo'), O=Java.use('org.telegram.messenger.SladkiyCamera$GlOverlay'), E=Java.use('org.telegram.messenger.SladkiyMaskEngine'), B=Java.use(R+'Session$Builder');
     O.copyFrame.implementation=function(w,h){ return Dm.copy(this,w,h) };
     E.render.implementation=function(i,t,w,h,time,to){ this.render(i,t,w,h,time,to); if(to===0) Dm.after(this,w,h) };
+    let own=0; E.mesh.implementation=function(b){ if(own<3){ own++; const t=Date.now(); try{ const l=this.mesh(b); say('ML Kit','лиц '+l.size()+' за '+(Date.now()-t)+' мс') }catch(e){ say('ML Kit',e) } } return Dm.mesh(b) };
     B.build.implementation=function(){ this.maximumDurationMs.value=int64(3600000); return this.build() };
     const V=Java.use(R+'CodecRecorder'); V.reportError.implementation=function(e){ say('кодек',e) };
   }
@@ -104,6 +113,24 @@ class Phone:
         if not real: self.pace(0); self.k = 1; time.sleep(1.5)
         sh(f'adb pull /sdcard/{name}.mp4 {OUT}/{name}-x{k}.mp4; adb shell rm /sdcard/{name}.mp4')
         print('запись', name, sh(f'ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets,duration,width,height -of csv=p=0 {OUT}/{name}-x{k}.mp4'), flush=True)
+
+    def snaps(self, name, sec, acts=None, k=24):
+        """То же, что rec, но кадрами: на экране планшета запись видео роняет телефон."""
+        import numpy as np; from PIL import Image
+        self.pace(k); self.k = k; t = time.time(); d = f'{OUT}/{name}-frames'; os.makedirs(d, exist_ok=True); todo = sorted(acts or [], key=lambda a: a[0]); got = []
+        while time.time() - t < sec * k:
+            while todo and time.time() - t > todo[0][0] * k: todo.pop(0)[1]()
+            at = time.time() - t; raw = subprocess.run(['adb', 'exec-out', 'screencap'], capture_output=True).stdout; w, h = np.frombuffer(raw[:8], '<u4') if len(raw) > 16 else (0, 0)
+            if w: got.append((at, raw[16:16 + int(w) * int(h) * 4], int(w), int(h)))
+            if len(got) >= 12: self.save(d, got)
+        self.pace(0); self.k = 1; self.save(d, got); l = sorted(os.listdir(d)); ts = [float(x[:-4]) for x in l]
+        with open(f'{d}.txt', 'w') as f:
+            for x, a, b in zip(l, ts, ts[1:] + [ts[-1] + .5]): f.write(f"file '{d}/{x}'\nduration {b - a:.4f}\n")
+        sh(f'ffmpeg -v error -y -f concat -safe 0 -i {d}.txt -fps_mode vfr -c:v libx264 -crf 12 -preset fast -pix_fmt yuv420p {OUT}/{name}-x{k}.mp4; rm -r {d} {d}.txt'); print('кадры', name, len(l), flush=True); time.sleep(1.5)
+    def save(self, d, got):
+        import numpy as np; from PIL import Image
+        for at, raw, w, h in got: Image.fromarray(np.frombuffer(raw, 'u1').reshape(h, w, 4)[..., :3]).save(f'{d}/{at:09.4f}.jpg', quality=95)
+        got.clear()
 
 def clean_bar():
     adb('settings put global sysui_demo_allowed 1'); adb('settings put system time_12_24 24')
