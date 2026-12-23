@@ -239,6 +239,12 @@ public class Demo {
             case "vpnstate": { // движок VPN собран для ARM и на виртуальном x86-телефоне не работает: экран настоящий, состояние ставим сами
                 int n = Integer.parseInt(arg); if (n == 2) { set(SladkiyVpn.class, "since", android.os.SystemClock.elapsedRealtime()); set(SladkiyVpn.class, "delay", 38); set(SladkiyVpn.class, "rx", 2_400_000L); set(SladkiyVpn.class, "tx", 310_000L); } if (n > 0) for (SladkiyVpn.Server v : SladkiyVpn.servers()) { set(SladkiyVpn.class, "serverId", v.id); set(SladkiyVpn.class, "serverName", v.name); break; } call(null, SladkiyVpn.class, "change", n, ""); return SladkiyVpn.title(); }
             case "splash": { Class<?> c = Class.forName("org.telegram.ui.SladkiySplash"); set(c, "shown", false); set(c, "current", null); call(null, c, "show", act()); return null; }
+            case "splashfilm": { // заставка кадр за кадром: рисует сам SladkiySplash, время подаём ему по 1/60 секунды
+                Class<?> c = Class.forName("org.telegram.ui.SladkiySplash"); Constructor<?> k = c.getDeclaredConstructor(android.app.Activity.class); k.setAccessible(true); View v = (View) k.newInstance(act()); int w = 1080, h = 2160;
+                v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)); v.layout(0, 0, w, h); set(v, "started", true);
+                File dir = new File(act().getFilesDir(), "film/" + arg); dir.mkdirs(); Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Canvas g = new Canvas(b); int n = 0;
+                for (; n < 84; n++) { set(v, "ms", n * 1000f / 60f); set(v, "last", android.os.SystemClock.uptimeMillis()); v.draw(g); try (FileOutputStream o = new FileOutputStream(new File(dir, String.format(Locale.US, "%04d.jpg", n + 1)))) { b.compress(Bitmap.CompressFormat.JPEG, 94, o); } }
+                return dir + " " + n; }
             case "sweep": MessagesStorage.getInstance(A).getStorageQueue().postRunnable(() -> {}); return null;
         }
         return "нет команды " + cmd;

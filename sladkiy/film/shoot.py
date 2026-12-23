@@ -63,8 +63,12 @@ def homes():
 def splash():
     for n in ('candy', 'neon', 'newyear'):
         p.do('theme', n); time.sleep(4); p.rec('splash-' + n, 2.4, [at(.05, 'splash')], 12)
+def intro():
+    for n in ('candy', 'neon', 'newyear'):
+        p.do('theme', n); time.sleep(3); p.do('splashfilm', n)
+    sh(f'adb pull /data/data/{P}/files/film {OUT}/splash')
 def plain():
-    p.do('plain', 'Day'); time.sleep(4); p.shot('plain-home'); p.rec('plain-home', 2, [at(.4, 'swipe', '540,1500,540,900,500')]); chat(LEO); p.shot('plain-chat'); p.rec('plain-chat', 2.4, [at(.3, 'typing', LEO), at(1.3, 'in', f'{LEO}|Ок')]); p.do('cells', 'plain'); back()
+    p.do('plain', 'Blue'); time.sleep(4); p.shot('plain-home'); p.rec('plain-home', 2, [at(.4, 'swipe', '540,1500,540,900,500')]); chat(LEO); p.shot('plain-chat'); p.rec('plain-chat', 2.4, [at(.3, 'typing', LEO), at(1.3, 'in', f'{LEO}|Ок')]); p.do('cells', 'plain'); back()
 
 # ---------- чат ----------
 def deleted():
@@ -155,7 +159,7 @@ def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.rec('tab-' + n, 2, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+ALL = {'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
