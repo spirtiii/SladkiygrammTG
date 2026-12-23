@@ -141746,7 +141746,7 @@ index 5dd8e5f4..3287c09f 100644
              if (rotate45Background) {
                  canvas.restore();
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
-index b0057d60..6f600a2c 100644
+index b0057d60..0b1bc4eb 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterView.java
 @@ -3057,6 +3057,7 @@ public class ChatActivityEnterView extends FrameLayout implements
@@ -141841,14 +141841,14 @@ index b0057d60..6f600a2c 100644
              };
              attachButton.setScaleType(ImageView.ScaleType.CENTER);
              ThemeBind.colorFilter(attachButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-@@ -4880,6 +4905,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+@@ -4676,6 +4701,7 @@ public class ChatActivityEnterView extends FrameLayout implements
+ 
+                     canvas.save();
+                     canvas.scale(s, s, backgroundRect.centerX(), backgroundRect.centerY());
++                    if (parentFragment == null || !org.telegram.messenger.SladkiyIcons.send(canvas, backgroundRect.centerX(), backgroundRect.centerY(), r, 1)) // SladkiyGram: кнопка из материала темы, микрофон на ней белый
+                     canvas.drawRoundRect(backgroundRect, r, r, paint);
+                     canvas.restore();
                  }
-             }
-         };
-+        audioVideoSendButton.sgThemed = parentFragment != null; // SladkiyGram: значок под тему
-         audioVideoSendButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
- //        audioVideoSendButton.setFocusable(true);
- //        audioVideoSendButton.setAccessibilityDelegate(mediaMessageButtonsDelegate);
 @@ -4941,6 +4967,7 @@ public class ChatActivityEnterView extends FrameLayout implements
              }
          };
@@ -141950,10 +141950,10 @@ index b0057d60..6f600a2c 100644
              if (aiFxOn) aiFx.drawUnder(canvas, backgroundRect, backgroundPaint.getColor());
  
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
-index de892962..267a6ffe 100644
+index de892962..e3f43e6f 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Components/ChatActivityEnterViewAnimatedIconView.java
-@@ -108,6 +108,43 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
+@@ -108,6 +108,41 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
          return formatMode;
      }
  
@@ -141965,13 +141965,11 @@ index de892962..267a6ffe 100644
 +    private static int sgIcon(State state) {
 +        if (state == null) return -1;
 +        switch (state) {
-+            case VOICE: return org.telegram.messenger.SladkiyIcons.MIC;
-+            case VIDEO: return org.telegram.messenger.SladkiyIcons.VIDEO;
 +            case STICKER: return org.telegram.messenger.SladkiyIcons.STICKER;
 +            case KEYBOARD: return org.telegram.messenger.SladkiyIcons.KEYBOARD;
 +            case SMILE: return org.telegram.messenger.SladkiyIcons.EMOJI;
 +        }
-+        return -1; // у GIF остаётся обычный
++        return -1; // у GIF остаётся обычный, а микрофон и камера белые на круглой кнопке темы
 +    }
 +
 +    private boolean sgDraw(Canvas canvas, float cx, float cy) {
@@ -141997,7 +141995,7 @@ index de892962..267a6ffe 100644
      @Override
      protected void onDraw(Canvas canvas) {
          final float p = formatProgress.set(formatMode);
-@@ -121,7 +158,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
+@@ -121,7 +156,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
              }
              final float s = 0.4f + 0.6f * (1f - p);
              canvas.scale(s, s, cx, cy);

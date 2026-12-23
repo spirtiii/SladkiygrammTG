@@ -4701,6 +4701,7 @@ public class ChatActivityEnterView extends FrameLayout implements
 
                     canvas.save();
                     canvas.scale(s, s, backgroundRect.centerX(), backgroundRect.centerY());
+                    if (parentFragment == null || !org.telegram.messenger.SladkiyIcons.send(canvas, backgroundRect.centerX(), backgroundRect.centerY(), r, 1)) // SladkiyGram: кнопка из материала темы, микрофон на ней белый
                     canvas.drawRoundRect(backgroundRect, r, r, paint);
                     canvas.restore();
                 }
@@ -4905,7 +4906,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         };
-        audioVideoSendButton.sgThemed = parentFragment != null; // SladkiyGram: значок под тему
         audioVideoSendButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 //        audioVideoSendButton.setFocusable(true);
 //        audioVideoSendButton.setAccessibilityDelegate(mediaMessageButtonsDelegate);

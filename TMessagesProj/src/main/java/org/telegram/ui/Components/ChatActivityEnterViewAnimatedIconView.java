@@ -116,13 +116,11 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     private static int sgIcon(State state) {
         if (state == null) return -1;
         switch (state) {
-            case VOICE: return org.telegram.messenger.SladkiyIcons.MIC;
-            case VIDEO: return org.telegram.messenger.SladkiyIcons.VIDEO;
             case STICKER: return org.telegram.messenger.SladkiyIcons.STICKER;
             case KEYBOARD: return org.telegram.messenger.SladkiyIcons.KEYBOARD;
             case SMILE: return org.telegram.messenger.SladkiyIcons.EMOJI;
         }
-        return -1; // у GIF остаётся обычный
+        return -1; // у GIF остаётся обычный, а микрофон и камера белые на круглой кнопке темы
     }
 
     private boolean sgDraw(Canvas canvas, float cx, float cy) {
