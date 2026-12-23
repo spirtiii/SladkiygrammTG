@@ -86,19 +86,21 @@ def record():
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- экраны мода ----------
+LOOKS = {'SladkiyRulesActivity': 'lavender', 'SladkiyFindActivity': 'mint', 'SladkiyYearActivity': 'sunset', 'SladkiyPluginsActivity': 'candy', 'SladkiyVibrationActivity': 'peach', 'SladkiyLookActivity': 'sakura', 'page0': 'candy', 'page4': 'blueberry', 'page12': 'strawberry'}
 def pages(): screens(('page0', 'page1', 'page3', 'page4', 'page5', 'page6', 'page7', 'page12', 'page14', 'page16'))
 def tools(): screens(('SladkiyRulesActivity', 'SladkiyFindActivity', 'SladkiyYearActivity', 'SladkiyPluginsActivity', 'SladkiyVibrationActivity', 'SladkiyLookActivity'))
 def screens(names):
     p.do('rules'); print(p.do('year')); time.sleep(6)
     for n in names:
+        if n in LOOKS: p.do('theme', LOOKS[n]); time.sleep(3)
         p.do('open', n); time.sleep(6 if n != 'SladkiyYearActivity' else 12); p.shot('s-' + n); p.do('text')
         p.rec('s-' + n, 1.8, [(.35, lambda: p.swipe(540, 1600, 540, 700, 5000))], 8); p.shot('s2-' + n); back()
 def ghost():
-    p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'ризрак', True); print(r); p.shot('ghost0'); p.rec('ghost', 1.8, [(.4, lambda: p.press('ризрак'))]); p.shot('ghost'); back()
+    p.do('theme', 'halloween'); time.sleep(3); p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'ризрак', True); print(r); p.shot('ghost0'); p.rec('ghost', 1.8, [(.4, lambda: p.press('ризрак'))]); p.shot('ghost'); back()
 def look():
     p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [(.3, lambda: subprocess.Popen(['adb', 'shell', 'input draganddrop 300 700 760 700 12000']))]); p.shot('look'); back()
 def lock():
-    p.do('lock'); time.sleep(4); p.shot('lock'); p.rec('lock', 1.6); p.do('text')
+    p.do('theme', 'neon'); time.sleep(3); p.do('lock'); time.sleep(4); p.shot('lock'); p.rec('lock', 1.6); p.do('text')
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- камера ----------

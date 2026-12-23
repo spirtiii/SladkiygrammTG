@@ -35,6 +35,6 @@ export PATH=$PATH:$SDK/platform-tools; echo "$SDK/platform-tools" >> $GITHUB_PAT
 sleep 3; head -20 out/emulator.log; timeout 120 adb wait-for-device || { cat out/emulator.log; exit 1; }; for i in $(seq 150); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done; date
 adb root; sleep 3; adb wait-for-device; adb shell getprop ro.product.cpu.abilist; adb shell wm size; adb shell getprop ro.debuggable; adb shell getprop | grep -i tinyalsa
 adb install -g app.apk; adb push frida-server* /data/local/tmp/fs || adb push frida /data/local/tmp/fs; adb shell chmod 755 /data/local/tmp/fs
-adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0; adb shell settings put global window_animation_scale 1; adb shell settings put system screen_off_timeout 1800000; adb shell svc power stayon true
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
 # сеть выключит shoot.py, когда приложение скачает русский язык
