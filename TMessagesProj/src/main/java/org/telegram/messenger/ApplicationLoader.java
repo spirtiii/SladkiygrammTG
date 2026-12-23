@@ -305,7 +305,7 @@ public class ApplicationLoader extends Application {
             return;
         }
 
-        if (SladkiyCrash.isReportProcess()) return; // SladkiyGram: в процессе с отчётом клиент не нужен
+        if (SladkiyCrash.isOwnProcess()) return; // SladkiyGram: в процессах с отчётом и с VPN клиент не нужен
         SladkiyCrash.install(); // SladkiyGram: отчёт о вылете
 
         // AndroidUtilities must be initialized before FileLog
@@ -368,6 +368,7 @@ public class ApplicationLoader extends Application {
                 }
             }
         };
+        SladkiyVpn.init(); // SladkiyGram: включает VPN при входе
         if (BuildConfig.DEBUG_VERSION) {
             new ANRDetector(FileLog::dumpANR);
         }
@@ -415,7 +416,7 @@ public class ApplicationLoader extends Application {
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         // The widget engine's isolated process skips the client's start in onCreate, and so does every callback after it.
-        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
+        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess() || SladkiyCrash.isOwnProcess()) { // SladkiyGram
             return;
         }
         try {
@@ -633,6 +634,7 @@ public class ApplicationLoader extends Application {
     }
 
     public static boolean isNetworkOnline() {
+        if (SladkiyVpn.blocks()) return false; // SladkiyGram: выбрано «Без VPN не подключаться»
         boolean result = isNetworkOnlineRealtime();
         if (BuildVars.DEBUG_PRIVATE_VERSION) {
             boolean result2 = isNetworkOnlineFast();

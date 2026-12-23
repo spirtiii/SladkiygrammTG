@@ -58,6 +58,7 @@ public class SladkiyPython {
     public static Object call(String fn, Object... args) {
         Engine e = engine;
         if (e == null) return null;
+        if (SladkiyPluginGuard.active() && !"validate_source".equals(fn)) return null; // безопасный режим: только проверка кода
         try {
             return e.call(fn, args);
         } catch (Throwable t) {

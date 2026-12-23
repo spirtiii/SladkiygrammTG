@@ -55,7 +55,7 @@ public class SladkiyMotion {
     /** Размыть экран: amount 0 — чётко, 1 — максимально. Ставит эффект только если он заметно изменился. */
     public static void blur(View v, float amount) {
         if (v == null || Build.VERSION.SDK_INT < 31 || ApplicationLoader.applicationContext == null) return;
-        float r = AndroidUtilities.dp(BLUR_RADIUS[blurIndex()]) * Math.max(0, Math.min(1, amount));
+        float r = LiteMode.isPowerSaverApplied() ? 0 : AndroidUtilities.dp(BLUR_RADIUS[blurIndex()]) * Math.max(0, Math.min(1, amount));
         Float last = applied.get(v);
         float prev = last == null ? 0 : last;
         if (Math.abs(prev - r) < 0.75f && !(r == 0 && prev != 0)) return;

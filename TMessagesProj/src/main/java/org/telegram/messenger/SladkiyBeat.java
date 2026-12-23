@@ -29,7 +29,7 @@ public final class SladkiyBeat {
         if (now == last) return;
         float dt = Math.min(0.1f, (now - last) / 1000f);
         last = now;
-        boolean wanted = enabled();
+        boolean wanted = enabled() && SladkiyBurst.allowed();
         float bass = wanted ? SladkiyEqualizer.level(true) : 0, all = wanted ? SladkiyEqualizer.level(false) : 0;
         on += ((all > 0.015f ? 1 : 0) - on) * Math.min(1, dt * 3.2f);
         if (on < 0.004f) on = 0;

@@ -43,6 +43,9 @@
 - 🍬 Анимированная конфета при запуске и на экране входа, конфеты при отправке, свои переходы, готовые наборы анимаций
 - 🎭 25 масок, которые садятся на лицо по сетке из 468 точек: мех, грим, рога, до четырёх человек в кадре. В камере, кружках и видеозвонках. Плюс фильтры
 - 📝 Пересказ непрочитанного и длинных голосовых, шаблоны ответов, действие на двойной тап
+- 🛡 VPN по своему ключу: включается сам при входе, запасной сервер, плитка в шторке. VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, WireGuard, AmneziaWG, ключи AmneziaVPN и подписки
+- 🔋 Лёгкий режим: одной кнопкой или сам при низком заряде
+- 🧯 Плагин уронил приложение: в следующий раз оно откроется без плагинов и покажет виновника
 - 🖼 Material You под цвет обоев, закрепы без лимита, редактор плагинов в приложении
 
 Настройки мода: **Настройки → SladkiyGram**.
@@ -79,6 +82,10 @@ def on_send(text, chat_id):
 - Тексты песен: открытая база [LRCLIB](https://lrclib.net). Приложение отправляет туда только название, исполнителя и длину песни, и только когда открыт текст.
 - Звуки в звонке: [Freesound](https://freesound.org) из набора FSD50K, все под CC0. Обрезаны и сжаты. Авторы и номера записей: Alcappuccino 262980, jessepash 139972, HoBoTrails 424927, jimhancock 256128, kirbydx 175409, dragdark 202274, jsbarrett 200339, soundkid96 152800, HowardV 264376, Under7dude 163381, ecfike 137203, GodofPH 114254.
 - Звуки темы в чате: тоже Freesound из набора FSD50K, все под CC0. Обрезаны, закольцованы и сжаты. Авторы и номера записей: jovanovich 394754, zuben 36746, kijjaz 372020, Selector 415893, JohnsonBrandEditing 434024, macdaddyno1 396489 и 321591, erothebest 407025, jasonmchl 55246, junkfood2121 248296, PapercutterJohn 324179, islandan 394850, dADDoiT 50403, blukotek 276535 и 276279, gfrog 159727, elliotrambach 351503, Anthousai 398737, AGC66 395222, Iamgiorgio 371719, rayjensen 202749, Alcappuccino 320469, kaonaya 128017, Mrthenoronha 370864.
+
+## VPN
+Своих серверов у SladkiyGram нет: ключ приносишь ты. Он хранится только на телефоне и не попадает ни в резервную копию, ни в отчёты об ошибках.
+Движок собирается из открытых исходников в `sladkiy/vpn`: [Xray-core](https://github.com/XTLS/Xray-core) (MPL-2.0), [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) (MIT) и [gVisor](https://github.com/google/gvisor) (Apache 2.0). Связь проверяется пустыми страницами gstatic.com и telegram.org, а если адрес сервера не нашёлся обычным способом, его спрашивают у 1.1.1.1 и 8.8.8.8.
 
 ## Маски
 Сетка лица и модели — [MediaPipe](https://github.com/google-ai-edge/mediapipe) от Google (Apache 2.0), в приложении через ML Kit. Сами маски нарисованы кодом в `sladkiy/art/masks`. Лицо ищется на самом устройстве, видео никуда не уходит.

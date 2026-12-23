@@ -24,6 +24,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- SladkiyGram: VPN -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
@@ -426,6 +429,28 @@
                  android:exported="true"
                  android:icon="@drawable/msg_work"
                  android:label="Режим SladkiyGram"
+                 android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+        <!-- SladkiyGram: VPN в своём процессе и плитка для него -->
+        <service android:name="org.telegram.messenger.SladkiyVpnService"
+                 android:process=":sgvpn"
+                 android:exported="false"
+                 android:foregroundServiceType="systemExempted|specialUse"
+                 android:icon="@drawable/outline_shield_check"
+                 android:label="SladkiyGram"
+                 android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService"/>
+            </intent-filter>
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="vpn"/>
+        </service>
+        <service android:name="org.telegram.messenger.SladkiyVpnTile"
+                 android:exported="true"
+                 android:icon="@drawable/outline_shield_check"
+                 android:label="VPN SladkiyGram"
                  android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>

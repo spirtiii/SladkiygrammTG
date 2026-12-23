@@ -686,6 +686,12 @@ public class ConnectionsManager extends BaseController {
         native_setNetworkAvailable(currentAccount, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType(), ApplicationLoader.isConnectionSlow());
     }
 
+    /** SladkiyGram: VPN включился или выключился. Старые соединения идут прежней дорогой, открываем их заново. */
+    public void sgReconnect() {
+        native_setIpStrategy(currentAccount, getIpStrategy());
+        native_setNetworkAvailable(currentAccount, ApplicationLoader.isNetworkOnline(), ApplicationLoader.getCurrentNetworkType() | 0x100, ApplicationLoader.isConnectionSlow());
+    }
+
     public void setPushConnectionEnabled(boolean value) {
         native_setPushConnectionEnabled(currentAccount, value);
     }
@@ -1122,6 +1128,7 @@ public class ConnectionsManager extends BaseController {
         if (Build.VERSION.SDK_INT < 19) {
             return USE_IPV4_ONLY;
         }
+        if (org.telegram.messenger.SladkiyVpn.onlyIPv4()) return USE_IPV4_ONLY; // SladkiyGram: другие адреса через VPN не ходят
         if (BuildVars.LOGS_ENABLED) {
             try {
                 NetworkInterface networkInterface;

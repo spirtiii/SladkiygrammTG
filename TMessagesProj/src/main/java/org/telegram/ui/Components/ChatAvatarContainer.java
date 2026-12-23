@@ -1600,7 +1600,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private void updateCurrentConnectionState() {
         String title = null;
         if (currentConnectionState == ConnectionsManager.ConnectionStateWaitingForNetwork) {
-            title = getString(R.string.WaitingForNetwork);
+            title = getString(org.telegram.messenger.SladkiyVpn.blocks() ? org.telegram.messenger.SladkiyVpn.waitTitle() : R.string.WaitingForNetwork); // SladkiyGram
         } else if (currentConnectionState == ConnectionsManager.ConnectionStateConnecting) {
             title = getString(R.string.Connecting);
         } else if (currentConnectionState == ConnectionsManager.ConnectionStateUpdating) {

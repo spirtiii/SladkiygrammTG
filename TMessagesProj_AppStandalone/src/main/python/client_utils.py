@@ -2,6 +2,8 @@
 import threading
 import traceback
 
+import sg_guard
+
 try:
     from java import jclass, dynamic_proxy
     _J = jclass("org.telegram.messenger.SladkiyPython")
@@ -63,7 +65,7 @@ if dynamic_proxy is not None:
     class RequestCallback(dynamic_proxy(_RequestDelegate)):
         def __init__(self, fn):
             super().__init__()
-            self.fn = fn
+            self.fn = sg_guard.bind(fn)  # SladkiyGram 12.0
 
         def run(self, response, error):
             try:

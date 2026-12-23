@@ -510,6 +510,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ValueAnimator contactsAlphaAnimator;
     private ViewPage[] viewPages;
     private ActionBarMenuItem passcodeItem;
+    private ActionBarMenuItem sgVpnItem; // SladkiyGram: щит VPN
+    private int sgVpnState = -1;
     private ActionBarMenuItem downloadsItem;
     private DownloadProgressIcon downloadProgressIcon;
     private boolean downloadsItemVisible;
@@ -2835,6 +2837,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (searchString == null) {
             currentConnectionState = getConnectionsManager().getConnectionState();
 
+            observersGroup.addGlobal(NotificationCenter.sladkiyVpnChanged); // SladkiyGram
             observersGroup.addGlobal(NotificationCenter.emojiLoaded);
             if (!onlySelect) {
                 observersGroup.addGlobal(NotificationCenter.closeSearchByActiveAction);
@@ -3230,6 +3233,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             proxyMenuSubItem.setItemHeight(56);
             proxyMenuSubItem.setTextAndIcon(getString(R.string.MenuProxyTitle), 0, proxyDrawable);
             proxyMenuSubItem.setContentDescription(getString(R.string.ProxySettings));
+
+            sgVpnItem = menu.addItem(-0x5b01, R.drawable.outline_shield_plain_24); // SladkiyGram
+            sgVpnItem.setOnClickListener(v -> presentFragment(new SladkiyVpnActivity()));
+            sgVpnItem.setOnLongClickListener(v -> {
+                if (org.telegram.messenger.SladkiyVpn.active()) org.telegram.messenger.SladkiyVpn.disconnect();
+                else if (org.telegram.messenger.SladkiyVpn.permission() == null) org.telegram.messenger.SladkiyVpn.connect(false);
+                else presentFragment(new SladkiyVpnActivity());
+                return true;
+            });
+            sgVpnState = -1;
+            sgUpdateVpn();
 
             passcodeItem = menu.addItem(1, R.drawable.outline_header_lock_24);
             passcodeItem.setContentDescription(getString(R.string.AccDescrPasscodeLock));
@@ -10791,6 +10805,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateVisibleRows(0);
         } else if (id == NotificationCenter.dialogsUnreadReactionsCounterChanged) {
             updateVisibleRows(0);
+        } else if (id == NotificationCenter.sladkiyVpnChanged) { // SladkiyGram
+            sgUpdateVpn();
         } else if (id == NotificationCenter.emojiLoaded) {
             if (viewPages != null) {
                 for (int i = 0; i < viewPages.length; ++i) {
@@ -14090,7 +14106,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
     }
 
+    /** SladkiyGram: щит полный, когда VPN работает, и бледный, когда нет. Долгое нажатие включает и выключает. */
+    private void sgUpdateVpn() {
+        if (sgVpnItem == null) return;
+        int state = org.telegram.messenger.SladkiyVpn.state();
+        if (state != sgVpnState) {
+            sgVpnState = state;
+            boolean on = state == org.telegram.messenger.SladkiyVpn.ON;
+            sgVpnItem.setIcon(on ? R.drawable.outline_shield_check : R.drawable.outline_shield_plain_24);
+            sgVpnItem.getIconView().animate().alpha(on ? 1f : 0.5f).setDuration(180).start();
+            sgVpnItem.setContentDescription(org.telegram.messenger.SladkiyVpn.title());
+        }
+        sgCheckVpnVisibility();
+    }
+
+    private void sgCheckVpnVisibility() {
+        if (sgVpnItem == null) return;
+        FragmentFloatingButton.setAnimatedVisibility(sgVpnItem, !org.telegram.messenger.SladkiyVpn.iconVisible() ? 0
+                : (1f - animatorSearchVisible.getFloatValue()) * (1f - getRightSlidingProgress()) * (1f - animatorDoneButtonVisible.getFloatValue()));
+    }
+
     private void checkUi_itemPasscodeVisibility() {
+        sgCheckVpnVisibility(); // SladkiyGram
         final float factor0 = SharedConfig.passcodeHash.isEmpty() ? 0 : 1;
         final float factor1 = 1f - animatorSearchVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();

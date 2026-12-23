@@ -35,7 +35,7 @@ public class SladkiyEffects extends View {
     private static final String[] HEART_EMOJI = {"❤️", "💖", "💕", "💗", "💜", "🩷"};
 
     public static void play(Activity activity, int kind) {
-        if (activity == null || activity.getWindow() == null) return;
+        if (activity == null || activity.getWindow() == null || LiteMode.isPowerSaverApplied()) return;
         if (kind == CONFETTI) {
             try {
                 if (org.telegram.ui.LaunchActivity.instance != null && org.telegram.ui.LaunchActivity.instance.getFireworksOverlay() != null) {

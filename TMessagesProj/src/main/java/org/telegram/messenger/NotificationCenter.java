@@ -44,6 +44,7 @@ public class NotificationCenter {
     public static final int closeProfileActivity = totalEvents++;
     public static final int messagesDeleted = totalEvents++;
     public static final int sladkiyMarkedDeleted = totalEvents++;
+    public static final int sladkiyVpnChanged = totalEvents++; // SladkiyGram
     public static final int historyCleared = totalEvents++;
     public static final int messagesRead = totalEvents++;
     public static final int threadMessagesRead = totalEvents++;

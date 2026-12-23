@@ -1,6 +1,8 @@
 # SladkiyGram: диалоги для плагинов exteraGram (обёртка над org.telegram.ui.ActionBar.AlertDialog).
 import traceback
 
+import sg_guard
+
 try:
     from java import jclass, dynamic_proxy, jarray
     _AD = jclass("org.telegram.ui.ActionBar.AlertDialog")
@@ -20,7 +22,7 @@ if dynamic_proxy is not None:
     class _ButtonClickListenerProxy(dynamic_proxy(_AD.OnButtonClickListener)):
         def __init__(self, fn, builder):
             super().__init__()
-            self.fn, self.b = fn, builder
+            self.fn, self.b = sg_guard.bind(fn), builder
 
         def onClick(self, dialog, which):
             try:
@@ -31,7 +33,7 @@ if dynamic_proxy is not None:
     class _ItemsClickListenerProxy(dynamic_proxy(_DI.OnClickListener)):
         def __init__(self, fn, builder):
             super().__init__()
-            self.fn, self.b = fn, builder
+            self.fn, self.b = sg_guard.bind(fn), builder
 
         def onClick(self, dialog, which):
             try:
@@ -42,7 +44,7 @@ if dynamic_proxy is not None:
     class _DismissListenerProxy(dynamic_proxy(_DI.OnDismissListener)):
         def __init__(self, fn, builder):
             super().__init__()
-            self.fn, self.b = fn, builder
+            self.fn, self.b = sg_guard.bind(fn), builder
 
         def onDismiss(self, dialog):
             try:
@@ -53,7 +55,7 @@ if dynamic_proxy is not None:
     class _CancelListenerProxy(dynamic_proxy(_DI.OnCancelListener)):
         def __init__(self, fn, builder):
             super().__init__()
-            self.fn, self.b = fn, builder
+            self.fn, self.b = sg_guard.bind(fn), builder
 
         def onCancel(self, dialog):
             try:

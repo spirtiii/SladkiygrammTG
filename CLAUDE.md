@@ -20,6 +20,8 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Подпись: свой ключ (alias `sladkiy`) лежит зашифрованным в `sladkiy/release.keystore.enc`.
   Пароль хранится в секрете `SIGN_PASSWORD`. Ещё есть секреты `API_ID` и `API_HASH`.
   **Никогда не меняй ключ, секреты и подпись**: иначе обновление поверх старой версии не встанет.
+- Движок VPN `libsgvpn.so` собирает шаг «Движок VPN» из `sladkiy/vpn` (Go, версии закреплены в `go.mod` и `go.sum`). В git его нет.
+  Локально: `ANDROID_HOME=/opt/android-sdk bash sladkiy/vpn/build.sh`.
 - Пакет `com.spirtiii.sladkiygram` (в `gradle.properties`), поэтому мод живёт рядом с обычным Telegram.
 - Веб-версия: `web/sladkiy-web.patch` накладывается поверх Ajaxy/telegram-tt
   (коммит 37a8b9bbb9e62ca712076eb5a40799ebfd5405e9). `web.yml` выкладывает её на
@@ -142,6 +144,15 @@ SladkiyGram — мод официального Telegram для Android (фор�
     Берём из самого файла, потом из открытой базы LRCLIB: туда уходят только название, исполнитель и длина, и только пока текст открыт.
   - `SladkiyDouble`: «Двойное дно», экран `SladkiyDoubleActivity`. Свой файл `sladkiy_double` в `SladkiyBackup.PREFS` не добавляй: копия выдала бы второй код.
     Новый экран со списком чатов или людей проверяй через `SladkiyDouble`, иначе спрятанные чаты всплывут.
+  - VPN: `SladkiyVpn` (список серверов, включение при входе, вызовы из интерфейса), `SladkiyVpnService` (сам VPN в процессе `:sgvpn`), `SladkiyVpnCore` (вход в `libsgvpn.so`),
+    `SladkiyVpnKey` (разбор ключей в настройки Xray или AmneziaWG), `SladkiyVpnStore`, `SladkiyVpnTile` (плитка), `SladkiyVpnRoad` (рисунок), экран — `SladkiyVpnActivity`.
+    Своих серверов нет и публичные «бесплатные» не вшивай: ключ приносит человек. Ключи — секрет: лежат в `noBackupFilesDir`, не должны попасть в `SladkiyBackup`, отчёты и логи.
+    Чужой VPN сами не выключаем (`foreign`). Android не рвёт старые соединения, когда VPN включился: это делает `sgReconnect` в `ConnectionsManager.java` и `.cpp`.
+  - `SladkiyLight`: лёгкий режим, вручную или от заряда. Работает через `LiteMode.getValue`, свои настройки человека не меняет. Новый постоянно двигающийся эффект проверяй через `LiteMode`.
+    В вебе — `light.ts`: `calmDown` подменяет настройки анимаций клиента, эффекты мода спрашивают `isLight`/`isStill`.
+  - `SladkiyPluginGuard`: если вылет случился из-за плагина, следующий запуск идёт без плагинов. Виновника ищет по стеку и по метке `files/sladkiy_plugin_now`,
+    которую ставит `sg_guard.py` на время работы плагина. Вылеты без плагина в стеке и без метки плагины не трогают. `SladkiyTombstone` читает отчёты о падениях нативного кода.
+    Новый вызов кода плагина оборачивай в `sg_guard.running(pid)`, а отложенный — в `sg_guard.bind`.
   - `SladkiyDelivery`: служба фоновой доставки (по желанию).
   - `SladkiyVibration`: ритмы вибрации (чаты, звонки, события), экран `SladkiyVibrationActivity`, свой ритм — `Components/SladkiyVibrationSheet`.
     Хуки: `NotificationsController`, `VoIPService`, `VoIPPreNotificationService`, `ChatActivity`.
@@ -184,14 +195,15 @@ SladkiyGram — мод официального Telegram для Android (фор�
 - Рисование можно посмотреть и без телефона: Robolectric с `GraphicsMode.NATIVE` запускает наши классы (темы, живой фон, открытка, взрыв)
   настоящим рендером Android. Классы берутся из `TMessagesProj/build/intermediates/javac`, `AndroidUtilities` и `SladkiyFeatures` подменяются заглушками.
 - Экраны тоже: с `@Config(instrumentedPackages={"org.telegram.tgnet","org.telegram.SQLite","org.telegram.messenger"})` нативные методы становятся пустыми,
-  и настоящие `ActionBarLayout` с `MainTabsActivity` запускаются без телефона (поля `R` заполни сам, `ResLottieMeta` подмени).
+  и настоящие `ActionBarLayout` с `MainTabsActivity` и экранами настроек запускаются без телефона (поля `R` заполни сам, `ResLottieMeta` подмени).
 - В песочнице можно проверить компиляцию: Android SDK в /opt/android-sdk, нужны `local.properties` (sdk.dir, в .gitignore)
   и сабмодули `git submodule update --init --depth 1 TMessagesProj_Modules/media TMessagesProj_Modules/jlatexmath`. Команда:
   `ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon -Dorg.gradle.jvmargs="-Xmx8g" :TMessagesProj_AppStandalone:compileAfatStandaloneJavaWithJavac`.
 
 ## Что дальше
-11.0 и веб 4.0: починка масок, шесть тем, фон под музыку, удаление, полоска голосового, звуки, питомцы, «Картинка из переписки».
-На телефоне не проверено, жди отзывов владельца: маски на живых лицах (одно и несколько), звук темы на слух, сохранение и отправка картинки из переписки,
+12.0 и веб 5.0: VPN по своему ключу, лёгкий режим, безопасный режим плагинов.
+На телефоне не проверено, жди отзывов владельца: VPN с настоящим ключом (включение при входе, смена Wi‑Fi и мобильной сети, плитка, запасной сервер, подписка),
+лёгкий режим при севшей батарее, безопасный режим после настоящего вылета плагина, маски на живых лицах (одно и несколько), звук темы на слух, сохранение и отправка картинки из переписки,
 касание и наклон фона, экран блокировки, запись голосового, фон в видеозвонке (может греть телефон),
 звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
 От живых обоев телефона (рабочий стол) владелец отказался.
@@ -203,4 +215,4 @@ SladkiyGram — мод официального Telegram для Android (фор�
 Предлагал, но не выбрал: рисунок, который рисуется сам, голосовое с музыкой, маскировка под калькулятор, рамки аватарок, игры в чате.
 Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 
-Последний выпуск: 10.0 (build-26), веб 3.0, программа для Windows 1.0.9. Вход и чаты в программе на живом аккаунте не проверены.
+Последний выпуск: 11.0 (build-27), веб 4.0, программа для Windows 1.0.10. Вход и чаты в программе на живом аккаунте не проверены.

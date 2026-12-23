@@ -109,7 +109,7 @@ public class LiteMode {
             loadPreference();
         }
         if (!ignorePowerSaving) {
-            if (powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) {
+            if (SladkiyLight.on(getBatteryLevel()) || powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) { // SladkiyGram: лёгкий режим
                 if (!lastPowerSaverApplied) {
                     onPowerSaverApplied(lastPowerSaverApplied = true);
                 }
@@ -382,6 +382,7 @@ public class LiteMode {
     }
 
     private static void onPowerSaverApplied(boolean powerSaverApplied) {
+        if (powerSaverApplied) SladkiyLight.onApplied(); // SladkiyGram
         if (powerSaverApplied) {
             onFlagsUpdate(getValue(true), PRESET_POWER_SAVER);
         } else {

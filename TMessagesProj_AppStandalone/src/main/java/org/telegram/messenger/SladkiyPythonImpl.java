@@ -14,6 +14,7 @@ public class SladkiyPythonImpl implements SladkiyPython.Engine {
     private synchronized PyObject host() {
         if (host == null) {
             if (!Python.isStarted()) {
+                SladkiyPluginGuard.check(); // метка прошлого запуска читается до того, как её перезапишут
                 Python.start(new AndroidPlatform(ApplicationLoader.applicationContext));
             }
             host = Python.getInstance().getModule("sladkiy_host");

@@ -332,7 +332,7 @@ public class SladkiyPluginEditorActivity extends BaseFragment {
                 } else if (done != null) {
                     done.run();
                 } else {
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, SladkiyPlugins.isEnabled(fileName)
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, org.telegram.messenger.SladkiyPluginGuard.active() ? "Сохранено. Сейчас безопасный режим, плагины не работают" : SladkiyPlugins.isEnabled(fileName)
                             ? "Сохранено, плагин работает" : "Сохранено. Включи плагин в списке").show();
                 }
             });

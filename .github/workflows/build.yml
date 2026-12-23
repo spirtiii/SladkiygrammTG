@@ -47,6 +47,15 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "cmake;3.22.1" "build-tools;36.0.0" "platforms;android-36" > /dev/null
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
+      - name: Go (для движка VPN)
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: sladkiy/vpn/go.mod
+          cache-dependency-path: sladkiy/vpn/go.sum
+
+      - name: Движок VPN
+        run: bash sladkiy/vpn/build.sh
+
       - name: Ключи API
         env:
           API_ID: ${{ secrets.API_ID }}

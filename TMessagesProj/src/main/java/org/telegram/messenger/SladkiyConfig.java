@@ -249,7 +249,7 @@ public class SladkiyConfig {
     public static boolean snowEnabled() {
         if (ApplicationLoader.applicationContext == null) return false;
         load();
-        return snow;
+        return snow && !LiteMode.isPowerSaverApplied();
     }
 
     // ===================== ID и дата регистрации =====================

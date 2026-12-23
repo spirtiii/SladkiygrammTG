@@ -50,6 +50,9 @@ import java.util.Set;
  * this class requires that the app have the platform ACCESS_NETWORK_STATE permission.
  */
 public class NetworkMonitorAutoDetect extends BroadcastReceiver implements NetworkChangeDetector {
+  /** SladkiyGram: наш VPN включён, звонок идёт только через него и не выдаёт настоящий адрес. */
+  public static volatile boolean sgOnlyVpn;
+
   static class NetworkState {
     private final boolean connected;
     // Defined from ConnectivityManager.TYPE_XXX for non-mobile; for mobile, it is
@@ -455,6 +458,9 @@ public class NetworkMonitorAutoDetect extends BroadcastReceiver implements Netwo
 
       NetworkState networkState = getNetworkState(network);
       NetworkChangeDetector.ConnectionType connectionType = getConnectionType(networkState);
+      if (sgOnlyVpn && connectionType != NetworkChangeDetector.ConnectionType.CONNECTION_VPN) {
+        return null; // SladkiyGram
+      }
       if (connectionType == NetworkChangeDetector.ConnectionType.CONNECTION_NONE) {
         // This may not be an error. The OS may signal a network event with connection type
         // NONE when the network disconnects.

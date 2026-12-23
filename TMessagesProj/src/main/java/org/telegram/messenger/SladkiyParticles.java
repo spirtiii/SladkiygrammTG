@@ -59,7 +59,7 @@ public class SladkiyParticles {
 
     public static void draw(View parent, Canvas canvas) {
         int k = kind();
-        if (k <= 0 || k >= NAMES.length || parent == null) return;
+        if (k <= 0 || k >= NAMES.length || parent == null || !SladkiyBurst.allowed()) return;
         int w = parent.getMeasuredWidth(), h = parent.getMeasuredHeight();
         if (w <= 0 || h <= 0) return;
         long now = SystemClock.elapsedRealtime();

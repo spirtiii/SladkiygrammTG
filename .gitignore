@@ -17,3 +17,5 @@ TMessagesProj/jni/ffmpeg/build_android
 __pycache__/
 *.pyc
 local.properties
+# SladkiyGram: движок VPN собирается из sladkiy/vpn
+TMessagesProj_AppStandalone/src/main/jniLibs/

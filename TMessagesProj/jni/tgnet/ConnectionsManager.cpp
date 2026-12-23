@@ -4069,14 +4069,25 @@ void ConnectionsManager::pauseNetwork() {
     saveConfig();
 }
 
-void ConnectionsManager::setNetworkAvailable(bool value, int32_t type, bool slow) {
-    scheduleTask([&, value, type, slow] {
+void ConnectionsManager::setNetworkAvailable(bool value, int32_t sgType, bool slow) {
+    // SladkiyGram: VPN went up or down, the open sockets still use the old route (see sgReconnect in ConnectionsManager.java).
+    const bool sgReset = sgType > 0 && (sgType & 0x100) != 0;
+    const int32_t type = sgReset ? (sgType & 0xff) : sgType;
+    scheduleTask([&, value, type, slow, sgReset] {
         if (engineMode) {
+            if (sgReset && value) {
+                engineNetworkChanged(false, type);
+            }
             engineNetworkChanged(value, type);
         }
         networkAvailable = value;
         currentNetworkType = type;
         networkSlow = slow;
+        if (sgReset && !engineMode) { // SladkiyGram
+            for (auto & datacenter : datacenters) {
+                datacenter.second->suspendConnections(true);
+            }
+        }
         if (!networkAvailable) {
             connectionState = ConnectionStateWaitingForNetwork;
         } else {
@@ -4086,6 +4097,13 @@ void ConnectionsManager::setNetworkAvailable(bool value, int32_t type, bool slow
                 } else if (datacenter.second->isHandshaking(true)) {
                     datacenter.second->createGenericMediaConnection()->connect();
                 }
+            }
+            if (sgReset) { // SladkiyGram
+                Datacenter *current = getDatacenterWithId(currentDatacenterId);
+                if (!engineMode && current != nullptr && !current->isHandshakingAny() && current->hasAuthKey(ConnectionTypeGeneric, 1)) {
+                    current->createGenericConnection()->connect();
+                }
+                processRequestQueue(0, 0);
             }
         }
         if (delegate != nullptr) {

@@ -124146,6 +124146,59 @@ index 1ed6ccf..494ec1f 100644
  
      return {
        topPeerIds,
+diff --git a/src/components/left/settings/SettingsPerformance.tsx b/src/components/left/settings/SettingsPerformance.tsx
+index cf0bb64..ddfa649 100644
+--- a/src/components/left/settings/SettingsPerformance.tsx
++++ b/src/components/left/settings/SettingsPerformance.tsx
+@@ -16,9 +16,11 @@ import {
+   INITIAL_PERFORMANCE_STATE_MED,
+   INITIAL_PERFORMANCE_STATE_MIN,
+ } from '../../../global/initialState';
+-import { selectPerformanceSettings, selectTabState } from '../../../global/selectors';
++import { selectTabState } from '../../../global/selectors';
++import { selectSharedSettings } from '../../../global/selectors/sharedState';
+ import { areDeepEqual } from '../../../util/areDeepEqual';
+ import { IS_BACKDROP_BLUR_SUPPORTED } from '../../../util/browser/windowEnvironment';
++import { isLight } from '../../../sladkiy/light';
+ 
+ import useHistoryBack from '../../../hooks/useHistoryBack';
+ import useLang from '../../../hooks/useLang';
+@@ -44,6 +46,7 @@ type OwnProps = {
+ type StateProps = {
+   performanceSettings: PerformanceType;
+   highlight?: SettingsHighlight;
++  isLightMode: boolean;
+ };
+ 
+ const ANIMATION_LEVEL_OPTIONS: RegularLangKey[] = [
+@@ -85,6 +88,7 @@ const PERFORMANCE_OPTIONS: PerformanceSection[] = [
+ function SettingsPerformance({
+   isActive,
+   performanceSettings,
++  isLightMode,
+   highlight,
+   onReset,
+ }: OwnProps & StateProps) {
+@@ -193,7 +197,8 @@ function SettingsPerformance({
+         />
+       </Island>
+       <IslandDescription dir={lang.isRtl ? 'rtl' : undefined}>
+-        {lang('SettingsPerformanceSliderSubtitle')}
++        {isLightMode ? 'Сейчас включён лёгкий режим SladkiyGram: анимации замерли, эти настройки вернутся вместе с ним.'
++          : lang('SettingsPerformanceSliderSubtitle')}
+       </IslandDescription>
+ 
+       <IslandTitle dir="auto">{lang('SettingsPerformanceGranularTitle')}</IslandTitle>
+@@ -241,7 +246,8 @@ function SettingsPerformance({
+ 
+ export default memo(withGlobal<OwnProps>((global): Complete<StateProps> => {
+   return {
+-    performanceSettings: selectPerformanceSettings(global),
++    performanceSettings: selectSharedSettings(global).performance,
++    isLightMode: isLight(),
+     highlight: selectTabState(global).leftColumn.settingsHighlight,
+   };
+ })(SettingsPerformance));
 diff --git a/src/components/main/LockScreen.module.scss b/src/components/main/LockScreen.module.scss
 index e2e93ae..56ec552 100644
 --- a/src/components/main/LockScreen.module.scss
@@ -124993,6 +125046,27 @@ index 4171dd6..8a94f80 100644
    const { resultsByType } = selectTabState(global, tabId).globalSearch || {};
    const newFoundMessagesById = newFoundMessages.reduce((result, message) => {
      result[getSearchResultKey(message)] = message;
+diff --git a/src/global/selectors/ui.ts b/src/global/selectors/ui.ts
+index ffa52ef..687cdcd 100644
+--- a/src/global/selectors/ui.ts
++++ b/src/global/selectors/ui.ts
+@@ -9,6 +9,7 @@ import { buildThemePalette } from '../../util/theme';
+ import {
+   buildThemeSettingsFromWallpaper, getActionMessageBg, getChatThemeEntry, getThemeWallpaper,
+ } from '../../util/wallpaper';
++import { calmDown } from '../../sladkiy/light';
+ import { selectTabBrowserState } from '../helpers/browser';
+ import { getMessageVideo, getWebPageVideo } from '../helpers/messageMedia';
+ import { selectPeerFullInfo } from './chats';
+@@ -227,7 +228,7 @@ export function selectIsChatListPanelOpen<T extends GlobalState>(
+ }
+ 
+ export function selectPerformanceSettings<T extends GlobalState>(global: T) {
+-  return selectSharedSettings(global).performance;
++  return calmDown(selectSharedSettings(global).performance);
+ }
+ 
+ export function selectPerformanceSettingsValue<T extends GlobalState>(
 diff --git a/src/index.tsx b/src/index.tsx
 index e41e6a4..14061d8 100644
 --- a/src/index.tsx
@@ -129645,10 +129719,10 @@ index 0000000..7f7b19d
 +export default memo(TypingBits);
 diff --git a/src/sladkiy/ambient.ts b/src/sladkiy/ambient.ts
 new file mode 100644
-index 0000000..a6cd0d2
+index 0000000..7c112e2
 --- /dev/null
 +++ b/src/sladkiy/ambient.ts
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,116 @@
 +// SladkiyGram Web: тихий звук темы в открытом чате: дождь, волны, костёр. Записи из FSD50K (CC0), файлы — public/sg-amb.
 +// Чужой звук не перебивает. Близнец в приложении — SladkiyAmbient.java.
 +import { getGlobal } from '../global';
@@ -129656,6 +129730,7 @@ index 0000000..a6cd0d2
 +import { config } from './config';
 +import { selectCurrentMessageList } from '../global/selectors';
 +import { getState, subscribe } from '../util/audioPlayback/playbackController';
++import { isLight } from './light';
 +import { OWN_THEME } from './themes';
 +
 +export const AMBIENT_VOLUMES = ['Едва слышно', 'Тихо', 'Громче'];
@@ -129722,7 +129797,7 @@ index 0000000..a6cd0d2
 +  const global = getGlobal();
 +  if (!global?.currentUserId || !global.byTabId) return; // страница ещё запускается
 +  const isHere = Boolean(selectCurrentMessageList(global)) || Date.now() < previewUntil;
-+  const isWanted = config.ambient && config.theme !== OWN_THEME && Boolean(LOOPS[config.theme]) && !document.hidden && isHere
++  const isWanted = config.ambient && !isLight() && config.theme !== OWN_THEME && Boolean(LOOPS[config.theme]) && !document.hidden && isHere
 +    && !global.passcode?.isScreenLocked && !global.phoneCall && !global.groupCalls.activeGroupCallId && isQuiet();
 +  const theme = isWanted ? config.theme : '';
 +  if (playing && playing.theme !== theme) stop();
@@ -129766,17 +129841,20 @@ index 0000000..a6cd0d2
 +}
 diff --git a/src/sladkiy/apply.ts b/src/sladkiy/apply.ts
 new file mode 100644
-index 0000000..63523e6
+index 0000000..c554a0c
 --- /dev/null
 +++ b/src/sladkiy/apply.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,147 @@
 +// SladkiyGram Web: сохраняет настройки мода и сразу показывает их на странице
-+import { getActions } from '../global';
++import { getActions, getGlobal, setGlobal } from '../global';
 +
 +import { config, storeConfig } from './config';
++import { selectSharedSettings } from '../global/selectors/sharedState';
++import { applyPerformanceSettings } from '../util/perfomanceSettings';
 +import { createSignal } from '../util/signals';
 +import { callApi } from '../api/gramjs';
 +import { refreshParticles } from './effects';
++import { isLight, isLightByBattery, refreshLight } from './light';
 +import { refreshLive } from './live';
 +import { buildLookCss, POP_ANIM } from './look';
 +import { DELETED_FADES } from './names';
@@ -129795,7 +129873,8 @@ index 0000000..63523e6
 +  dataset.sgTone = config.tone;
 +  setFlag('sgSpinner', config.spinner);
 +  setFlag('sgPop', getAppear());
-+  setFlag('sgPress', config.pressBounce);
++  setFlag('sgPress', config.pressBounce && !isLight());
++  setFlag('sgLight', isLight());
 +  document.documentElement.style.setProperty('--sg-deleted', String(DELETED_FADES[config.deletedFade] / 100));
 +  setFlag('sgDecor', config.homeDecor, Boolean(getTheme()) && config.theme !== OWN_THEME);
 +  setFlag('sgIcons', Boolean(getSkin('themeIcons')));
@@ -129807,7 +129886,7 @@ index 0000000..63523e6
 +export const RANDOM_APPEAR = 7;
 +
 +function getAppear() {
-+  return config.popMessages ? Number(config.style.msgAnim) || POP_ANIM : 0;
++  return config.popMessages && !isLight() ? Number(config.style.msgAnim) || POP_ANIM : 0;
 +}
 +
 +/** «Каждый раз новая»: анимацию выбираем перед самым появлением сообщения. */
@@ -129824,6 +129903,7 @@ index 0000000..63523e6
 +}
 +
 +export function saveConfig() {
++  refreshLight();
 +  applyFlags();
 +  applyLookStyles();
 +  storeWithAccent();
@@ -129841,6 +129921,30 @@ index 0000000..63523e6
 +export function notifyConfig() {
 +  setConfigVersion(getConfigVersion() + 1);
 +  onChange?.();
++}
++
++const LIGHT_TOLD_KEY = 'sladkiygram-light';
++
++/** Лёгкий режим включился или выключился. Клиент спрашивает настройки анимаций при перерисовке, поэтому будим и его. */
++export function applyLight() {
++  applyFlags();
++  let global = getGlobal();
++  if (global?.byTabId) {
++    applyPerformanceSettings(selectSharedSettings(global).performance);
++    global = { ...global };
++    setGlobal(global);
++  }
++  notifyConfig();
++  if (!isLightByBattery()) return;
++  // раз в день говорим, иначе кажется, что живой фон сломался
++  const today = new Date().toDateString();
++  try {
++    if (localStorage.getItem(LIGHT_TOLD_KEY) === today) return;
++    localStorage.setItem(LIGHT_TOLD_KEY, today);
++    getActions().showNotification({ message: 'Батарея садится, включился лёгкий режим' });
++  } catch {
++    // нет активной вкладки или хранилища
++  }
 +}
 +
 +export function storeWithAccent() {
@@ -315805,12 +315909,13 @@ index 0000000..7fa2796
 +}
 diff --git a/src/sladkiy/candy.ts b/src/sladkiy/candy.ts
 new file mode 100644
-index 0000000..15d84cc
+index 0000000..4631e54
 --- /dev/null
 +++ b/src/sladkiy/candy.ts
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,197 @@
 +// SladkiyGram Web: конфета с иконки кодом и взрыв конфет из кнопки отправки.
 +import { config } from './config';
++import { isStill } from './light';
 +import { NEW_YEAR } from './themes';
 +
 +const REST_ANGLE = -25.6 * (Math.PI / 180);
@@ -315878,7 +315983,7 @@ index 0000000..15d84cc
 +export function burstFrom(anchor?: HTMLElement) {
 +  if (!config.sendCandy || !anchor?.isConnected || liveBursts >= MAX_BURSTS) return;
 +  if (document.body.classList.contains('no-message-sending-animations')) return;
-+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++  if (isStill()) return;
 +
 +  const { left, top, width, height } = anchor.getBoundingClientRect();
 +  if (!width) return;
@@ -316318,10 +316423,10 @@ index 0000000..cc64432
 +}
 diff --git a/src/sladkiy/config.ts b/src/sladkiy/config.ts
 new file mode 100644
-index 0000000..81fbfde
+index 0000000..aa6ece1
 --- /dev/null
 +++ b/src/sladkiy/config.ts
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,274 @@
 +// SladkiyGram Web: настройки мода. Без импортов клиента, чтобы читать их из любого места.
 +import type { Rule } from './rulesTypes';
 +
@@ -316336,6 +316441,9 @@ index 0000000..81fbfde
 +  ghostStories: boolean;
 +  noAds: boolean;
 +  // анимации
++  /** Лёгкий режим и место порога заряда в LIGHT_LEVELS. */
++  light: boolean;
++  lightLevel: number;
 +  candyRain: boolean;
 +  intro: boolean;
 +  spinner: boolean;
@@ -316443,6 +316551,8 @@ index 0000000..81fbfde
 +  ghostVoice: false,
 +  ghostStories: false,
 +  noAds: true,
++  light: false,
++  lightLevel: 2,
 +  candyRain: true,
 +  intro: true,
 +  spinner: true,
@@ -316684,16 +316794,17 @@ index 0000000..d75f461
 +}
 diff --git a/src/sladkiy/effects.ts b/src/sladkiy/effects.ts
 new file mode 100644
-index 0000000..ad46c85
+index 0000000..3a778be
 --- /dev/null
 +++ b/src/sladkiy/effects.ts
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,252 @@
 +// SladkiyGram Web: салют, сердечки и снег поверх всего, живые частицы и снегопад в чате.
 +import { getActions } from '../global';
 +
 +import type { WordFx } from './textStyles';
 +
 +import { config } from './config';
++import { isLight, isStill } from './light';
 +
 +type Bit = {
 +  x: number; y: number; vx: number; vy: number; size: number;
@@ -316722,7 +316833,7 @@ index 0000000..ad46c85
 +}
 +
 +function isCalm() {
-+  return document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches;
++  return document.hidden || isStill();
 +}
 +
 +/** Смайлик один раз рисуется в картинку: писать его текстом каждый кадр дорого. */
@@ -316855,7 +316966,7 @@ index 0000000..ad46c85
 +
 +/** Слой лежит под сообщениями, рядом с фоном темы. */
 +export function refreshParticles() {
-+  const isNeeded = Boolean(config.particles) || config.snow;
++  const isNeeded = (Boolean(config.particles) || config.snow) && !isLight();
 +  if (!isNeeded) {
 +    layer?.remove();
 +    layer = undefined;
@@ -318275,10 +318386,10 @@ index 0000000..b313e0a
 +}
 diff --git a/src/sladkiy/index.ts b/src/sladkiy/index.ts
 new file mode 100644
-index 0000000..bc60779
+index 0000000..4fd0136
 --- /dev/null
 +++ b/src/sladkiy/index.ts
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,79 @@
 +// SladkiyGram Web: запуск мода.
 +import './playerHooks';
 +
@@ -318287,8 +318398,9 @@ index 0000000..bc60779
 +import { config, reloadConfig, STORAGE_KEY } from './config';
 +import { startAmbient } from './ambient';
 +import {
-+  applyFlags, applyTheme, notifyConfig, pushToWorker, storeWithAccent,
++  applyFlags, applyLight, applyTheme, notifyConfig, pushToWorker, storeWithAccent,
 +} from './apply';
++import { isLight, refreshLight, watchLight } from './light';
 +import { buildPanel } from './panel';
 +import { startWatching } from './watch';
 +
@@ -318304,7 +318416,7 @@ index 0000000..bc60779
 +  const startedAt = Date.now();
 +  let lastRain = 0;
 +  new MutationObserver((mutations) => {
-+    if (!config.candyRain || Date.now() - startedAt < RAIN_START || Date.now() - lastRain < RAIN_PAUSE) return;
++    if (!config.candyRain || isLight() || Date.now() - startedAt < RAIN_START || Date.now() - lastRain < RAIN_PAUSE) return;
 +    const hasCandy = mutations.some(({ addedNodes }) => Array.from(addedNodes).some((node) => {
 +      if (!(node instanceof HTMLElement) || !node.classList.contains('Message') || node.nextElementSibling) return false;
 +      const emoji = Array.from(node.querySelectorAll('img[alt]')).map((image) => image.getAttribute('alt')).join('');
@@ -318324,6 +318436,7 @@ index 0000000..bc60779
 +  window.addEventListener('storage', (event) => {
 +    if (event.key !== STORAGE_KEY) return;
 +    reloadConfig();
++    refreshLight();
 +    applyFlags();
 +    applyTheme(false);
 +    pushToWorker();
@@ -318341,6 +318454,7 @@ index 0000000..bc60779
 +    watchOtherTabs();
 +    startWatching();
 +    startAmbient();
++    watchLight(applyLight);
 +    // воркер Telegram стартует не сразу — повторяем отправку настроек
 +    let tries = 0;
 +    const timer = window.setInterval(() => {
@@ -318354,6 +318468,90 @@ index 0000000..bc60779
 +  } else {
 +    start();
 +  }
++}
+diff --git a/src/sladkiy/light.ts b/src/sladkiy/light.ts
+new file mode 100644
+index 0000000..077b4ba
+--- /dev/null
++++ b/src/sladkiy/light.ts
+@@ -0,0 +1,78 @@
++// SladkiyGram Web: лёгкий режим. Темы и цвета остаются, а всё, что постоянно двигается и греет компьютер, замирает.
++// Сами настройки не меняются: их здесь только подменяют при чтении (см. selectPerformanceSettings).
++// Без импортов клиента: сюда смотрят его собственные селекторы.
++import type { PerformanceType } from '../types';
++
++import { config } from './config';
++
++export const LIGHT_LEVELS = [0, 10, 20, 30, 50];
++
++type Battery = EventTarget & { charging: boolean; level: number };
++
++let battery: Battery | undefined;
++let onChange: NoneToVoidFunction | undefined;
++let was: boolean | undefined;
++
++/** Сейчас работает только потому, что садится батарея. */
++export function isLightByBattery() {
++  const level = LIGHT_LEVELS[config.lightLevel] || 0;
++  return !config.light && Boolean(battery && level && !battery.charging && battery.level * 100 <= level);
++}
++
++export function isLight() {
++  return config.light || isLightByBattery();
++}
++
++/** Лёгкий режим или «уменьшить движение» в системе. */
++export function isStill() {
++  return isLight() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++}
++
++/** Порог заряда показываем только там, где браузер говорит про батарею. */
++export function hasBattery() {
++  return Boolean(battery);
++}
++
++/** Как «Низкий уровень» в настройках анимаций Telegram. */
++const STILL: PerformanceType = {
++  animatedEmoji: false,
++  autoplayGifs: false,
++  autoplayVideos: false,
++  contextMenuAnimations: false,
++  contextMenuBlur: false,
++  glassEffect: false,
++  loopAnimatedStickers: false,
++  mediaViewerAnimations: false,
++  messageComposerAnimations: false,
++  messageSendingAnimations: false,
++  pageTransitions: false,
++  reactionEffects: false,
++  rightColumnAnimations: false,
++  stickerEffects: false,
++  storyRibbonAnimations: false,
++  textStreaming: false,
++};
++
++export function calmDown(settings: PerformanceType) {
++  return isLight() ? STILL : settings;
++}
++
++/** Зовёт `listener`, когда режим включился или выключился: сам или от батареи. */
++export function watchLight(listener: NoneToVoidFunction) {
++  onChange = listener;
++  was = isLight();
++  const { getBattery } = navigator as Navigator & { getBattery?: () => Promise<Battery> };
++  getBattery?.call(navigator).then((result) => {
++    battery = result;
++    battery.addEventListener('levelchange', refreshLight);
++    battery.addEventListener('chargingchange', refreshLight);
++    refreshLight();
++  }).catch(() => undefined); // браузер не говорит про батарею: остаётся выключатель
++}
++
++export function refreshLight() {
++  const now = isLight();
++  if (was === undefined || now === was) return;
++  was = now;
++  onChange?.();
 +}
 diff --git a/src/sladkiy/live.json b/src/sladkiy/live.json
 new file mode 100644
@@ -318389,15 +318587,16 @@ index 0000000..bed27c3
 +}
 diff --git a/src/sladkiy/live.ts b/src/sladkiy/live.ts
 new file mode 100644
-index 0000000..ed3b37c
+index 0000000..17a36db
 --- /dev/null
 +++ b/src/sladkiy/live.ts
-@@ -0,0 +1,836 @@
+@@ -0,0 +1,837 @@
 +// SladkiyGram Web: живой слой поверх рисунка темы. Точки и рисунки собраны в sladkiy/art репозитория мода,
 +// та же логика в приложении — SladkiyLive.java: меняешь одно, меняй и другое.
 +import { config } from './config';
 +import { requestMutation } from '../lib/fasterdom/fasterdom';
 +import { beat, stepBeat } from './beat';
++import { isLight, isStill } from './light';
 +import data from './live.json';
 +import { answersTouch, getWind, isEmptySpot, type Touch, watchTouch } from './liveTouch';
 +import { getArt, getTheme } from './themes';
@@ -318527,7 +318726,7 @@ index 0000000..ed3b37c
 +  cancelAnimationFrame(frame);
 +  if (!layers.length) return;
 +  const life = LIVES[config.theme];
-+  const isOn = Boolean(life) && config.liveBg && !calm.matches;
++  const isOn = Boolean(life) && config.liveBg && !isStill();
 +  requestMutation(() => {
 +    layers.forEach(({ canvas }) => {
 +      canvas.style.display = isOn ? 'block' : '';
@@ -318570,7 +318769,7 @@ index 0000000..ed3b37c
 +  dt: number,
 +) {
 +  const life = LIVES[config.theme];
-+  if (!life || !config.liveBg) return;
++  if (!life || !config.liveBg || isLight()) return;
 +  loadArt();
 +  const {
 +    k, left, top, width, height,
@@ -319020,7 +319219,7 @@ index 0000000..ed3b37c
 +}
 +
 +function getTouchLayer({ target }: Touch) {
-+  if (!answersTouch() || !config.liveBg || calm.matches || !LIVES[config.theme] || !isEmptySpot(target)) return undefined;
++  if (!answersTouch() || !config.liveBg || isStill() || !LIVES[config.theme] || !isEmptySpot(target)) return undefined;
 +  if (document.body.classList.contains('no-page-transitions')) return undefined;
 +  return layers.find(({ isHome, canvas, isSeen }) => !isHome && isSeen && canvas.width);
 +}
@@ -390439,7 +390638,7 @@ index 0000000..76f0680
 +}
 diff --git a/src/sladkiy/panel.ts b/src/sladkiy/panel.ts
 new file mode 100644
-index 0000000..6f14c11
+index 0000000..e328220
 --- /dev/null
 +++ b/src/sladkiy/panel.ts
 @@ -0,0 +1,196 @@
@@ -390454,7 +390653,7 @@ index 0000000..6f14c11
 +
 +const CREATOR = 'tapokCLD';
 +const YEAR = '2026';
-+const VERSION = '4.0';
++const VERSION = '5.0';
 +const APK = 'https://github.com/spirtiii/SladkiygrammTG/releases/latest/download/SladkiyGram.apk';
 +const EXE = 'https://github.com/spirtiii/SladkiygrammTG/releases/download/windows/SladkiyGram-Setup.exe';
 +
@@ -392101,7 +392300,7 @@ index 0000000..f2b6b97
 +}
 diff --git a/src/sladkiy/scatter.ts b/src/sladkiy/scatter.ts
 new file mode 100644
-index 0000000..0da2d0f
+index 0000000..eb13ced
 --- /dev/null
 +++ b/src/sladkiy/scatter.ts
 @@ -0,0 +1,147 @@
@@ -392109,6 +392308,7 @@ index 0000000..0da2d0f
 +import { config } from './config';
 +import { requestMeasure, requestMutation } from '../lib/fasterdom/fasterdom';
 +import { getGlow } from './colors';
++import { isStill } from './light';
 +import { drawLight, dropPiece, isRising } from './live';
 +import { getTheme, OWN_THEME } from './themes';
 +
@@ -392122,7 +392322,6 @@ index 0000000..0da2d0f
 +const MOST_BITS = 110;
 +const TAU = Math.PI * 2;
 +
-+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 +let canvas: HTMLCanvasElement | undefined;
 +let ctx: CanvasRenderingContext2D;
 +let shots: Shot[] = [];
@@ -392130,7 +392329,7 @@ index 0000000..0da2d0f
 +let last = 0;
 +
 +export function isScatterOn() {
-+  return config.sweetDelete && Boolean(getTheme()) && config.theme !== OWN_THEME && !calm.matches && !document.hidden
++  return config.sweetDelete && Boolean(getTheme()) && config.theme !== OWN_THEME && !isStill() && !document.hidden
 +    && !document.body.classList.contains('no-page-transitions');
 +}
 +
@@ -392254,10 +392453,10 @@ index 0000000..0da2d0f
 +}
 diff --git a/src/sladkiy/sections.ts b/src/sladkiy/sections.ts
 new file mode 100644
-index 0000000..e0a046e
+index 0000000..47b1fce
 --- /dev/null
 +++ b/src/sladkiy/sections.ts
-@@ -0,0 +1,497 @@
+@@ -0,0 +1,503 @@
 +// SladkiyGram Web: что лежит в панели мода. Разделы и названия те же, что в настройках приложения (SladkiySettingsActivity.java).
 +import type { IconName } from '../types/icons';
 +
@@ -392269,6 +392468,7 @@ index 0000000..e0a046e
 +import { changeHiddenPin, enterHidden } from './chatTools';
 +import { DOUBLE_NAMES } from './doubleClick';
 +import { playEffect } from './effects';
++import { hasBattery, isLightByBattery, LIGHT_LEVELS } from './light';
 +import { FILTERS, getMaskThumb, HAS_FILTERS, MASKS } from './masks';
 +import { previewVoice } from './mic';
 +import { DELETED_FADES, DELETED_LABELS } from './names';
@@ -392485,8 +392685,13 @@ index 0000000..e0a046e
 +  anim: {
 +    title: 'Анимации',
 +    icon: 'animations',
-+    note: 'Сообщения, списки, загрузка',
++    note: 'Лёгкий режим, сообщения, списки',
 +    build: () => [
++      title('Лёгкий режим'),
++      check('light', 'Включить'),
++      ...(hasBattery() ? [choice('lightLevel', numbered(LIGHT_LEVELS.map((n) => (n ? `${n}%` : 'Нет'))), 'Включать самому при заряде')] : []),
++      hint(`${isLightByBattery() ? 'Сейчас включён из-за заряда. ' : ''}Темы и цвета остаются, а живые обои, стекло, размытие, снег, `
++        + 'звук темы и автозапуск видео замирают. Твои настройки сохранятся и вернутся вместе с выключением.'),
 +      title('Сообщения'),
 +      {
 +        kind: 'choice',
@@ -393682,10 +393887,10 @@ index 0000000..5252f74
 +}
 diff --git a/src/sladkiy/skins.scss b/src/sladkiy/skins.scss
 new file mode 100644
-index 0000000..a4332c5
+index 0000000..25ec3d6
 --- /dev/null
 +++ b/src/sladkiy/skins.scss
-@@ -0,0 +1,358 @@
+@@ -0,0 +1,367 @@
 +// SladkiyGram: интерфейс из материала темы. Картинки даёт themes.ts:
 +// --sg-icons — 16 значков и 3 украшения в ряд, --sg-disc — круглая кнопка
 +$cells: 19;
@@ -393812,6 +394017,15 @@ index 0000000..a4332c5
 +@media (prefers-reduced-motion: reduce) {
 +  .sg-typing i {
 +    animation: none;
++  }
++}
++
++// Лёгкий режим: ничего не крутится без дела
++html[data-sg-light] {
++  .sg-typing i,
++  #sladkiy-pet:not(.sg-pet-jumps) .sg-pet-face,
++  #sladkiy-pet .sg-pet-dreams i {
++    animation: none !important;
 +  }
 +}
 +
@@ -394823,12 +395037,13 @@ index 0000000..b676450
 +}
 diff --git a/src/sladkiy/voiceFill.ts b/src/sladkiy/voiceFill.ts
 new file mode 100644
-index 0000000..17834ee
+index 0000000..b7d2950
 --- /dev/null
 +++ b/src/sladkiy/voiceFill.ts
 @@ -0,0 +1,187 @@
 +// SladkiyGram Web: прослушанная часть голосового наполняется материалом темы. Близнец в приложении — SladkiyVoiceFill.java.
 +import { config } from './config';
++import { isStill } from './light';
 +import { drawLight, dropPiece } from './live';
 +import { OWN_THEME } from './themes';
 +
@@ -394847,7 +395062,6 @@ index 0000000..17834ee
 +  neon: 'glow', tokyo: 'glow', space: 'glow', aurora: 'glow', desert: 'glow', sunset: 'glow',
 +  sakura: 'fly', autumn: 'fly', lavender: 'fly', newyear: 'fly', halloween: 'fly', light: 'fly', cotton: 'fly',
 +};
-+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 +const fills = new WeakMap<HTMLCanvasElement, Fill>();
 +
 +export function isVoiceFillOn() {
@@ -394871,7 +395085,7 @@ index 0000000..17834ee
 +    const now = performance.now();
 +    const dt = Math.min(0.05, (now - fill.last) / 1000);
 +    fill.last = now;
-+    const isMoving = front !== fill.progress && Math.abs(front - fill.progress) < 8 && !calm.matches; // играет, а не перемотали
++    const isMoving = front !== fill.progress && Math.abs(front - fill.progress) < 8 && !isStill(); // играет, а не перемотали
 +    fill.progress = front;
 +    if (isMoving) fill.time += dt;
 +    if (front > 1.5) (kind === 'glow' ? drawGlow : drawBody)(ctx, kind, heights, front, cy, color, fill.time);
@@ -395333,10 +395547,10 @@ index 0000000..6ab2046
 +registerProcessor('sladkiy-voice', SladkiyVoice);
 diff --git a/src/sladkiy/watch.ts b/src/sladkiy/watch.ts
 new file mode 100644
-index 0000000..aeed73b
+index 0000000..68a1788
 --- /dev/null
 +++ b/src/sladkiy/watch.ts
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,141 @@
 +// SladkiyGram Web: следит за тем, кто вошёл, заблокирован ли экран и смотрит ли кто-нибудь на него.
 +import { addCallback } from '../lib/teact/teactn';
 +import { getActions, getGlobal } from '../global';
@@ -395347,6 +395561,7 @@ index 0000000..aeed73b
 +import { selectTabState } from '../global/selectors';
 +import { PUSH_IDB_STORE } from '../util/browser/idb';
 +import { loadBadges } from './badges';
++import { isStill } from './light';
 +import {
 +  getSecretChats, isDecoyMode, lockEverything, onPrivacyChange, setPrivacyUser,
 +} from './privacy';
@@ -395407,7 +395622,7 @@ index 0000000..aeed73b
 +let cascadeTimer = 0;
 +/** Строки всплывают, когда список открыли, а не когда его листают. */
 +function playCascade() {
-+  if (!config.cascade) return;
++  if (!config.cascade || isStill()) return;
 +  const { dataset } = document.documentElement;
 +  dataset.sgCascade = '';
 +  window.clearTimeout(cascadeTimer);
@@ -395903,6 +396118,48 @@ index f710cb7..5e0cf0d 100644
    if (!checkIfShouldNotify(chat, message)) return;
    const isChatSilent = getIsChatSilent(
      chat, selectNotifyDefaults(global), getChatNotifyException(global, chat),
+diff --git a/src/util/perfomanceSettings.ts b/src/util/perfomanceSettings.ts
+index 3085251..4e1065a 100644
+--- a/src/util/perfomanceSettings.ts
++++ b/src/util/perfomanceSettings.ts
+@@ -1,6 +1,7 @@
+ import type { PerformanceType } from '../types';
+ 
+ import { setGpuCanvasAnimated } from '../lib/gpuCanvas/gpuCanvas';
++import { calmDown } from '../sladkiy/light';
+ 
+ export function applyPerformanceSettings(performanceType: PerformanceType) {
+   const {
+@@ -12,7 +13,7 @@ export function applyPerformanceSettings(performanceType: PerformanceType) {
+     contextMenuBlur,
+     glassEffect,
+     rightColumnAnimations,
+-  } = performanceType;
++  } = calmDown(performanceType);
+ 
+   const root = document.body;
+ 
+diff --git a/src/util/resolveTransitionName.ts b/src/util/resolveTransitionName.ts
+index 5431b60..c8cc2d6 100644
+--- a/src/util/resolveTransitionName.ts
++++ b/src/util/resolveTransitionName.ts
+@@ -1,6 +1,7 @@
+ import type { AnimationLevel } from '../types';
+ 
+ import { ANIMATION_LEVEL_MED, ANIMATION_LEVEL_MIN } from '../config.ts';
++import { isLight } from '../sladkiy/light.ts';
+ import { IS_ANDROID, IS_IOS } from './browser/windowEnvironment.ts';
+ 
+ export function resolveTransitionName(
+@@ -9,7 +10,7 @@ export function resolveTransitionName(
+   isDisabled = false,
+   isRtl = false,
+ ) {
+-  if (isDisabled || animationLevel === ANIMATION_LEVEL_MIN) return 'none';
++  if (isDisabled || animationLevel === ANIMATION_LEVEL_MIN || isLight()) return 'none';
+ 
+   if (animationLevel === ANIMATION_LEVEL_MED) return 'slideFade';
+ 
 diff --git a/src/util/tauri/initTauriApi.ts b/src/util/tauri/initTauriApi.ts
 index 161096a..2e4cc3b 100644
 --- a/src/util/tauri/initTauriApi.ts

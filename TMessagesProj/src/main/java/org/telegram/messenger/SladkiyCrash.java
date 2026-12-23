@@ -38,7 +38,7 @@ import java.util.Locale;
  */
 public class SladkiyCrash {
 
-    public static final String PROCESS = ":sgcrash";
+    public static final String PROCESS = ":sgcrash", VPN = ":sgvpn";
     private static final String FILE = "sladkiy_crash.txt", LOOP = "sladkiy_crash_loop.txt";
     private static final int MAX = 14000;
     private static final long EARLY = 20_000, LOOP_WINDOW = 10 * 60_000;
@@ -48,8 +48,8 @@ public class SladkiyCrash {
 
     // ---------- запись ----------
 
-    /** Отдельный процесс с отчётом: клиент в нём не запускается. */
-    public static boolean isReportProcess() {
+    /** Отдельные процессы с отчётом и с VPN: клиент в них не запускается. */
+    public static boolean isOwnProcess() {
         String name = null;
         if (Build.VERSION.SDK_INT >= 28) {
             name = Application.getProcessName();
@@ -62,7 +62,7 @@ public class SladkiyCrash {
             } catch (Exception ignore) {
             }
         }
-        return name != null && name.endsWith(PROCESS);
+        return name != null && (name.endsWith(PROCESS) || name.endsWith(VPN));
     }
 
     public static void install() {
@@ -71,8 +71,15 @@ public class SladkiyCrash {
             if (!writing) { // ошибка внутри самого отчёта не должна зациклиться
                 writing = true;
                 try {
-                    write(FILE, build(thread, error));
-                    if (countEarly() >= 2) openReport();
+                    String report = build(thread, error);
+                    write(FILE, report);
+                    boolean loop = countEarly() >= 2;
+                    try { // SladkiyGram 12.0: виноват плагин — дальше без плагинов
+                        SladkiyPluginGuard.onCrash(report);
+                        if (loop) SladkiyPluginGuard.onLoop();
+                    } catch (Throwable ignore) {
+                    }
+                    if (loop) openReport();
                 } catch (Throwable ignore) {
                 }
             }
@@ -97,7 +104,7 @@ public class SladkiyCrash {
         sb.append('\n').append(what).append(": ").append(new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(new Date())).append('\n');
         sb.append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append(", Android ").append(Build.VERSION.RELEASE).append('\n');
         try {
-            sb.append("Включено плагинов: ").append(SladkiyPlugins.enabledCount()).append('\n');
+            sb.append("Включено плагинов: ").append(SladkiyPlugins.enabledCount()).append(SladkiyPluginGuard.active() ? " (безопасный режим)" : "").append('\n');
         } catch (Throwable ignore) {
         }
         return sb.toString();
@@ -162,9 +169,10 @@ public class SladkiyCrash {
         if (checked) return;
         checked = true;
         Utilities.globalQueue.postRunnable(() -> {
+            boolean safe = SladkiyPluginGuard.wantsDialog(); // до checkSystem: в отчёте должно быть видно, что режим включён
             checkSystem();
             long time = file(FILE).lastModified();
-            if (time == 0 || time == prefs().getLong("shown", 0)) return;
+            if (!safe && (time == 0 || time == prefs().getLong("shown", 0))) return;
             AndroidUtilities.runOnUIThread(() -> {
                 Activity activity = LaunchActivity.instance;
                 if (activity == null || activity.isFinishing() || ApplicationLoader.mainInterfacePaused) {
@@ -172,7 +180,8 @@ public class SladkiyCrash {
                     return;
                 }
                 prefs().edit().putLong("shown", time).apply();
-                show(activity, "В прошлый раз приложение вылетело");
+                if (safe) SladkiyPluginGuard.showDialog(activity); // SladkiyGram 12.0
+                else show(activity, "В прошлый раз приложение вылетело");
             });
         });
     }
@@ -220,7 +229,7 @@ public class SladkiyCrash {
                 if (!anr && info.getReason() != ApplicationExitInfo.REASON_CRASH_NATIVE) continue;
                 String when = new SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.US).format(new Date(info.getTimestamp()));
                 write(FILE, header("Отчёт") + (anr ? "Приложение зависло " : "Упал нативный код ") + when + "\n"
-                        + info.getDescription() + "\n\n" + (anr ? mainThread(info) : ""));
+                        + info.getDescription() + "\n\n" + (anr ? mainThread(info) : nativePlace(info)));
                 return;
             }
         } catch (Throwable e) {
@@ -228,8 +237,13 @@ public class SladkiyCrash {
         }
     }
 
+    private static String nativePlace(ApplicationExitInfo info) {
+        SladkiyTombstone t = SladkiyTombstone.of(info);
+        return t == null ? "" : t.text();
+    }
+
     /** Из длинного отчёта о зависании нужен только главный поток. */
-    private static String mainThread(ApplicationExitInfo info) throws Exception {
+    static String mainThread(ApplicationExitInfo info) throws Exception {
         if (Build.VERSION.SDK_INT < 30) return "";
         StringBuilder sb = new StringBuilder();
         try (InputStream in = info.getTraceInputStream()) {

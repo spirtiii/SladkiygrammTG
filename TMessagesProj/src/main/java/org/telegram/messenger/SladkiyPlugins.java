@@ -162,6 +162,10 @@ public class SladkiyPlugins {
         if (files == null) return;
         Arrays.sort(files, (a, b) -> a.getName().compareTo(b.getName()));
         for (File f : files) {
+            if (SladkiyPluginGuard.active()) {
+                if (isPy(f.getName()) || f.getName().endsWith(".js")) loaded.put(f.getName(), asleep(f.getName()));
+                continue;
+            }
             if (isPy(f.getName())) {
                 loaded.put(f.getName(), loadPython(f));
                 continue;
@@ -169,7 +173,9 @@ public class SladkiyPlugins {
             if (!f.getName().endsWith(".js")) continue;
             try {
                 String code = new String(readAll(new java.io.FileInputStream(f)), StandardCharsets.UTF_8);
-                loaded.put(f.getName(), SladkiyJs.load(f.getName(), code, HOST));
+                SladkiyJs.Plugin p = SladkiyJs.load(f.getName(), code, HOST);
+                loaded.put(f.getName(), p);
+                remember(p);
             } catch (Exception e) {
                 SladkiyJs.Plugin p = new SladkiyJs.Plugin();
                 p.id = p.name = f.getName();
@@ -188,6 +194,21 @@ public class SladkiyPlugins {
             p.error = "Python недоступен в этой сборке";
             return p;
         }
+        if (SladkiyPluginGuard.active()) { // поставили или поправили в безопасном режиме: читаем, но не запускаем
+            String[] r = eng.inspect(f.getAbsolutePath());
+            if (r != null && r.length >= 5 && r[0].isEmpty()) {
+                if (!r[1].isEmpty()) p.name = r[1];
+                p.description = r[2];
+                p.author = r[3];
+                p.version = r[4];
+                p.extera = f.getName().endsWith(".plugin");
+                p.asleep = true;
+                remember(p);
+            } else {
+                p.error = r == null || r.length == 0 ? "Не удалось прочитать" : r[0];
+            }
+            return p;
+        }
         String[] r = eng.load(f.getName(), f.getAbsolutePath());
         if (r == null || r.length == 0 || (r[0] != null && !r[0].isEmpty())) {
             p.error = r == null || r.length == 0 ? "Не удалось загрузить" : r[0];
@@ -203,6 +224,7 @@ public class SladkiyPlugins {
             p.pyMessage = r.length > 7 && "1".equals(r[7]);
             p.extera = r.length > 9 && "1".equals(r[9]);
             p.hasSettings = r.length > 10 && "1".equals(r[10]);
+            remember(p);
         }
         if (p.extera && isEnabled(f.getName())) {
             String err = SladkiyPython.callString("set_enabled", f.getName(), true);
@@ -246,24 +268,83 @@ public class SladkiyPlugins {
         return new ArrayList<>(loaded.values());
     }
 
+    /** Что включил человек, даже если сейчас безопасный режим. */
+    static Set<String> chosen() {
+        return prefs().getStringSet("enabled", java.util.Collections.emptySet());
+    }
+
+    /** Кто работает прямо сейчас. */
+    private static Set<String> working() {
+        return SladkiyPluginGuard.active() ? java.util.Collections.emptySet() : chosen();
+    }
+
+    /** Плагины остановились или запустились заново: безопасный режим включили или выключили. */
+    static void restart(Runnable done) {
+        queue.postRunnable(() -> {
+            synchronized (SladkiyPlugins.class) {
+                if (SladkiyPluginGuard.active() && SladkiyPython.engine != null) {
+                    for (SladkiyJs.Plugin p : loaded.values()) {
+                        if (p.py && !p.asleep) SladkiyPython.engine.unload(p.id);
+                    }
+                }
+                if (ready) reload();
+                else ensureReady();
+            }
+            if (done != null) AndroidUtilities.runOnUIThread(done);
+        });
+    }
+
+    // ----- описание с прошлого раза: в безопасном режиме файлы не запускаются -----
+
+    private static void remember(SladkiyJs.Plugin p) {
+        if (p.error != null) return;
+        String about = new org.json.JSONArray(Arrays.asList(p.name, p.description, p.author, p.version, p.extera ? "1" : "", p.hasSettings ? "1" : "")).toString();
+        if (!about.equals(prefs().getString("about:" + p.id, null))) prefs().edit().putString("about:" + p.id, about).apply();
+    }
+
+    private static SladkiyJs.Plugin asleep(String id) {
+        SladkiyJs.Plugin p = new SladkiyJs.Plugin();
+        p.id = p.name = id;
+        p.py = isPy(id);
+        p.asleep = true;
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(prefs().getString("about:" + id, "[]"));
+            if (a.length() >= 6) {
+                p.name = a.getString(0);
+                p.description = a.getString(1);
+                p.author = a.getString(2);
+                p.version = a.getString(3);
+                p.extera = !a.getString(4).isEmpty();
+                p.hasSettings = !a.getString(5).isEmpty();
+            }
+        } catch (Exception ignore) {
+        }
+        return p;
+    }
+
+    /** Название для человека. Без блокировок: спрашивают и во время вылета. */
+    static String nameOf(String id) {
+        return asleep(id).name;
+    }
+
     /** Сколько плагинов включено (без загрузки самих плагинов — можно звать из UI). */
     public static int enabledCount() {
-        return prefs().getStringSet("enabled", java.util.Collections.emptySet()).size();
+        return working().size();
     }
 
     public static boolean isEnabled(String id) {
-        return prefs().getStringSet("enabled", java.util.Collections.emptySet()).contains(id);
+        return chosen().contains(id);
     }
 
     public static void setEnabled(String id, boolean on) {
-        HashSet<String> set = new HashSet<>(prefs().getStringSet("enabled", java.util.Collections.emptySet()));
+        HashSet<String> set = new HashSet<>(chosen());
         if (on) set.add(id); else set.remove(id);
         prefs().edit().putStringSet("enabled", set).apply();
         SladkiyJs.Plugin p;
         synchronized (SladkiyPlugins.class) {
             p = loaded.get(id);
         }
-        if (p != null && p.extera) {
+        if (p != null && p.extera && !SladkiyPluginGuard.active()) {
             // on_plugin_load / on_plugin_unload — не на UI-потоке
             queue.postRunnable(() -> {
                 String err = SladkiyPython.callString("set_enabled", id, on);
@@ -283,7 +364,8 @@ public class SladkiyPlugins {
 
     public static synchronized void delete(String id) {
         new File(dir(), id).delete();
-        if (isPy(id) && SladkiyPython.engine != null) SladkiyPython.engine.unload(id);
+        if (isPy(id) && SladkiyPython.engine != null && !SladkiyPluginGuard.active()) SladkiyPython.engine.unload(id);
+        prefs().edit().remove("about:" + id).apply();
         setEnabled(id, false);
         loaded.remove(id);
     }
@@ -340,7 +422,7 @@ public class SladkiyPlugins {
         if (text == null || text.isEmpty()) return text;
         if (SladkiyExtras.handleCommand(text, chatId)) return null; // .hide, .stats
         ensureReady();
-        Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
+        Set<String> enabled = working();
         if (enabled.isEmpty()) return text;
         String result = text;
         Matcher m = COMMAND.matcher(text.trim());
@@ -493,7 +575,7 @@ public class SladkiyPlugins {
             } catch (Exception e) {
                 err = e.getMessage() == null ? "Не удалось установить" : e.getMessage();
             }
-            HOST.toast(err == null ? "🍬 Плагин установлен и включён" : "Ошибка: " + err);
+            HOST.toast(err == null ? SladkiyPluginGuard.active() ? "Плагин установлен, заработает после безопасного режима" : "🍬 Плагин установлен и включён" : "Ошибка: " + err);
         });
     }
 
@@ -505,7 +587,7 @@ public class SladkiyPlugins {
     /** Пункты меню плагинов нужного вида: message, chat, profile, drawer. [pluginId, itemId, название, иконка] */
     public static synchronized ArrayList<String[]> menuItems(String kind) {
         ArrayList<String[]> out = new ArrayList<>();
-        Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
+        Set<String> enabled = working();
         if (enabled.isEmpty()) return out;
         ensureReady();
         for (SladkiyJs.Plugin p : loaded.values()) {
@@ -620,7 +702,7 @@ public class SladkiyPlugins {
         if (m == null || m.out || m.post || m.id <= 0 || m.message == null || m.message.isEmpty()) return;
         // только свежие сообщения: не отвечаем на то, что догрузилось после долгого офлайна
         if (Math.abs(org.telegram.tgnet.ConnectionsManager.getInstance(account).getCurrentTime() - m.date) > 120) return;
-        if (prefs().getStringSet("enabled", java.util.Collections.emptySet()).isEmpty()) return;
+        if (working().isEmpty()) return;
         final long dialogId = MessageObject.getDialogId(m);
         final long senderId = MessageObject.getFromChatId(m);
         final String text = m.message;
@@ -628,7 +710,7 @@ public class SladkiyPlugins {
             String reply = null;
             synchronized (SladkiyPlugins.class) {
                 ensureReady();
-                Set<String> enabled = prefs().getStringSet("enabled", java.util.Collections.emptySet());
+                Set<String> enabled = working();
                 for (SladkiyJs.Plugin p : loaded.values()) {
                     if (!enabled.contains(p.id) || !p.hasOnMessage()) continue;
                     Object r;

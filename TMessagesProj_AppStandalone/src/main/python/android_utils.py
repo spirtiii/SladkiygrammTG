@@ -1,6 +1,8 @@
 # SladkiyGram: android_utils из exteraGram.
 import traceback
 
+import sg_guard
+
 try:
     from java import jclass, dynamic_proxy
     _J = jclass("org.telegram.messenger.SladkiyPython")
@@ -18,7 +20,7 @@ if dynamic_proxy is not None:
 
         def __init__(self, fn):
             super().__init__()
-            self.fn = fn
+            self.fn = sg_guard.bind(fn)  # SladkiyGram 12.0
 
         def run(self):
             try:
@@ -29,7 +31,7 @@ if dynamic_proxy is not None:
     class OnClickListener(dynamic_proxy(_View.OnClickListener)):
         def __init__(self, fn):
             super().__init__()
-            self.fn = fn
+            self.fn = sg_guard.bind(fn)  # SladkiyGram 12.0
 
         def onClick(self, view):
             try:
@@ -42,7 +44,7 @@ if dynamic_proxy is not None:
     class OnLongClickListener(dynamic_proxy(_View.OnLongClickListener)):
         def __init__(self, fn):
             super().__init__()
-            self.fn = fn
+            self.fn = sg_guard.bind(fn)  # SladkiyGram 12.0
 
         def onLongClick(self, view):
             try:

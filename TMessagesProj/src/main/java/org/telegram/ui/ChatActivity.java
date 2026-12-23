@@ -35726,6 +35726,12 @@ public class ChatActivity extends BaseFragment implements
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.saved_messages, "Сохранено в Избранном").show();
                 break;
             }
+            case org.telegram.messenger.SladkiyVpn.OPTION: { // SladkiyGram: ключ VPN прямо из сообщения
+                final String sgKey = org.telegram.messenger.SladkiyVpn.keyFrom(currentAccount, selectedObject);
+                if (sgKey == null) BulletinFactory.of(this).createErrorBulletin("Сначала скачай файл").show();
+                else presentFragment(new SladkiyVpnActivity(sgKey));
+                break;
+            }
             case org.telegram.messenger.SladkiyLook.OPTION_REPEAT: { // SladkiyGram
                 sgRepeatMessage(selectedObject);
                 break;
@@ -47530,6 +47536,11 @@ public class ChatActivity extends BaseFragment implements
                 options.add(org.telegram.messenger.SladkiyLook.OPTION_REPEAT);
                 icons.add(R.drawable.msg_retry);
             }
+        }
+        if (org.telegram.messenger.SladkiyVpn.hasKey(message) && chatMode == MODE_DEFAULT) { // SladkiyGram
+            items.add("Подключить VPN");
+            options.add(org.telegram.messenger.SladkiyVpn.OPTION);
+            icons.add(R.drawable.outline_shield_plain_24);
         }
         org.telegram.messenger.SladkiyLook.menu(icons, items, options);
     }

@@ -61,8 +61,9 @@ public final class SladkiyAmbient {
     };
 
     private static void check() {
-        SladkiyThemes.Sweet theme = enabled() ? SladkiyThemes.current() : null;
-        boolean here = !ApplicationLoader.mainInterfacePaused && (chat != null || SystemClock.elapsedRealtime() < previewUntil);
+        boolean asked = SystemClock.elapsedRealtime() < previewUntil;
+        SladkiyThemes.Sweet theme = enabled() && (asked || !LiteMode.isPowerSaverApplied()) ? SladkiyThemes.current() : null;
+        boolean here = !ApplicationLoader.mainInterfacePaused && (chat != null || asked);
         String wanted = theme != null && here && quiet() ? theme.art : null;
         if (wanted != null && player == null) {
             player = new Player();
