@@ -36,13 +36,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 
 /**
- * SladkiyGram 9.1: движок масок — мех, краска и объёмные детали поверх лица, до двух лиц в кадре.
+ * SladkiyGram 9.1: движок масок — мех, краска и объёмные детали поверх лица, до четырёх лиц в кадре.
  * Точки лица ищет ML Kit на телефоне. Модели, рисунки и шейдеры лежат в assets/sladkiy_masks, их собирает
  * sladkiy/art/masks/build.js. Та же логика в вебе — maskEngine.ts: меняешь одно, меняй и другое.
- * Живёт на GL-потоке своего рендерера, кроме {@link #find}.
+ * Живёт на GL-потоке своего рендерера, кроме {@link Finder}: он ищет лица в фоне.
  */
 public class SladkiyMaskEngine {
 
@@ -52,7 +51,8 @@ public class SladkiyMaskEngine {
     private static final float HAIR_DENSITY = 2.1f;
     private static final double KEEP = 0.35; // секунд держим маску, если лицо пропало
     private static final int UPPER_LIP = 13, LOWER_LIP = 14;
-    private static final int ALL_WARPS = 32, MOST_SPARKS = 160;
+    private static final int ALL_WARPS = 48, MOST_SPARKS = 160, MOST_FACES = 4;
+    private static final float MOST_SHIFT = 4; // сантиметры: дальше маску вперёд не бросаем
     private static final String[] ATTRIBUTES = {"aPos", "aNormal", "aShade", "aUv", "aComb", "aEdge", "aColor", "aMat", "aSprite"};
 
     // ---------- данные ----------
@@ -195,7 +195,10 @@ public class SladkiyMaskEngine {
 
     // ---------- поиск лиц ----------
 
-    /** Что нашлось на кадре: по 468 точек x, y, z в пикселях кадра (y вниз) и сам уменьшенный кадр — по нему видно свет. */
+    /**
+     * Что нашлось на кадре: сам уменьшенный кадр (по нему видно свет) и по 468 точек x, y, z в его же пикселях, y вниз.
+     * Размера настоящего кадра тут нет нарочно: кружок рисуется сразу в видео и на экран, и размеры у них разные.
+     */
     public static class Found {
         final ArrayList<float[]> faces = new ArrayList<>();
         int[] pixels;
@@ -205,32 +208,147 @@ public class SladkiyMaskEngine {
 
     private static FaceMeshDetector detector;
 
-    /** Небыстро, звать из фонового потока. frameWidth и frameHeight — размер настоящего кадра. */
-    public static synchronized Found find(Bitmap small, int frameWidth, int frameHeight, double time) throws Exception {
+    /** Сетки лиц на картинке, в её пикселях. */
+    private static synchronized ArrayList<float[]> mesh(Bitmap b) throws Exception {
         if (detector == null) {
             detector = FaceMeshDetection.getClient(new FaceMeshDetectorOptions.Builder().setUseCase(FaceMeshDetectorOptions.FACE_MESH).build());
         }
-        Found found = new Found();
-        found.width = small.getWidth();
-        found.height = small.getHeight();
-        found.time = time;
-        float kx = frameWidth / (float) found.width, ky = frameHeight / (float) found.height;
-        List<FaceMesh> meshes = Tasks.await(detector.process(InputImage.fromBitmap(small, 0)));
-        for (FaceMesh mesh : meshes) {
+        ArrayList<float[]> out = new ArrayList<>();
+        for (FaceMesh mesh : Tasks.await(detector.process(InputImage.fromBitmap(b, 0)))) {
             float[] points = new float[POINTS * 3];
             for (FaceMeshPoint p : mesh.getAllPoints()) {
                 int i = p.getIndex() * 3;
                 if (i >= points.length) continue;
                 PointF3D at = p.getPosition();
-                points[i] = at.getX() * kx;
-                points[i + 1] = at.getY() * ky;
-                points[i + 2] = at.getZ() * kx;
+                points[i] = at.getX();
+                points[i + 1] = at.getY();
+                points[i + 2] = at.getZ();
             }
-            found.faces.add(points);
+            out.add(points);
         }
-        found.pixels = new int[found.width * found.height];
-        small.getPixels(found.pixels, 0, found.width, 0, 0, found.width, found.height);
-        return found;
+        return out;
+    }
+
+    /**
+     * Ищет лица кадр за кадром, свой у каждой камеры. ML Kit отдаёт за раз не больше двух лиц, мелких и лежащих на боку не видит,
+     * поэтому остальных ищем в вырезках: там, где они были только что, и по очереди в кусках кадра. Небыстро, звать из фонового потока.
+     */
+    public static class Finder {
+        private static final float TILE = 0.6f;
+        private static final float[][] TILES = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0.5f, 0.5f}};
+        private static final int[] TURNS = {90, 270, 180};
+
+        private final ArrayList<float[]> known = new ArrayList<>(); // лица прошлого раза: центр и размер в долях кадра
+        private final ArrayList<float[]> maybe = new ArrayList<>(); // похоже на лицо, в следующий раз проверим
+        private int turn, tile, turned;
+        private double lastLook;
+
+        public Found find(Bitmap small, double time) throws Exception {
+            ArrayList<float[]> faces = new ArrayList<>();
+            look(small, 0, 0, small.getWidth(), small.getHeight(), turn, faces);
+            for (float[] place : known) lookNear(small, place, faces);
+            for (float[] place : maybe) lookNear(small, place, faces);
+            maybe.clear();
+            if (faces.size() < MOST_FACES && (faces.isEmpty() || time - lastLook > (faces.size() > 1 ? 0.25 : 0.5))) {
+                lastLook = time;
+                ArrayList<float[]> more = new ArrayList<>(faces);
+                if (faces.isEmpty() && (tile & 1) == 1) { // телефон или человек лежит на боку
+                    int next = (turn + TURNS[turned++ % TURNS.length]) % 360;
+                    look(small, 0, 0, small.getWidth(), small.getHeight(), next, more);
+                    if (!more.isEmpty()) turn = next;
+                } else {
+                    lookTile(small, TILES[tile / 2 % TILES.length], more);
+                }
+                tile += faces.isEmpty() ? 1 : 2;
+                for (int i = faces.size(); i < more.size(); i++) maybe.add(place(more.get(i), small));
+            }
+            known.clear();
+            for (float[] points : faces) known.add(place(points, small));
+            return found(small, faces, time);
+        }
+
+        /** Одно фото: смотрим сразу везде. */
+        public static Found findAll(Bitmap small) throws Exception {
+            Finder f = new Finder();
+            ArrayList<float[]> faces = new ArrayList<>();
+            for (int i = 0; i < 4 && faces.isEmpty(); i++) {
+                f.turn = i == 0 ? 0 : TURNS[i - 1];
+                look(small, 0, 0, small.getWidth(), small.getHeight(), f.turn, faces);
+                ArrayList<float[]> more = new ArrayList<>(faces);
+                for (float[] tile : TILES) f.lookTile(small, tile, more);
+                for (int n = faces.size(); n < more.size(); n++) f.maybe.add(place(more.get(n), small));
+                for (float[] place : f.maybe) f.lookNear(small, place, faces);
+                f.maybe.clear();
+            }
+            return found(small, faces, 1);
+        }
+
+        private static Found found(Bitmap small, ArrayList<float[]> faces, double time) {
+            Found found = new Found();
+            found.width = small.getWidth();
+            found.height = small.getHeight();
+            found.time = time;
+            found.faces.addAll(faces);
+            found.pixels = new int[found.width * found.height];
+            small.getPixels(found.pixels, 0, found.width, 0, 0, found.width, found.height);
+            return found;
+        }
+
+        private void lookTile(Bitmap b, float[] tile, ArrayList<float[]> out) throws Exception {
+            int w = Math.round(b.getWidth() * TILE), h = Math.round(b.getHeight() * TILE);
+            look(b, Math.round((b.getWidth() - w) * tile[0]), Math.round((b.getHeight() - h) * tile[1]), w, h, turn, out);
+        }
+
+        /** Вырезка вокруг места, где лицо было только что. Уже нашли его и так — не смотрим. */
+        private void lookNear(Bitmap b, float[] place, ArrayList<float[]> faces) throws Exception {
+            if (faces.size() >= MOST_FACES || has(faces, place, b)) return;
+            int x = Math.round(place[0] * b.getWidth()), y = Math.round(place[1] * b.getHeight());
+            int half = Math.max(48, Math.round(place[2] * b.getWidth() * 1.1f));
+            int left = Math.max(0, x - half), top = Math.max(0, y - half), right = Math.min(b.getWidth(), x + half), bottom = Math.min(b.getHeight(), y + half);
+            if (right - left < 40 || bottom - top < 40) return;
+            look(b, left, top, right - left, bottom - top, turn, faces);
+        }
+
+        private static void look(Bitmap b, int x, int y, int w, int h, int turn, ArrayList<float[]> out) throws Exception {
+            Matrix m = null;
+            if (turn != 0) {
+                m = new Matrix();
+                m.setRotate(turn);
+            }
+            Bitmap part = Bitmap.createBitmap(b, x, y, w, h, m, true);
+            try {
+                for (float[] points : mesh(part)) {
+                    for (int i = 0; i < points.length; i += 3) {
+                        float u = points[i], v = points[i + 1];
+                        points[i] = x + (turn == 90 ? v : turn == 180 ? w - u : turn == 270 ? w - v : u);
+                        points[i + 1] = y + (turn == 90 ? h - u : turn == 180 ? h - v : turn == 270 ? u : v);
+                    }
+                    if (out.size() < MOST_FACES && !has(out, place(points, b), b)) out.add(points);
+                }
+            } finally {
+                if (part != b) part.recycle();
+            }
+        }
+
+        private static boolean has(ArrayList<float[]> faces, float[] place, Bitmap b) {
+            for (float[] points : faces) {
+                float[] other = place(points, b);
+                double far = Math.hypot((other[0] - place[0]) * b.getWidth(), (other[1] - place[1]) * b.getHeight());
+                if (far < Math.max(other[2], place[2]) * b.getWidth() * 0.5f) return true;
+            }
+            return false;
+        }
+
+        private static float[] place(float[] points, Bitmap b) {
+            float left = Float.MAX_VALUE, top = Float.MAX_VALUE, right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+            for (int i = 0; i < points.length; i += 3) {
+                left = Math.min(left, points[i]);
+                right = Math.max(right, points[i]);
+                top = Math.min(top, points[i + 1]);
+                bottom = Math.max(bottom, points[i + 1]);
+            }
+            return new float[]{(left + right) / 2 / b.getWidth(), (top + bottom) / 2 / b.getHeight(), Math.max(right - left, bottom - top) / b.getWidth()};
+        }
     }
 
     // ---------- лицо ----------
@@ -257,9 +375,29 @@ public class SladkiyMaskEngine {
         private boolean hasTop;
         float scale, light = 0.5f, open, alpha, sparkDebt;
         double seen;
+        /** Место в компании: у парных масок по нему решаем, кому какая. */
+        final int seat;
 
-        Face() {
+        Face(int seat) {
+            this.seat = seat;
             java.util.Arrays.fill(shade, 1);
+        }
+
+        /** Тот же кадр в другом размере. */
+        void resize(float kx, float ky) {
+            for (int i = 0; i < raw.length; i += 3) {
+                raw[i] *= kx;
+                raw[i + 1] *= ky;
+                raw[i + 2] *= kx;
+            }
+            for (float[] p : new float[][]{at, lastAt, top}) {
+                p[0] *= kx;
+                p[1] *= ky;
+                p[2] *= kx;
+            }
+            drift[0] *= kx;
+            drift[1] *= ky;
+            scale *= kx;
         }
 
         float canon(int i, int axis) {
@@ -271,12 +409,14 @@ public class SladkiyMaskEngine {
             for (int k = 0; k < 3; k++) out[k] = (turn[k] * x + turn[k + 3] * y + turn[k + 6] * z) * scale + at[k];
         }
 
-        void update(float[] points, int width, int height, Found found) {
+        /** jump — лицо перескочило: прошлое место больше ничего не значит. */
+        void update(float[] points, float kx, float ky, int height, Found found, boolean jump) {
             double time = found.time;
-            boolean isNew = scale == 0 || time - seen > KEEP;
+            boolean isNew = scale == 0 || jump || time - seen > KEEP;
+            if (isNew) hasTop = false;
             float dt = (float) Math.max(0.001, time - seen);
             for (int i = 0; i < POINTS * 3; i += 3) {
-                float x = points[i], y = height - points[i + 1], z = -points[i + 2];
+                float x = points[i] * kx, y = height - points[i + 1] * ky, z = -points[i + 2] * kx;
                 // мелкую дрожь сглаживаем, быстрое движение пропускаем сразу
                 float far = isNew ? 9 : (float) Math.hypot(x - raw[i], y - raw[i + 1]) / scale;
                 float k = isNew ? 1 : clamp(0.35f + far * 2.2f, 0, 1);
@@ -288,7 +428,7 @@ public class SladkiyMaskEngine {
             boolean calmNow = isNew || dt > 0.3f;
             for (int k = 0; k < 2; k++) drift[k] = calmNow ? 0 : drift[k] + ((at[k] - lastAt[k]) / dt - drift[k]) * 0.5f;
             System.arraycopy(at, 0, lastAt, 0, 3);
-            readLight(points, width, height, found, isNew);
+            readLight(points, found, isNew);
             float dx = raw[UPPER_LIP * 3] - raw[LOWER_LIP * 3], dy = raw[UPPER_LIP * 3 + 1] - raw[LOWER_LIP * 3 + 1], dz = raw[UPPER_LIP * 3 + 2] - raw[LOWER_LIP * 3 + 2];
             float gap = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / scale;
             open += (smooth(0.7f, 2.8f, gap) - open) * (isNew ? 1 : 0.6f);
@@ -354,11 +494,11 @@ public class SladkiyMaskEngine {
             for (int k = 0; k < 3; k++) at[k] = (float) to[k] - point[k];
         }
 
-        private void readLight(float[] points, int width, int height, Found found, boolean isNew) {
+        private void readLight(float[] points, Found found, boolean isNew) {
             float red = 0, green = 0, blue = 0;
             for (int i = 0; i < POINTS; i++) {
-                int x = (int) clamp(Math.round(points[i * 3] / width * found.width), 0, found.width - 1);
-                int y = (int) clamp(Math.round(points[i * 3 + 1] / height * found.height), 0, found.height - 1);
+                int x = (int) clamp(Math.round(points[i * 3]), 0, found.width - 1);
+                int y = (int) clamp(Math.round(points[i * 3 + 1]), 0, found.height - 1);
                 int p = found.pixels[y * found.width + x];
                 float r = (p >> 16 & 255) / 255f, g = (p >> 8 & 255) / 255f, b = (p & 255) / 255f;
                 red += r / POINTS;
@@ -395,7 +535,9 @@ public class SladkiyMaskEngine {
 
         /** Пока лицо ищется, кадр уходит вперёд: сдвигаем маску по скорости лица. */
         void aim(double time) {
-            float late = clamp((float) (time - seen), 0, 0.09f);
+            float late = clamp((float) (time - seen), 0, 0.12f);
+            float far = (float) Math.hypot(drift[0], drift[1]) * late, most = MOST_SHIFT * scale;
+            if (far > most) late *= most / far;
             shift[0] = drift[0] * late;
             shift[1] = drift[1] * late;
             at[0] = lastAt[0] + shift[0];
@@ -601,14 +743,16 @@ public class SladkiyMaskEngine {
     private final Program frame, post, skin, part, spark;
     private final HashMap<String, Integer> textures = new HashMap<>();
     private final HashMap<String, int[]> models = new HashMap<>();
-    private final ArrayList<Face> faces = new ArrayList<>();
+    private final ArrayList<Face> faces = new ArrayList<>(), byDistance = new ArrayList<>();
     private final ArrayList<Spark> sparks = new ArrayList<>();
     private final FloatBuffer live, sparkData = floats(MOST_SPARKS * 36);
     private final float[] warps = new float[ALL_WARPS], move = new float[9], place = new float[3];
     private int warpCount;
     private final int quad, restBuffer, liveBuffer, skinBuffer, allBuffer, sparkBuffer, solid;
     private int skullVertices, skullIndex, skullCount;
-    private int canvasWidth, canvasHeight, canvasFrame, canvasColor, canvasDepth;
+    private final ArrayList<int[]> canvases = new ArrayList<>(); // ширина, высота, буфер, цвет, глубина
+    private int canvasFrame, canvasColor;
+    private int frameWidth, frameHeight; // в этом размере сейчас лежат лица и частицы
     private double lastTime;
     /** Фото: маска видна сразу целиком. */
     private boolean still;
@@ -645,34 +789,73 @@ public class SladkiyMaskEngine {
         for (int id : textures.values()) GLES20.glDeleteTextures(1, new int[]{id}, 0);
         for (int[] ids : models.values()) GLES20.glDeleteBuffers(2, ids, 0);
         GLES20.glDeleteBuffers(8, new int[]{quad, restBuffer, liveBuffer, skinBuffer, allBuffer, sparkBuffer, skullVertices, skullIndex}, 0);
-        GLES20.glDeleteTextures(2, new int[]{solid, canvasColor}, 0);
-        GLES20.glDeleteRenderbuffers(1, new int[]{canvasDepth}, 0);
-        GLES20.glDeleteFramebuffers(1, new int[]{canvasFrame}, 0);
+        GLES20.glDeleteTextures(1, new int[]{solid}, 0);
+        while (!canvases.isEmpty()) dropCanvas();
         for (Program p : new Program[]{frame, post, skin, part, spark}) GLES20.glDeleteProgram(p.id);
     }
 
     /** Новые точки лиц. Узнаём лицо по месту: у каждого в паре остаётся его маска. */
     public void update(Found found, int width, int height) {
+        size(width, height);
+        float kx = width / (float) found.width, ky = height / (float) found.height;
         ArrayList<Face> free = new ArrayList<>(faces);
-        for (int n = 0; n < Math.min(2, found.faces.size()); n++) {
-            float[] points = found.faces.get(n);
-            float x = points[3], y = height - points[4], best = Float.MAX_VALUE;
+        ArrayList<float[]> fresh = new ArrayList<>(found.faces);
+        // сначала самые близкие пары: лица рядом не должны меняться масками
+        while (!free.isEmpty() && !fresh.isEmpty()) {
+            float best = Float.MAX_VALUE;
             Face face = null;
+            float[] points = null;
             for (Face f : free) {
-                float far = (float) Math.hypot(f.raw[3] - x, f.raw[4] - y) / (f.scale == 0 ? 1 : f.scale);
-                if (far < best) {
-                    best = far;
-                    face = f;
+                for (float[] p : fresh) {
+                    float far = (float) Math.hypot(f.raw[3] - p[3] * kx, f.raw[4] - (height - p[4] * ky)) / f.scale;
+                    if (far < best) {
+                        best = far;
+                        face = f;
+                        points = p;
+                    }
                 }
             }
-            if (face != null && best >= 22 && found.faces.size() > 1) face = null;
-            if (face != null) free.remove(face);
-            else {
-                if (faces.size() > 1) return;
-                faces.add(face = new Face());
-            }
-            face.update(points, width, height, found);
+            if (face == null) break;
+            boolean jump = best > 12 + 80 * clamp((float) (found.time - face.seen), 0, 0.3f); // так быстро головой не двигают
+            if (jump && (faces.size() > 1 || found.faces.size() > 1)) break;
+            free.remove(face);
+            fresh.remove(points);
+            face.update(points, kx, ky, height, found, jump);
         }
+        for (float[] points : fresh) {
+            if (faces.size() >= MOST_FACES) return;
+            int seat = 0;
+            for (int i = 0; i < faces.size(); i++) {
+                if (faces.get(i).seat != seat) continue;
+                seat++;
+                i = -1;
+            }
+            Face face = new Face(seat);
+            faces.add(face);
+            face.update(points, kx, ky, height, found, true);
+        }
+    }
+
+    /** Кружок рисуется дважды: в видео и на экран, и размеры у них разные. Переводим лица и частицы в размер этого кадра. */
+    private void size(int width, int height) {
+        if (width == frameWidth && height == frameHeight) return;
+        if (frameWidth > 0) {
+            float kx = width / (float) frameWidth, ky = height / (float) frameHeight;
+            if (kx > ky * 1.5f || ky > kx * 1.5f) { // кадр повернули: это уже другая картинка
+                faces.clear();
+                sparks.clear();
+            }
+            for (Face f : faces) f.resize(kx, ky);
+            for (Spark s : sparks) {
+                s.x *= kx;
+                s.y *= ky;
+                s.vx *= kx;
+                s.vy *= ky;
+                s.size *= kx;
+            }
+        }
+        frameWidth = width;
+        frameHeight = height;
     }
 
     /** Одно фото: маска сразу целиком, а то, что летит изо рта, успело разлететься. */
@@ -685,16 +868,17 @@ public class SladkiyMaskEngine {
 
     /** Рисует кадр с масками. texture — кадр, верх картинки вверху; target — куда, 0 — на экран. */
     public void render(int index, int texture, int width, int height, double time, int target) {
+        size(width, height);
         float dt = clamp((float) (time - lastTime), 0.001f, 0.05f);
         lastTime = time;
         step(index, time, dt);
         draw(index, texture, width, height, target);
     }
 
-    private Mask maskOf(int index, int face) {
+    private Mask maskOf(int index, Face face) {
         Mask mask = set.masks.get(index);
         if (mask.pair == null) return mask;
-        for (Mask m : set.masks) if (m.id.equals(mask.pair[face % 2])) return m;
+        for (Mask m : set.masks) if (m.id.equals(mask.pair[face.seat % 2])) return m;
         return mask;
     }
 
@@ -709,7 +893,7 @@ public class SladkiyMaskEngine {
         for (int i = 0; i < faces.size(); i++) {
             Face face = faces.get(i);
             face.aim(time);
-            for (Warp warp : maskOf(index, i).warps) {
+            for (Warp warp : maskOf(index, face).warps) {
                 if (warpCount + 4 > ALL_WARPS) break;
                 float x = 0, y = 0;
                 for (int p : warp.points) {
@@ -726,7 +910,7 @@ public class SladkiyMaskEngine {
         for (int i = 0; i < faces.size(); i++) {
             Face face = faces.get(i);
             face.prepare(dt);
-            SparkKind kind = maskOf(index, i).mouth;
+            SparkKind kind = maskOf(index, face).mouth;
             if (kind != null) blow(face, kind, dt);
         }
         moveSparks(dt);
@@ -760,11 +944,10 @@ public class SladkiyMaskEngine {
         full(frame, texture, width, height);
 
         // дальнее лицо раньше: ближнее его закроет
-        boolean swap = faces.size() > 1 && faces.get(0).scale > faces.get(1).scale;
-        for (int i = 0; i < faces.size(); i++) {
-            int n = swap ? 1 - i : i;
-            drawFace(faces.get(n), maskOf(index, n), texture, width, height);
-        }
+        byDistance.clear();
+        byDistance.addAll(faces);
+        Collections.sort(byDistance, (a, b) -> Float.compare(a.scale, b.scale));
+        for (Face face : byDistance) drawFace(face, maskOf(index, face), texture, width, height);
         drawSparks(width, height);
 
         GLES20.glDisable(GLES20.GL_BLEND);
@@ -943,7 +1126,7 @@ public class SladkiyMaskEngine {
         int w = photo.getWidth(), h = photo.getHeight();
         float k = Math.min(1f, 960f / Math.max(w, h));
         Bitmap small = Bitmap.createScaledBitmap(photo, Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), true);
-        Found found = find(small, w, h, 1);
+        Found found = Finder.findAll(small);
         if (small != photo) small.recycle();
         if (found.faces.isEmpty()) return;
 
@@ -1064,31 +1247,39 @@ public class SladkiyMaskEngine {
         return id[0];
     }
 
+    /** Холсты держим для каждого размера: в кружке их два, и менять размер по два раза за кадр дорого. */
     private void resize(int width, int height) {
-        if (canvasWidth == width && canvasHeight == height) return;
-        int[] id = new int[1];
-        if (canvasFrame == 0) {
-            GLES20.glGenTextures(1, id, 0);
-            canvasColor = id[0];
-            GLES20.glGenRenderbuffers(1, id, 0);
-            canvasDepth = id[0];
-            GLES20.glGenFramebuffers(1, id, 0);
-            canvasFrame = id[0];
+        int[] c = null;
+        for (int[] one : canvases) if (one[0] == width && one[1] == height) c = one;
+        if (c == null) {
+            if (canvases.size() > 2) dropCanvas();
+            c = new int[]{width, height, 0, 0, 0};
+            canvases.add(c);
+            GLES20.glGenFramebuffers(1, c, 2);
+            GLES20.glGenTextures(1, c, 3);
+            GLES20.glGenRenderbuffers(1, c, 4);
+            bind(0, c[3]);
+            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
+            filter(false, false);
+            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, c[4]);
+            GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, width, height);
+            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, 0);
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, c[2]);
+            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, c[3], 0);
+            GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, c[4]);
+            if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE) {
+                throw new RuntimeException("маски: нет места под кадр " + width + "×" + height);
+            }
         }
-        bind(0, canvasColor);
-        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
-        filter(false, false);
-        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, canvasDepth);
-        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, width, height);
-        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, 0);
-        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, canvasFrame);
-        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, canvasColor, 0);
-        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, canvasDepth);
-        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE) {
-            throw new RuntimeException("маски: нет места под кадр " + width + "×" + height);
-        }
-        canvasWidth = width;
-        canvasHeight = height;
+        canvasFrame = c[2];
+        canvasColor = c[3];
+    }
+
+    private void dropCanvas() {
+        int[] c = canvases.remove(0);
+        GLES20.glDeleteFramebuffers(1, c, 2);
+        GLES20.glDeleteTextures(1, c, 3);
+        GLES20.glDeleteRenderbuffers(1, c, 4);
     }
 
     private static FloatBuffer floats(int count) {

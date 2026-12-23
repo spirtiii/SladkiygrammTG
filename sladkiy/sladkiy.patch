@@ -388,10 +388,10 @@ index 9db93003..ebb00dd6 100644
 +local.properties
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..61156cdd
+index 00000000..812ef897
 --- /dev/null
 +++ b/CLAUDE.md
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,198 @@
 +# SladkiyGram — заметки для Claude
 +
 +SladkiyGram — мод официального Telegram для Android (форк DrKLO/Telegram 13.4.6), плюс веб-версия.
@@ -506,7 +506,9 @@ index 00000000..61156cdd
 +  - `SladkiySummary`: пересказ на устройстве, расшифровку голосовых берёт через `TranscribeButton.requestForSummary`.
 +  - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay` вызывает `SladkiyMaskEngine`).
 +    Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
-+  - `SladkiyMaskEngine`: маски по сетке лица (468 точек ML Kit плюс кольцо вокруг), на двух людях сразу: грим, мех, 3D-детали, искажения, частицы изо рта.
++  - `SladkiyMaskEngine`: маски по сетке лица (468 точек ML Kit плюс кольцо вокруг), до четырёх людей сразу: грим, мех, 3D-детали, искажения, частицы изо рта.
++    Кружок рисуется дважды (в видео и на экран, размеры разные): `Found` хранит точки в пикселях уменьшенного кадра, `size()` переводит лица под нужный размер. Без этого маски летают мимо лица.
++    ML Kit отдаёт до двух лиц и не видит мелких и лежащих: остальных ищет `Finder` по вырезкам и поворотам.
 +    Сюда приходит только готовый кадр, уже с фоном: сбой движка не должен показать комнату. Близнец в вебе — `maskEngine.ts`: файлы, шейдеры и порядок общие.
 +    Маски описаны в `sladkiy/art/masks`: `list.js` (список), `shapes.js` (детали), `paint.js` (грим), `shaders.js`. `node build.js` собирает `assets/sladkiy_masks`,
 +    их же копируй в `public/sg-masks` веба. Смотреть — `look.js` на нарисованных лицах из `doll.js`, фото людей не бери. Имена в `SladkiyCamera.MASKS` и `masks.ts` должны совпадать со списком.
@@ -587,9 +589,9 @@ index 00000000..61156cdd
 +Предлагал, но не выбрал: рисунок, который рисуется сам, голосовое с музыкой, маскировка под калькулятор, рамки аватарок, игры в чате.
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 9.1 (build-25), веб 2.0, программа для Windows 1.0.8. Вход и чаты в программе на живом аккаунте не проверены.
++Последний выпуск: 10.0 (build-26), веб 3.0, программа для Windows 1.0.9. Вход и чаты в программе на живом аккаунте не проверены.
 diff --git a/README.md b/README.md
-index f42b0063..2325d377 100644
+index f42b0063..f799fc90 100644
 --- a/README.md
 +++ b/README.md
 @@ -1,46 +1,83 @@
@@ -637,7 +639,7 @@ index f42b0063..2325d377 100644
 +- 🎆 Эффекты на слова, питомец, анимация новых сообщений, конструктор своей темы
 +- 🗂 Все удалённые и изменённые сообщения на одном экране, с поиском
 +- 🍬 Анимированная конфета при запуске и на экране входа, конфеты при отправке, свои переходы, готовые наборы анимаций
-+- 🎭 25 масок, которые садятся на лицо по сетке из 468 точек: мех, грим, рога, маски на двоих сразу. В камере, кружках и видеозвонках. Плюс фильтры
++- 🎭 25 масок, которые садятся на лицо по сетке из 468 точек: мех, грим, рога, до четырёх человек в кадре. В камере, кружках и видеозвонках. Плюс фильтры
 +- 📝 Пересказ непрочитанного и длинных голосовых, шаблоны ответов, действие на двойной тап
 +- 🖼 Material You под цвет обоев, закрепы без лимита, редактор плагинов в приложении
  
@@ -30941,11 +30943,11 @@ HcmV?d00001
 
 diff --git a/TMessagesProj/src/main/assets/sladkiy_masks/masks.json b/TMessagesProj/src/main/assets/sladkiy_masks/masks.json
 new file mode 100644
-index 00000000..a59fe388
+index 00000000..d8fa401d
 --- /dev/null
 +++ b/TMessagesProj/src/main/assets/sladkiy_masks/masks.json
 @@ -0,0 +1 @@
-+{"shaders":{"frame":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nuniform vec4 uWarp[8];\nvoid main() {\n  vec2 p = vUv * uSize;\n  for (int i = 0; i < 8; i++) {\n    vec4 w = uWarp[i];\n    if (w.z > 0.0) {\n      vec2 d = p - w.xy;\n      float f = max(0.0, 1.0 - dot(d, d) / (w.z * w.z));\n      p -= d * w.w * f * f;\n    }\n  }\n  gl_FragColor = vec4(texture2D(uFrame, p / uSize).rgb, 0.0);\n}\n"],"post":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nfloat lum(vec4 c) { return dot(c.rgb, vec3(0.299, 0.587, 0.114)); }\nvoid main() {\n  vec2 e = 1.0 / uSize;\n  vec4 m = texture2D(uFrame, vUv);\n  vec4 a = texture2D(uFrame, vUv + e * vec2(-1.0, -1.0));\n  vec4 b = texture2D(uFrame, vUv + e * vec2(1.0, -1.0));\n  vec4 c = texture2D(uFrame, vUv + e * vec2(-1.0, 1.0));\n  vec4 d = texture2D(uFrame, vUv + e * vec2(1.0, 1.0));\n  if (m.a + a.a + b.a + c.a + d.a < 0.05) { gl_FragColor = vec4(m.rgb, 1.0); return; }\n  float la = lum(a), lb = lum(b), lc = lum(c), ld = lum(d), lm = lum(m);\n  vec2 dir = vec2(-((la + lb) - (lc + ld)), (la + lc) - (lb + ld));\n  float small = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((la + lb + lc + ld) * 0.03, 0.008));\n  dir = clamp(dir * small, -5.0, 5.0) * e;\n  vec3 near = 0.5 * (texture2D(uFrame, vUv - dir * 0.1667).rgb + texture2D(uFrame, vUv + dir * 0.1667).rgb);\n  vec3 far = near * 0.5 + 0.25 * (texture2D(uFrame, vUv - dir * 0.5).rgb + texture2D(uFrame, vUv + dir * 0.5).rgb);\n  float lf = dot(far, vec3(0.299, 0.587, 0.114));\n  float low = min(lm, min(min(la, lb), min(lc, ld))), high = max(lm, max(max(la, lb), max(lc, ld)));\n  gl_FragColor = vec4(lf < low || lf > high ? near : far, 1.0);\n}\n"],"face":["\nattribute vec3 aPos;\nattribute vec3 aNormal;\nattribute float aShade;\nattribute vec2 aUv;\nattribute vec4 aComb; // куда лежит мех и какой он длины\nattribute float aEdge;\nuniform mat3 uTurn;\nuniform float uScale, uShell, uFur;\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  float up = uShell * uFur * uScale * aComb.w;\n  vec3 p = aPos + aNormal * up * 0.8 + uTurn * aComb.xyz * up * uShell;\n  vUv = aUv;\n  vNormal = aNormal;\n  vShade = aShade;\n  vEdge = aEdge;\n  vLong = min(1.0, aComb.w);\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\nuniform sampler2D uSkin, uNoise, uFrame;\nuniform vec2 uSize;\nuniform float uShell, uFur, uAlpha, uMetal, uFaceLum, uDense;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec4 s = texture2D(uSkin, vUv);\n  vec3 c = s.rgb / max(s.a, 0.004);\n  vec3 n = normalize(vNormal);\n  float a = s.a * uAlpha;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vUv * uDense);\n    a *= 1.0 - smoothstep(1.0, 2.0, vEdge + (1.0 - hair.r) * 0.4);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r * (0.55 + 0.45 * s.a));\n    // у короткого меха глубины почти нет: иначе у носа и губ рябит\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), 0.25 + 0.75 * vLong) * key(n) * 1.06 * mix(1.0, vShade, 0.8);\n  } else {\n    a *= 1.0 - smoothstep(0.0, 1.0, vEdge);\n    float l = dot(texture2D(uFrame, gl_FragCoord.xy / uSize).rgb, vec3(0.299, 0.587, 0.114));\n    float skin = clamp(l / max(uFaceLum, 0.05), 0.3, 1.45);\n    if (uMetal > 0.5) c = metal(c, n) * mix(1.0, vShade, 0.5) + vec3(0.6) * pow(max(dot(n, vec3(-0.34, 0.68, 0.65)), 0.0), 40.0);\n    else c = c * mix(vShade, skin, 0.7) * mix(1.0, key(n), 0.45) + vec3(0.12) * smoothstep(1.15, 1.45, skin);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * uTint, 1.0) * a, a);\n}\n"],"part":["\nattribute vec3 aPos;\nattribute vec4 aNormal; // w — светится\nattribute vec4 aColor;\nattribute vec4 aMat; // блик, металл, мех, болтается\nuniform mat3 uMove, uTurn;\nuniform vec3 uAt, uSwing;\nuniform float uScale, uShell, uFur;\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  vec3 n = uTurn * (aNormal.xyz * 2.0 - 1.0);\n  float up = uShell * uFur * uScale * aMat.z;\n  vec3 p = uMove * aPos + uAt + uSwing * aMat.w + n * up + vec3(0.0, -0.4, 0.0) * up * uShell;\n  vColor = aColor;\n  vNormal = n;\n  vMat = vec4(aMat.xyz, aNormal.w);\n  vCloth = aPos;\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\nuniform sampler2D uNoise;\nuniform float uShell, uFur, uAlpha;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec3 n = normalize(vNormal);\n  if (n.z < 0.0) n = -n;\n  vec3 c = vColor.rgb;\n  float a = vColor.a * uAlpha;\n  float glow = vMat.w;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vec2(vCloth.x + vCloth.z * 0.6, vCloth.y + vCloth.z * 0.35) * 0.085);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r);\n    float rough = 0.25 + 0.75 * smoothstep(0.2, 0.8, vMat.z);\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), rough) * key(n) * 1.08;\n  } else {\n    vec3 lit = mix(c * key(n), metal(c, n), vMat.y);\n    float s = max(dot(reflect(vec3(0.34, -0.68, -0.65), n), vec3(0.0, 0.0, 1.0)), 0.0);\n    lit += vec3(1.0) * vMat.x * (pow(s, 6.0 + 60.0 * vMat.x) * 0.85 + 0.1 * pow(1.0 - n.z, 3.0));\n    c = mix(lit, mix(c, vec3(1.0), 0.55 * n.z * n.z * n.z) * (0.86 + 0.3 * n.z), glow);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * mix(uTint, vec3(1.0), glow), 1.0) * a, a);\n}\n"],"spark":["\nattribute vec2 aPos;\nattribute vec4 aSprite;\nuniform vec2 uSize;\nvarying vec4 vSprite;\nvoid main() { vSprite = aSprite; gl_Position = vec4(aPos / uSize * 2.0 - 1.0, -0.99, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vSprite;\nuniform sampler2D uSkin;\nvoid main() {\n  vec4 c = texture2D(uSkin, vSprite.xy) * vSprite.z;\n  gl_FragColor = vec4(c.rgb, c.a * vSprite.w);\n}\n"]},"face":{"count":540,"stride":10,"at":0,"base":[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],"bones":[10,151,9,8,168,6,197,195,5,4,1,234,454,127,356,93,323,116,345,117,346,118,347,50,280,21,251,54,284,103,332,67,297,109,338,162,389],"skinAt":21600,"skinCount":2988,"allAt":27576,"allCount":2694},"masks":[{"id":"none","name":"Без маски"},{"id":"crown","name":"Корона","skin":"crown","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":30024,"furAt":30024,"furCount":0}],"verticesAt":32964,"verticesCount":5767,"indexAt":171372,"indexCount":30024},{"id":"glasses","name":"Очки","skin":"glasses","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":231420,"verticesCount":2249,"indexAt":285396,"indexCount":11808},{"id":"hearts","name":"Сердечки","skin":"hearts","mouth":"heart","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":309012,"verticesCount":2249,"indexAt":362988,"indexCount":11808},{"id":"clown","name":"Клоун","skin":"clown","mouth":"confetti","partFur":1,"parts":[{"joint":"head","anchor":-1,"fur":1,"isClear":false,"plainAt":0,"plainCount":4608,"furAt":4608,"furCount":40128},{"joint":"head","anchor":1,"fur":1,"isClear":false,"plainAt":44736,"plainCount":2304,"furAt":47040,"furCount":0}],"verticesAt":386604,"verticesCount":9393,"indexAt":612036,"indexCount":47040},{"id":"flowers","name":"Венок","skin":"flowers","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":58944,"furAt":58944,"furCount":0}],"verticesAt":706116,"verticesCount":12622,"indexAt":1009044,"indexCount":58944},{"id":"candy","name":"Конфетки","skin":"candy","mouth":"candy","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":24864,"furAt":24864,"furCount":0}],"verticesAt":1126932,"verticesCount":4692,"indexAt":1239540,"indexCount":24864},{"id":"cat","name":"Котик","skin":"cat","fur":0.85,"warp":[[[33,133],2.9,0.16],[[362,263],2.9,0.16]],"parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1289268,"verticesCount":2607,"indexAt":1351836,"indexCount":13800},{"id":"bunny","name":"Зайка","skin":"bunny","fur":0.75,"warp":[[[33,133],2.9,0.2],[[362,263],2.9,0.2]],"parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608},{"joint":"head","anchor":164,"fur":0,"isClear":false,"plainAt":13800,"plainCount":2688,"furAt":16488,"furCount":0}],"verticesAt":1379436,"verticesCount":3129,"indexAt":1454532,"indexCount":16488},{"id":"stars","name":"Звёзды","skin":"stars","mouth":"star","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":20400,"furAt":20400,"furCount":0}],"verticesAt":1487508,"verticesCount":3814,"indexAt":1579044,"indexCount":20400},{"id":"dog","name":"Пёсик","skin":"dog","fur":0.85,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0.85,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5184},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":2016,"furAt":7200,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7200,"plainCount":0,"furAt":7200,"furCount":4608},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":11808,"plainCount":1176,"furAt":12984,"furCount":0}],"verticesAt":1619844,"verticesCount":2400,"indexAt":1677444,"indexCount":12984},{"id":"fox","name":"Лиса","skin":"fox","fur":0.95,"parts":[{"joint":"head","anchor":-1,"fur":0.8,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1703412,"verticesCount":2607,"indexAt":1765980,"indexCount":13800},{"id":"tiger","name":"Тигр","skin":"tiger","fur":0.8,"parts":[{"joint":"head","anchor":-1,"fur":0.65,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1793580,"verticesCount":2607,"indexAt":1856148,"indexCount":13800},{"id":"panda","name":"Панда","skin":"panda","fur":0.8,"warp":[[[33,133],2.8,0.15],[[362,263],2.8,0.15]],"parts":[{"joint":"head","anchor":-1,"fur":0.7,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":4608},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":4608,"plainCount":2016,"furAt":6624,"furCount":0},{"joint":"head","anchor":164,"fur":0.4,"isClear":false,"plainAt":6624,"plainCount":0,"furAt":6624,"furCount":4608}],"verticesAt":1883748,"verticesCount":2075,"indexAt":1933548,"indexCount":11232},{"id":"unicorn","name":"Единорог","skin":"unicorn","fur":0.6,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":14400,"furAt":14400,"furCount":0},{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":14400,"plainCount":0,"furAt":14400,"furCount":5376},{"joint":"head","anchor":-1,"fur":0.9,"isClear":false,"plainAt":19776,"plainCount":0,"furAt":19776,"furCount":17280},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":37056,"plainCount":4704,"furAt":41760,"furCount":0}],"verticesAt":1956012,"verticesCount":7688,"indexAt":2140524,"indexCount":41760},{"id":"demon","name":"Демон","skin":"demon","mouth":"fire","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":12672,"furAt":12672,"furCount":0}],"verticesAt":2224044,"verticesCount":2250,"indexAt":2278044,"indexCount":12672},{"id":"angel","name":"Ангел","skin":"angel","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":5184,"furAt":5184,"furCount":0},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":15552,"furAt":20736,"furCount":0}],"verticesAt":2303388,"verticesCount":4225,"indexAt":2404788,"indexCount":20736},{"id":"skull","name":"Сладкий череп","skin":"skull","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":55968,"furAt":55968,"furCount":0}],"verticesAt":2446260,"verticesCount":12089,"indexAt":2736396,"indexCount":55968},{"id":"robot","name":"Робот","skin":"robot","metal":true,"mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":3936,"furAt":3936,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":3936,"plainCount":11520,"furAt":15456,"furCount":0}],"verticesAt":2848332,"verticesCount":2960,"indexAt":2919372,"indexCount":15456},{"id":"alien","name":"Пришелец","skin":"alien","mouth":"bubble","warp":[[[33,133],4,0.42],[[362,263],4,0.42],[[152],6.5,-0.3]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":4992,"furAt":4992,"furCount":0}],"verticesAt":2950284,"verticesCount":956,"indexAt":2973228,"indexCount":4992},{"id":"santa","name":"Дед Мороз","skin":"santa","mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":12144},{"joint":"jaw","anchor":152,"fur":1.1,"isClear":false,"plainAt":12144,"plainCount":0,"furAt":12144,"furCount":3456},{"joint":"head","anchor":164,"fur":0.8,"isClear":false,"plainAt":15600,"plainCount":0,"furAt":15600,"furCount":2160}],"verticesAt":2983212,"verticesCount":3244,"indexAt":3061068,"indexCount":17760},{"id":"deer","name":"Олень","skin":"deer","fur":0.75,"mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":6912,"furAt":12288,"furCount":0},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":12288,"plainCount":2304,"furAt":14592,"furCount":0}],"verticesAt":3096588,"verticesCount":2771,"indexAt":3163092,"indexCount":14592},{"id":"cats_dogs","name":"Котик + пёсик","pair":["cat","dog"]},{"id":"heaven_hell","name":"Ангел + демон","pair":["angel","demon"]},{"id":"eyes","name":"Большие глаза","warp":[[[33,133],4.2,0.55],[[362,263],4.2,0.55],[[13,14,61,291],4,-0.35]]},{"id":"smile","name":"Большой рот","warp":[[[13,14,61,291],6.6,0.6],[[33,133],3.4,-0.35],[[362,263],3.4,-0.35]]}]}
++{"shaders":{"frame":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nuniform vec4 uWarp[12];\nvoid main() {\n  vec2 p = vUv * uSize;\n  for (int i = 0; i < 12; i++) {\n    vec4 w = uWarp[i];\n    if (w.z > 0.0) {\n      vec2 d = p - w.xy;\n      float f = max(0.0, 1.0 - dot(d, d) / (w.z * w.z));\n      p -= d * w.w * f * f;\n    }\n  }\n  gl_FragColor = vec4(texture2D(uFrame, p / uSize).rgb, 0.0);\n}\n"],"post":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nfloat lum(vec4 c) { return dot(c.rgb, vec3(0.299, 0.587, 0.114)); }\nvoid main() {\n  vec2 e = 1.0 / uSize;\n  vec4 m = texture2D(uFrame, vUv);\n  vec4 a = texture2D(uFrame, vUv + e * vec2(-1.0, -1.0));\n  vec4 b = texture2D(uFrame, vUv + e * vec2(1.0, -1.0));\n  vec4 c = texture2D(uFrame, vUv + e * vec2(-1.0, 1.0));\n  vec4 d = texture2D(uFrame, vUv + e * vec2(1.0, 1.0));\n  if (m.a + a.a + b.a + c.a + d.a < 0.05) { gl_FragColor = vec4(m.rgb, 1.0); return; }\n  float la = lum(a), lb = lum(b), lc = lum(c), ld = lum(d), lm = lum(m);\n  vec2 dir = vec2(-((la + lb) - (lc + ld)), (la + lc) - (lb + ld));\n  float small = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((la + lb + lc + ld) * 0.03, 0.008));\n  dir = clamp(dir * small, -5.0, 5.0) * e;\n  vec3 near = 0.5 * (texture2D(uFrame, vUv - dir * 0.1667).rgb + texture2D(uFrame, vUv + dir * 0.1667).rgb);\n  vec3 far = near * 0.5 + 0.25 * (texture2D(uFrame, vUv - dir * 0.5).rgb + texture2D(uFrame, vUv + dir * 0.5).rgb);\n  float lf = dot(far, vec3(0.299, 0.587, 0.114));\n  float low = min(lm, min(min(la, lb), min(lc, ld))), high = max(lm, max(max(la, lb), max(lc, ld)));\n  gl_FragColor = vec4(lf < low || lf > high ? near : far, 1.0);\n}\n"],"face":["\nattribute vec3 aPos;\nattribute vec3 aNormal;\nattribute float aShade;\nattribute vec2 aUv;\nattribute vec4 aComb; // куда лежит мех и какой он длины\nattribute float aEdge;\nuniform mat3 uTurn;\nuniform float uScale, uShell, uFur;\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  float up = uShell * uFur * uScale * aComb.w;\n  vec3 p = aPos + aNormal * up * 0.8 + uTurn * aComb.xyz * up * uShell;\n  vUv = aUv;\n  vNormal = aNormal;\n  vShade = aShade;\n  vEdge = aEdge;\n  vLong = min(1.0, aComb.w);\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\nuniform sampler2D uSkin, uNoise, uFrame;\nuniform vec2 uSize;\nuniform float uShell, uFur, uAlpha, uMetal, uFaceLum, uDense;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec4 s = texture2D(uSkin, vUv);\n  vec3 c = s.rgb / max(s.a, 0.004);\n  vec3 n = normalize(vNormal);\n  float a = s.a * uAlpha;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vUv * uDense);\n    a *= 1.0 - smoothstep(1.0, 2.0, vEdge + (1.0 - hair.r) * 0.4);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r * (0.55 + 0.45 * s.a));\n    // у короткого меха глубины почти нет: иначе у носа и губ рябит\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), 0.25 + 0.75 * vLong) * key(n) * 1.06 * mix(1.0, vShade, 0.8);\n  } else {\n    a *= 1.0 - smoothstep(0.0, 1.0, vEdge);\n    float l = dot(texture2D(uFrame, gl_FragCoord.xy / uSize).rgb, vec3(0.299, 0.587, 0.114));\n    float skin = clamp(l / max(uFaceLum, 0.05), 0.3, 1.45);\n    if (uMetal > 0.5) c = metal(c, n) * mix(1.0, vShade, 0.5) + vec3(0.6) * pow(max(dot(n, vec3(-0.34, 0.68, 0.65)), 0.0), 40.0);\n    else c = c * mix(vShade, skin, 0.7) * mix(1.0, key(n), 0.45) + vec3(0.12) * smoothstep(1.15, 1.45, skin);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * uTint, 1.0) * a, a);\n}\n"],"part":["\nattribute vec3 aPos;\nattribute vec4 aNormal; // w — светится\nattribute vec4 aColor;\nattribute vec4 aMat; // блик, металл, мех, болтается\nuniform mat3 uMove, uTurn;\nuniform vec3 uAt, uSwing;\nuniform float uScale, uShell, uFur;\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  vec3 n = uTurn * (aNormal.xyz * 2.0 - 1.0);\n  float up = uShell * uFur * uScale * aMat.z;\n  vec3 p = uMove * aPos + uAt + uSwing * aMat.w + n * up + vec3(0.0, -0.4, 0.0) * up * uShell;\n  vColor = aColor;\n  vNormal = n;\n  vMat = vec4(aMat.xyz, aNormal.w);\n  vCloth = aPos;\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\nuniform sampler2D uNoise;\nuniform float uShell, uFur, uAlpha;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec3 n = normalize(vNormal);\n  if (n.z < 0.0) n = -n;\n  vec3 c = vColor.rgb;\n  float a = vColor.a * uAlpha;\n  float glow = vMat.w;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vec2(vCloth.x + vCloth.z * 0.6, vCloth.y + vCloth.z * 0.35) * 0.085);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r);\n    float rough = 0.25 + 0.75 * smoothstep(0.2, 0.8, vMat.z);\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), rough) * key(n) * 1.08;\n  } else {\n    vec3 lit = mix(c * key(n), metal(c, n), vMat.y);\n    float s = max(dot(reflect(vec3(0.34, -0.68, -0.65), n), vec3(0.0, 0.0, 1.0)), 0.0);\n    lit += vec3(1.0) * vMat.x * (pow(s, 6.0 + 60.0 * vMat.x) * 0.85 + 0.1 * pow(1.0 - n.z, 3.0));\n    c = mix(lit, mix(c, vec3(1.0), 0.55 * n.z * n.z * n.z) * (0.86 + 0.3 * n.z), glow);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * mix(uTint, vec3(1.0), glow), 1.0) * a, a);\n}\n"],"spark":["\nattribute vec2 aPos;\nattribute vec4 aSprite;\nuniform vec2 uSize;\nvarying vec4 vSprite;\nvoid main() { vSprite = aSprite; gl_Position = vec4(aPos / uSize * 2.0 - 1.0, -0.99, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vSprite;\nuniform sampler2D uSkin;\nvoid main() {\n  vec4 c = texture2D(uSkin, vSprite.xy) * vSprite.z;\n  gl_FragColor = vec4(c.rgb, c.a * vSprite.w);\n}\n"]},"face":{"count":540,"stride":10,"at":0,"base":[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],"bones":[10,151,9,8,168,6,197,195,5,4,1,234,454,127,356,93,323,116,345,117,346,118,347,50,280,21,251,54,284,103,332,67,297,109,338,162,389],"skinAt":21600,"skinCount":2988,"allAt":27576,"allCount":2694},"masks":[{"id":"none","name":"Без маски"},{"id":"crown","name":"Корона","skin":"crown","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":30024,"furAt":30024,"furCount":0}],"verticesAt":32964,"verticesCount":5767,"indexAt":171372,"indexCount":30024},{"id":"glasses","name":"Очки","skin":"glasses","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":231420,"verticesCount":2249,"indexAt":285396,"indexCount":11808},{"id":"hearts","name":"Сердечки","skin":"hearts","mouth":"heart","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":309012,"verticesCount":2249,"indexAt":362988,"indexCount":11808},{"id":"clown","name":"Клоун","skin":"clown","mouth":"confetti","partFur":1,"parts":[{"joint":"head","anchor":-1,"fur":1,"isClear":false,"plainAt":0,"plainCount":4608,"furAt":4608,"furCount":40128},{"joint":"head","anchor":1,"fur":1,"isClear":false,"plainAt":44736,"plainCount":2304,"furAt":47040,"furCount":0}],"verticesAt":386604,"verticesCount":9393,"indexAt":612036,"indexCount":47040},{"id":"flowers","name":"Венок","skin":"flowers","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":58944,"furAt":58944,"furCount":0}],"verticesAt":706116,"verticesCount":12622,"indexAt":1009044,"indexCount":58944},{"id":"candy","name":"Конфетки","skin":"candy","mouth":"candy","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":24864,"furAt":24864,"furCount":0}],"verticesAt":1126932,"verticesCount":4692,"indexAt":1239540,"indexCount":24864},{"id":"cat","name":"Котик","skin":"cat","fur":0.85,"warp":[[[33,133],2.9,0.16],[[362,263],2.9,0.16]],"parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1289268,"verticesCount":2607,"indexAt":1351836,"indexCount":13800},{"id":"bunny","name":"Зайка","skin":"bunny","fur":0.75,"warp":[[[33,133],2.9,0.2],[[362,263],2.9,0.2]],"parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608},{"joint":"head","anchor":164,"fur":0,"isClear":false,"plainAt":13800,"plainCount":2688,"furAt":16488,"furCount":0}],"verticesAt":1379436,"verticesCount":3129,"indexAt":1454532,"indexCount":16488},{"id":"stars","name":"Звёзды","skin":"stars","mouth":"star","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":20400,"furAt":20400,"furCount":0}],"verticesAt":1487508,"verticesCount":3814,"indexAt":1579044,"indexCount":20400},{"id":"dog","name":"Пёсик","skin":"dog","fur":0.85,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0.85,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5184},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":2016,"furAt":7200,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7200,"plainCount":0,"furAt":7200,"furCount":4608},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":11808,"plainCount":1176,"furAt":12984,"furCount":0}],"verticesAt":1619844,"verticesCount":2400,"indexAt":1677444,"indexCount":12984},{"id":"fox","name":"Лиса","skin":"fox","fur":0.95,"parts":[{"joint":"head","anchor":-1,"fur":0.8,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1703412,"verticesCount":2607,"indexAt":1765980,"indexCount":13800},{"id":"tiger","name":"Тигр","skin":"tiger","fur":0.8,"parts":[{"joint":"head","anchor":-1,"fur":0.65,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1793580,"verticesCount":2607,"indexAt":1856148,"indexCount":13800},{"id":"panda","name":"Панда","skin":"panda","fur":0.8,"warp":[[[33,133],2.8,0.15],[[362,263],2.8,0.15]],"parts":[{"joint":"head","anchor":-1,"fur":0.7,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":4608},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":4608,"plainCount":2016,"furAt":6624,"furCount":0},{"joint":"head","anchor":164,"fur":0.4,"isClear":false,"plainAt":6624,"plainCount":0,"furAt":6624,"furCount":4608}],"verticesAt":1883748,"verticesCount":2075,"indexAt":1933548,"indexCount":11232},{"id":"unicorn","name":"Единорог","skin":"unicorn","fur":0.6,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":14400,"furAt":14400,"furCount":0},{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":14400,"plainCount":0,"furAt":14400,"furCount":5376},{"joint":"head","anchor":-1,"fur":0.9,"isClear":false,"plainAt":19776,"plainCount":0,"furAt":19776,"furCount":17280},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":37056,"plainCount":4704,"furAt":41760,"furCount":0}],"verticesAt":1956012,"verticesCount":7688,"indexAt":2140524,"indexCount":41760},{"id":"demon","name":"Демон","skin":"demon","mouth":"fire","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":12672,"furAt":12672,"furCount":0}],"verticesAt":2224044,"verticesCount":2250,"indexAt":2278044,"indexCount":12672},{"id":"angel","name":"Ангел","skin":"angel","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":5184,"furAt":5184,"furCount":0},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":15552,"furAt":20736,"furCount":0}],"verticesAt":2303388,"verticesCount":4225,"indexAt":2404788,"indexCount":20736},{"id":"skull","name":"Сладкий череп","skin":"skull","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":55968,"furAt":55968,"furCount":0}],"verticesAt":2446260,"verticesCount":12089,"indexAt":2736396,"indexCount":55968},{"id":"robot","name":"Робот","skin":"robot","metal":true,"mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":3936,"furAt":3936,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":3936,"plainCount":11520,"furAt":15456,"furCount":0}],"verticesAt":2848332,"verticesCount":2960,"indexAt":2919372,"indexCount":15456},{"id":"alien","name":"Пришелец","skin":"alien","mouth":"bubble","warp":[[[33,133],4,0.42],[[362,263],4,0.42],[[152],6.5,-0.3]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":4992,"furAt":4992,"furCount":0}],"verticesAt":2950284,"verticesCount":956,"indexAt":2973228,"indexCount":4992},{"id":"santa","name":"Дед Мороз","skin":"santa","mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":12144},{"joint":"jaw","anchor":152,"fur":1.1,"isClear":false,"plainAt":12144,"plainCount":0,"furAt":12144,"furCount":3456},{"joint":"head","anchor":164,"fur":0.8,"isClear":false,"plainAt":15600,"plainCount":0,"furAt":15600,"furCount":2160}],"verticesAt":2983212,"verticesCount":3244,"indexAt":3061068,"indexCount":17760},{"id":"deer","name":"Олень","skin":"deer","fur":0.75,"mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":6912,"furAt":12288,"furCount":0},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":12288,"plainCount":2304,"furAt":14592,"furCount":0}],"verticesAt":3096588,"verticesCount":2771,"indexAt":3163092,"indexCount":14592},{"id":"cats_dogs","name":"Котик + пёсик","pair":["cat","dog"]},{"id":"heaven_hell","name":"Ангел + демон","pair":["angel","demon"]},{"id":"eyes","name":"Большие глаза","warp":[[[33,133],4.2,0.55],[[362,263],4.2,0.55],[[13,14,61,291],4,-0.35]]},{"id":"smile","name":"Большой рот","warp":[[[13,14,61,291],6.6,0.6],[[33,133],3.4,-0.35],[[362,263],3.4,-0.35]]}]}
 \ No newline at end of file
 diff --git a/TMessagesProj/src/main/assets/sladkiy_masks/noise.webp b/TMessagesProj/src/main/assets/sladkiy_masks/noise.webp
 new file mode 100644
@@ -125112,10 +125114,10 @@ index 00000000..6e36fb3f
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCallCamera.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCallCamera.java
 new file mode 100644
-index 00000000..e5728cf7
+index 00000000..c8fc4bda
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCallCamera.java
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,527 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Bitmap;
@@ -125259,7 +125261,7 @@ index 00000000..e5728cf7
 +        double now = SystemClock.elapsedRealtimeNanos() / 1e9;
 +        boolean lookPerson = back != 0 && !personBusy, lookFace = mask != 0 && !faceBusy;
 +        if (lookPerson || lookFace || back == BLUR) shrink(in, matrix, uw, uh, mask != 0 ? SMALL_FACE : SMALL);
-+        if (lookPerson || lookFace) analyse(lookPerson, lookFace, uw, uh, now);
++        if (lookPerson || lookFace) analyse(lookPerson, lookFace, now);
 +        if (back == BLUR) blur();
 +        else if (back != 0) loadBack(back);
 +        if (back != 0) uploadPerson();
@@ -125443,6 +125445,7 @@ index 00000000..e5728cf7
 +    private static DispatchQueue queue;
 +    private volatile boolean faceBusy, personBusy;
 +    private volatile SladkiyMaskEngine.Found found;
++    private final SladkiyMaskEngine.Finder finder = new SladkiyMaskEngine.Finder(); // только в queue
 +    private ByteBuffer pixels;
 +
 +    private Segmenter segmenter;                   // только в queue
@@ -125456,7 +125459,7 @@ index 00000000..e5728cf7
 +        return queue;
 +    }
 +
-+    private void analyse(boolean wantPerson, boolean wantFace, int uw, int uh, double now) {
++    private void analyse(boolean wantPerson, boolean wantFace, double now) {
 +        int w = small.getWidth(), h = small.getHeight();
 +        if (pixels == null || pixels.capacity() != w * h * 4) pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
 +        pixels.clear();
@@ -125477,7 +125480,7 @@ index 00000000..e5728cf7
 +                personBusy = personBusy && !wantPerson;
 +            }
 +            try {
-+                if (wantFace) found = SladkiyMaskEngine.find(b, uw, uh, now);
++                if (wantFace) found = finder.find(b, now);
 +            } catch (Throwable e) {
 +                FileLog.e(e);
 +            } finally {
@@ -125897,10 +125900,10 @@ index 00000000..3f62377b
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCamera.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCamera.java
 new file mode 100644
-index 00000000..dcaf6509
+index 00000000..93303c8b
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyCamera.java
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,361 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Bitmap;
@@ -125918,6 +125921,7 @@ index 00000000..dcaf6509
 +import java.nio.ByteBuffer;
 +import java.nio.ByteOrder;
 +import java.nio.FloatBuffer;
++import java.util.ArrayList;
 +
 +/**
 + * SladkiyGram 6.3: фильтры и маски камеры (фото и видео из вложений, кружки).
@@ -126093,12 +126097,14 @@ index 00000000..dcaf6509
 +     * Кадр уменьшается, лица на нём ищутся в фоне, а рисует {@link SladkiyMaskEngine}.
 +     */
 +    public static class GlOverlay {
-+        private static final int DETECT_SIDE = 480;
++        private static final int DETECT_AREA = 480 * 480;
 +
 +        private final boolean round;
 +        private SladkiyMaskEngine engine;
-+        private int program, frameTexture, smallTexture, frameBuffer;
-+        private int frameWidth, frameHeight, smallWidth, smallHeight;
++        private int program, smallTexture, frameBuffer, smallWidth, smallHeight;
++        /** Копия кадра для каждого размера: кружок рисуется и в видео, и на экран. Ширина, высота, текстура. */
++        private final ArrayList<int[]> frames = new ArrayList<>();
++        private final SladkiyMaskEngine.Finder finder = new SladkiyMaskEngine.Finder(); // только в faceQueue
 +        private boolean failed;
 +        private FloatBuffer corners;
 +        private ByteBuffer pixels;
@@ -126116,14 +126122,14 @@ index 00000000..dcaf6509
 +            try {
 +                if (engine == null) init();
 +                double time = SystemClock.elapsedRealtimeNanos() / 1e9;
-+                copyFrame(width, height);
-+                if (!busy) detect(width, height, time);
++                int frame = copyFrame(width, height);
++                if (!busy) detect(frame, width, height, time);
 +                SladkiyMaskEngine.Found fresh = found;
 +                if (fresh != null) {
 +                    found = null;
 +                    engine.update(fresh, width, height);
 +                }
-+                engine.render(mask, frameTexture, width, height, time, 0);
++                engine.render(mask, frame, width, height, time, 0);
 +            } catch (Throwable e) {
 +                FileLog.e(e);
 +                failed = true;
@@ -126144,21 +126150,36 @@ index 00000000..dcaf6509
 +            }
 +        }
 +
-+        private void copyFrame(int width, int height) {
++        private int copyFrame(int width, int height) {
 +            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frameTexture);
-+            if (width == frameWidth && height == frameHeight) {
++            for (int[] f : frames) {
++                if (f[0] != width || f[1] != height) continue;
++                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, f[2]);
 +                GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
-+            } else {
-+                GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, 0, 0, width, height, 0);
-+                frameWidth = width;
-+                frameHeight = height;
++                return f[2];
 +            }
++            if (frames.size() > 2) GLES20.glDeleteTextures(1, frames.remove(0), 2);
++            int[] f = {width, height, texture()};
++            frames.add(f);
++            GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, 0, 0, width, height, 0);
++            return f[2];
++        }
++
++        private static int texture() {
++            int[] id = new int[1];
++            GLES20.glGenTextures(1, id, 0);
++            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
++            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id[0]);
++            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
++            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
++            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
++            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
++            return id[0];
 +        }
 +
 +        /** Кадр → маленькая текстура → память → поиск лиц в фоне. */
-+        private void detect(int width, int height, double time) {
-+            float scale = Math.min(1f, DETECT_SIDE / (float) Math.max(width, height));
++        private void detect(int frame, int width, int height, double time) {
++            float scale = Math.min(1f, (float) Math.sqrt(DETECT_AREA / (double) (width * height)));
 +            int w = Math.max(2, Math.round(width * scale) & ~1), h = Math.max(2, Math.round(height * scale));
 +            if (w != smallWidth || h != smallHeight) {
 +                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, smallTexture);
@@ -126166,8 +126187,8 @@ index 00000000..dcaf6509
 +                pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
 +                smallWidth = w;
 +                smallHeight = h;
-+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frameTexture);
 +            }
++            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frame);
 +            GLES20.glDisable(GLES20.GL_BLEND);
 +            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frameBuffer);
 +            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, smallTexture, 0);
@@ -126189,7 +126210,7 @@ index 00000000..dcaf6509
 +                busy = true;
 +                faceQueue().postRunnable(() -> {
 +                    try {
-+                        found = SladkiyMaskEngine.find(b, width, height, time);
++                        found = finder.find(b, time);
 +                    } catch (Throwable e) {
 +                        FileLog.e(e);
 +                    } finally {
@@ -126216,18 +126237,8 @@ index 00000000..dcaf6509
 +            GLES20.glDeleteShader(f);
 +            GLES20.glUseProgram(program);
 +            GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "sTexture"), 0);
-+            int[] out = new int[2];
-+            GLES20.glGenTextures(2, out, 0);
-+            frameTexture = out[0];
-+            smallTexture = out[1];
-+            for (int texture : out) {
-+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
-+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-+                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-+            }
++            smallTexture = texture();
++            int[] out = new int[1];
 +            GLES20.glGenFramebuffers(1, out, 0);
 +            frameBuffer = out[0];
 +            corners = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -126239,9 +126250,11 @@ index 00000000..dcaf6509
 +            engine.release();
 +            engine = null;
 +            GLES20.glDeleteProgram(program);
-+            GLES20.glDeleteTextures(2, new int[]{frameTexture, smallTexture}, 0);
++            GLES20.glDeleteTextures(1, new int[]{smallTexture}, 0);
++            for (int[] f : frames) GLES20.glDeleteTextures(1, f, 2);
++            frames.clear();
 +            GLES20.glDeleteFramebuffers(1, new int[]{frameBuffer}, 0);
-+            frameWidth = frameHeight = smallWidth = smallHeight = 0;
++            smallWidth = smallHeight = 0;
 +        }
 +
 +        private static int shader(int type, String src) {
@@ -133523,10 +133536,10 @@ index 00000000..ebcbf3dd
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMaskEngine.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMaskEngine.java
 new file mode 100644
-index 00000000..d5d55805
+index 00000000..73bdebf1
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyMaskEngine.java
-@@ -0,0 +1,1097 @@
+@@ -0,0 +1,1288 @@
 +package org.telegram.messenger;
 +
 +import android.content.res.AssetManager;
@@ -133565,13 +133578,12 @@ index 00000000..d5d55805
 +import java.util.ArrayList;
 +import java.util.Collections;
 +import java.util.HashMap;
-+import java.util.List;
 +
 +/**
-+ * SladkiyGram 9.1: движок масок — мех, краска и объёмные детали поверх лица, до двух лиц в кадре.
++ * SladkiyGram 9.1: движок масок — мех, краска и объёмные детали поверх лица, до четырёх лиц в кадре.
 + * Точки лица ищет ML Kit на телефоне. Модели, рисунки и шейдеры лежат в assets/sladkiy_masks, их собирает
 + * sladkiy/art/masks/build.js. Та же логика в вебе — maskEngine.ts: меняешь одно, меняй и другое.
-+ * Живёт на GL-потоке своего рендерера, кроме {@link #find}.
++ * Живёт на GL-потоке своего рендерера, кроме {@link Finder}: он ищет лица в фоне.
 + */
 +public class SladkiyMaskEngine {
 +
@@ -133581,7 +133593,8 @@ index 00000000..d5d55805
 +    private static final float HAIR_DENSITY = 2.1f;
 +    private static final double KEEP = 0.35; // секунд держим маску, если лицо пропало
 +    private static final int UPPER_LIP = 13, LOWER_LIP = 14;
-+    private static final int ALL_WARPS = 32, MOST_SPARKS = 160;
++    private static final int ALL_WARPS = 48, MOST_SPARKS = 160, MOST_FACES = 4;
++    private static final float MOST_SHIFT = 4; // сантиметры: дальше маску вперёд не бросаем
 +    private static final String[] ATTRIBUTES = {"aPos", "aNormal", "aShade", "aUv", "aComb", "aEdge", "aColor", "aMat", "aSprite"};
 +
 +    // ---------- данные ----------
@@ -133724,7 +133737,10 @@ index 00000000..d5d55805
 +
 +    // ---------- поиск лиц ----------
 +
-+    /** Что нашлось на кадре: по 468 точек x, y, z в пикселях кадра (y вниз) и сам уменьшенный кадр — по нему видно свет. */
++    /**
++     * Что нашлось на кадре: сам уменьшенный кадр (по нему видно свет) и по 468 точек x, y, z в его же пикселях, y вниз.
++     * Размера настоящего кадра тут нет нарочно: кружок рисуется сразу в видео и на экран, и размеры у них разные.
++     */
 +    public static class Found {
 +        final ArrayList<float[]> faces = new ArrayList<>();
 +        int[] pixels;
@@ -133734,32 +133750,147 @@ index 00000000..d5d55805
 +
 +    private static FaceMeshDetector detector;
 +
-+    /** Небыстро, звать из фонового потока. frameWidth и frameHeight — размер настоящего кадра. */
-+    public static synchronized Found find(Bitmap small, int frameWidth, int frameHeight, double time) throws Exception {
++    /** Сетки лиц на картинке, в её пикселях. */
++    private static synchronized ArrayList<float[]> mesh(Bitmap b) throws Exception {
 +        if (detector == null) {
 +            detector = FaceMeshDetection.getClient(new FaceMeshDetectorOptions.Builder().setUseCase(FaceMeshDetectorOptions.FACE_MESH).build());
 +        }
-+        Found found = new Found();
-+        found.width = small.getWidth();
-+        found.height = small.getHeight();
-+        found.time = time;
-+        float kx = frameWidth / (float) found.width, ky = frameHeight / (float) found.height;
-+        List<FaceMesh> meshes = Tasks.await(detector.process(InputImage.fromBitmap(small, 0)));
-+        for (FaceMesh mesh : meshes) {
++        ArrayList<float[]> out = new ArrayList<>();
++        for (FaceMesh mesh : Tasks.await(detector.process(InputImage.fromBitmap(b, 0)))) {
 +            float[] points = new float[POINTS * 3];
 +            for (FaceMeshPoint p : mesh.getAllPoints()) {
 +                int i = p.getIndex() * 3;
 +                if (i >= points.length) continue;
 +                PointF3D at = p.getPosition();
-+                points[i] = at.getX() * kx;
-+                points[i + 1] = at.getY() * ky;
-+                points[i + 2] = at.getZ() * kx;
++                points[i] = at.getX();
++                points[i + 1] = at.getY();
++                points[i + 2] = at.getZ();
 +            }
-+            found.faces.add(points);
++            out.add(points);
 +        }
-+        found.pixels = new int[found.width * found.height];
-+        small.getPixels(found.pixels, 0, found.width, 0, 0, found.width, found.height);
-+        return found;
++        return out;
++    }
++
++    /**
++     * Ищет лица кадр за кадром, свой у каждой камеры. ML Kit отдаёт за раз не больше двух лиц, мелких и лежащих на боку не видит,
++     * поэтому остальных ищем в вырезках: там, где они были только что, и по очереди в кусках кадра. Небыстро, звать из фонового потока.
++     */
++    public static class Finder {
++        private static final float TILE = 0.6f;
++        private static final float[][] TILES = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {0.5f, 0.5f}};
++        private static final int[] TURNS = {90, 270, 180};
++
++        private final ArrayList<float[]> known = new ArrayList<>(); // лица прошлого раза: центр и размер в долях кадра
++        private final ArrayList<float[]> maybe = new ArrayList<>(); // похоже на лицо, в следующий раз проверим
++        private int turn, tile, turned;
++        private double lastLook;
++
++        public Found find(Bitmap small, double time) throws Exception {
++            ArrayList<float[]> faces = new ArrayList<>();
++            look(small, 0, 0, small.getWidth(), small.getHeight(), turn, faces);
++            for (float[] place : known) lookNear(small, place, faces);
++            for (float[] place : maybe) lookNear(small, place, faces);
++            maybe.clear();
++            if (faces.size() < MOST_FACES && (faces.isEmpty() || time - lastLook > (faces.size() > 1 ? 0.25 : 0.5))) {
++                lastLook = time;
++                ArrayList<float[]> more = new ArrayList<>(faces);
++                if (faces.isEmpty() && (tile & 1) == 1) { // телефон или человек лежит на боку
++                    int next = (turn + TURNS[turned++ % TURNS.length]) % 360;
++                    look(small, 0, 0, small.getWidth(), small.getHeight(), next, more);
++                    if (!more.isEmpty()) turn = next;
++                } else {
++                    lookTile(small, TILES[tile / 2 % TILES.length], more);
++                }
++                tile += faces.isEmpty() ? 1 : 2;
++                for (int i = faces.size(); i < more.size(); i++) maybe.add(place(more.get(i), small));
++            }
++            known.clear();
++            for (float[] points : faces) known.add(place(points, small));
++            return found(small, faces, time);
++        }
++
++        /** Одно фото: смотрим сразу везде. */
++        public static Found findAll(Bitmap small) throws Exception {
++            Finder f = new Finder();
++            ArrayList<float[]> faces = new ArrayList<>();
++            for (int i = 0; i < 4 && faces.isEmpty(); i++) {
++                f.turn = i == 0 ? 0 : TURNS[i - 1];
++                look(small, 0, 0, small.getWidth(), small.getHeight(), f.turn, faces);
++                ArrayList<float[]> more = new ArrayList<>(faces);
++                for (float[] tile : TILES) f.lookTile(small, tile, more);
++                for (int n = faces.size(); n < more.size(); n++) f.maybe.add(place(more.get(n), small));
++                for (float[] place : f.maybe) f.lookNear(small, place, faces);
++                f.maybe.clear();
++            }
++            return found(small, faces, 1);
++        }
++
++        private static Found found(Bitmap small, ArrayList<float[]> faces, double time) {
++            Found found = new Found();
++            found.width = small.getWidth();
++            found.height = small.getHeight();
++            found.time = time;
++            found.faces.addAll(faces);
++            found.pixels = new int[found.width * found.height];
++            small.getPixels(found.pixels, 0, found.width, 0, 0, found.width, found.height);
++            return found;
++        }
++
++        private void lookTile(Bitmap b, float[] tile, ArrayList<float[]> out) throws Exception {
++            int w = Math.round(b.getWidth() * TILE), h = Math.round(b.getHeight() * TILE);
++            look(b, Math.round((b.getWidth() - w) * tile[0]), Math.round((b.getHeight() - h) * tile[1]), w, h, turn, out);
++        }
++
++        /** Вырезка вокруг места, где лицо было только что. Уже нашли его и так — не смотрим. */
++        private void lookNear(Bitmap b, float[] place, ArrayList<float[]> faces) throws Exception {
++            if (faces.size() >= MOST_FACES || has(faces, place, b)) return;
++            int x = Math.round(place[0] * b.getWidth()), y = Math.round(place[1] * b.getHeight());
++            int half = Math.max(48, Math.round(place[2] * b.getWidth() * 1.1f));
++            int left = Math.max(0, x - half), top = Math.max(0, y - half), right = Math.min(b.getWidth(), x + half), bottom = Math.min(b.getHeight(), y + half);
++            if (right - left < 40 || bottom - top < 40) return;
++            look(b, left, top, right - left, bottom - top, turn, faces);
++        }
++
++        private static void look(Bitmap b, int x, int y, int w, int h, int turn, ArrayList<float[]> out) throws Exception {
++            Matrix m = null;
++            if (turn != 0) {
++                m = new Matrix();
++                m.setRotate(turn);
++            }
++            Bitmap part = Bitmap.createBitmap(b, x, y, w, h, m, true);
++            try {
++                for (float[] points : mesh(part)) {
++                    for (int i = 0; i < points.length; i += 3) {
++                        float u = points[i], v = points[i + 1];
++                        points[i] = x + (turn == 90 ? v : turn == 180 ? w - u : turn == 270 ? w - v : u);
++                        points[i + 1] = y + (turn == 90 ? h - u : turn == 180 ? h - v : turn == 270 ? u : v);
++                    }
++                    if (out.size() < MOST_FACES && !has(out, place(points, b), b)) out.add(points);
++                }
++            } finally {
++                if (part != b) part.recycle();
++            }
++        }
++
++        private static boolean has(ArrayList<float[]> faces, float[] place, Bitmap b) {
++            for (float[] points : faces) {
++                float[] other = place(points, b);
++                double far = Math.hypot((other[0] - place[0]) * b.getWidth(), (other[1] - place[1]) * b.getHeight());
++                if (far < Math.max(other[2], place[2]) * b.getWidth() * 0.5f) return true;
++            }
++            return false;
++        }
++
++        private static float[] place(float[] points, Bitmap b) {
++            float left = Float.MAX_VALUE, top = Float.MAX_VALUE, right = -Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
++            for (int i = 0; i < points.length; i += 3) {
++                left = Math.min(left, points[i]);
++                right = Math.max(right, points[i]);
++                top = Math.min(top, points[i + 1]);
++                bottom = Math.max(bottom, points[i + 1]);
++            }
++            return new float[]{(left + right) / 2 / b.getWidth(), (top + bottom) / 2 / b.getHeight(), Math.max(right - left, bottom - top) / b.getWidth()};
++        }
 +    }
 +
 +    // ---------- лицо ----------
@@ -133786,9 +133917,29 @@ index 00000000..d5d55805
 +        private boolean hasTop;
 +        float scale, light = 0.5f, open, alpha, sparkDebt;
 +        double seen;
++        /** Место в компании: у парных масок по нему решаем, кому какая. */
++        final int seat;
 +
-+        Face() {
++        Face(int seat) {
++            this.seat = seat;
 +            java.util.Arrays.fill(shade, 1);
++        }
++
++        /** Тот же кадр в другом размере. */
++        void resize(float kx, float ky) {
++            for (int i = 0; i < raw.length; i += 3) {
++                raw[i] *= kx;
++                raw[i + 1] *= ky;
++                raw[i + 2] *= kx;
++            }
++            for (float[] p : new float[][]{at, lastAt, top}) {
++                p[0] *= kx;
++                p[1] *= ky;
++                p[2] *= kx;
++            }
++            drift[0] *= kx;
++            drift[1] *= ky;
++            scale *= kx;
 +        }
 +
 +        float canon(int i, int axis) {
@@ -133800,12 +133951,14 @@ index 00000000..d5d55805
 +            for (int k = 0; k < 3; k++) out[k] = (turn[k] * x + turn[k + 3] * y + turn[k + 6] * z) * scale + at[k];
 +        }
 +
-+        void update(float[] points, int width, int height, Found found) {
++        /** jump — лицо перескочило: прошлое место больше ничего не значит. */
++        void update(float[] points, float kx, float ky, int height, Found found, boolean jump) {
 +            double time = found.time;
-+            boolean isNew = scale == 0 || time - seen > KEEP;
++            boolean isNew = scale == 0 || jump || time - seen > KEEP;
++            if (isNew) hasTop = false;
 +            float dt = (float) Math.max(0.001, time - seen);
 +            for (int i = 0; i < POINTS * 3; i += 3) {
-+                float x = points[i], y = height - points[i + 1], z = -points[i + 2];
++                float x = points[i] * kx, y = height - points[i + 1] * ky, z = -points[i + 2] * kx;
 +                // мелкую дрожь сглаживаем, быстрое движение пропускаем сразу
 +                float far = isNew ? 9 : (float) Math.hypot(x - raw[i], y - raw[i + 1]) / scale;
 +                float k = isNew ? 1 : clamp(0.35f + far * 2.2f, 0, 1);
@@ -133817,7 +133970,7 @@ index 00000000..d5d55805
 +            boolean calmNow = isNew || dt > 0.3f;
 +            for (int k = 0; k < 2; k++) drift[k] = calmNow ? 0 : drift[k] + ((at[k] - lastAt[k]) / dt - drift[k]) * 0.5f;
 +            System.arraycopy(at, 0, lastAt, 0, 3);
-+            readLight(points, width, height, found, isNew);
++            readLight(points, found, isNew);
 +            float dx = raw[UPPER_LIP * 3] - raw[LOWER_LIP * 3], dy = raw[UPPER_LIP * 3 + 1] - raw[LOWER_LIP * 3 + 1], dz = raw[UPPER_LIP * 3 + 2] - raw[LOWER_LIP * 3 + 2];
 +            float gap = (float) Math.sqrt(dx * dx + dy * dy + dz * dz) / scale;
 +            open += (smooth(0.7f, 2.8f, gap) - open) * (isNew ? 1 : 0.6f);
@@ -133883,11 +134036,11 @@ index 00000000..d5d55805
 +            for (int k = 0; k < 3; k++) at[k] = (float) to[k] - point[k];
 +        }
 +
-+        private void readLight(float[] points, int width, int height, Found found, boolean isNew) {
++        private void readLight(float[] points, Found found, boolean isNew) {
 +            float red = 0, green = 0, blue = 0;
 +            for (int i = 0; i < POINTS; i++) {
-+                int x = (int) clamp(Math.round(points[i * 3] / width * found.width), 0, found.width - 1);
-+                int y = (int) clamp(Math.round(points[i * 3 + 1] / height * found.height), 0, found.height - 1);
++                int x = (int) clamp(Math.round(points[i * 3]), 0, found.width - 1);
++                int y = (int) clamp(Math.round(points[i * 3 + 1]), 0, found.height - 1);
 +                int p = found.pixels[y * found.width + x];
 +                float r = (p >> 16 & 255) / 255f, g = (p >> 8 & 255) / 255f, b = (p & 255) / 255f;
 +                red += r / POINTS;
@@ -133924,7 +134077,9 @@ index 00000000..d5d55805
 +
 +        /** Пока лицо ищется, кадр уходит вперёд: сдвигаем маску по скорости лица. */
 +        void aim(double time) {
-+            float late = clamp((float) (time - seen), 0, 0.09f);
++            float late = clamp((float) (time - seen), 0, 0.12f);
++            float far = (float) Math.hypot(drift[0], drift[1]) * late, most = MOST_SHIFT * scale;
++            if (far > most) late *= most / far;
 +            shift[0] = drift[0] * late;
 +            shift[1] = drift[1] * late;
 +            at[0] = lastAt[0] + shift[0];
@@ -134130,14 +134285,16 @@ index 00000000..d5d55805
 +    private final Program frame, post, skin, part, spark;
 +    private final HashMap<String, Integer> textures = new HashMap<>();
 +    private final HashMap<String, int[]> models = new HashMap<>();
-+    private final ArrayList<Face> faces = new ArrayList<>();
++    private final ArrayList<Face> faces = new ArrayList<>(), byDistance = new ArrayList<>();
 +    private final ArrayList<Spark> sparks = new ArrayList<>();
 +    private final FloatBuffer live, sparkData = floats(MOST_SPARKS * 36);
 +    private final float[] warps = new float[ALL_WARPS], move = new float[9], place = new float[3];
 +    private int warpCount;
 +    private final int quad, restBuffer, liveBuffer, skinBuffer, allBuffer, sparkBuffer, solid;
 +    private int skullVertices, skullIndex, skullCount;
-+    private int canvasWidth, canvasHeight, canvasFrame, canvasColor, canvasDepth;
++    private final ArrayList<int[]> canvases = new ArrayList<>(); // ширина, высота, буфер, цвет, глубина
++    private int canvasFrame, canvasColor;
++    private int frameWidth, frameHeight; // в этом размере сейчас лежат лица и частицы
 +    private double lastTime;
 +    /** Фото: маска видна сразу целиком. */
 +    private boolean still;
@@ -134174,34 +134331,73 @@ index 00000000..d5d55805
 +        for (int id : textures.values()) GLES20.glDeleteTextures(1, new int[]{id}, 0);
 +        for (int[] ids : models.values()) GLES20.glDeleteBuffers(2, ids, 0);
 +        GLES20.glDeleteBuffers(8, new int[]{quad, restBuffer, liveBuffer, skinBuffer, allBuffer, sparkBuffer, skullVertices, skullIndex}, 0);
-+        GLES20.glDeleteTextures(2, new int[]{solid, canvasColor}, 0);
-+        GLES20.glDeleteRenderbuffers(1, new int[]{canvasDepth}, 0);
-+        GLES20.glDeleteFramebuffers(1, new int[]{canvasFrame}, 0);
++        GLES20.glDeleteTextures(1, new int[]{solid}, 0);
++        while (!canvases.isEmpty()) dropCanvas();
 +        for (Program p : new Program[]{frame, post, skin, part, spark}) GLES20.glDeleteProgram(p.id);
 +    }
 +
 +    /** Новые точки лиц. Узнаём лицо по месту: у каждого в паре остаётся его маска. */
 +    public void update(Found found, int width, int height) {
++        size(width, height);
++        float kx = width / (float) found.width, ky = height / (float) found.height;
 +        ArrayList<Face> free = new ArrayList<>(faces);
-+        for (int n = 0; n < Math.min(2, found.faces.size()); n++) {
-+            float[] points = found.faces.get(n);
-+            float x = points[3], y = height - points[4], best = Float.MAX_VALUE;
++        ArrayList<float[]> fresh = new ArrayList<>(found.faces);
++        // сначала самые близкие пары: лица рядом не должны меняться масками
++        while (!free.isEmpty() && !fresh.isEmpty()) {
++            float best = Float.MAX_VALUE;
 +            Face face = null;
++            float[] points = null;
 +            for (Face f : free) {
-+                float far = (float) Math.hypot(f.raw[3] - x, f.raw[4] - y) / (f.scale == 0 ? 1 : f.scale);
-+                if (far < best) {
-+                    best = far;
-+                    face = f;
++                for (float[] p : fresh) {
++                    float far = (float) Math.hypot(f.raw[3] - p[3] * kx, f.raw[4] - (height - p[4] * ky)) / f.scale;
++                    if (far < best) {
++                        best = far;
++                        face = f;
++                        points = p;
++                    }
 +                }
 +            }
-+            if (face != null && best >= 22 && found.faces.size() > 1) face = null;
-+            if (face != null) free.remove(face);
-+            else {
-+                if (faces.size() > 1) return;
-+                faces.add(face = new Face());
-+            }
-+            face.update(points, width, height, found);
++            if (face == null) break;
++            boolean jump = best > 12 + 80 * clamp((float) (found.time - face.seen), 0, 0.3f); // так быстро головой не двигают
++            if (jump && (faces.size() > 1 || found.faces.size() > 1)) break;
++            free.remove(face);
++            fresh.remove(points);
++            face.update(points, kx, ky, height, found, jump);
 +        }
++        for (float[] points : fresh) {
++            if (faces.size() >= MOST_FACES) return;
++            int seat = 0;
++            for (int i = 0; i < faces.size(); i++) {
++                if (faces.get(i).seat != seat) continue;
++                seat++;
++                i = -1;
++            }
++            Face face = new Face(seat);
++            faces.add(face);
++            face.update(points, kx, ky, height, found, true);
++        }
++    }
++
++    /** Кружок рисуется дважды: в видео и на экран, и размеры у них разные. Переводим лица и частицы в размер этого кадра. */
++    private void size(int width, int height) {
++        if (width == frameWidth && height == frameHeight) return;
++        if (frameWidth > 0) {
++            float kx = width / (float) frameWidth, ky = height / (float) frameHeight;
++            if (kx > ky * 1.5f || ky > kx * 1.5f) { // кадр повернули: это уже другая картинка
++                faces.clear();
++                sparks.clear();
++            }
++            for (Face f : faces) f.resize(kx, ky);
++            for (Spark s : sparks) {
++                s.x *= kx;
++                s.y *= ky;
++                s.vx *= kx;
++                s.vy *= ky;
++                s.size *= kx;
++            }
++        }
++        frameWidth = width;
++        frameHeight = height;
 +    }
 +
 +    /** Одно фото: маска сразу целиком, а то, что летит изо рта, успело разлететься. */
@@ -134214,16 +134410,17 @@ index 00000000..d5d55805
 +
 +    /** Рисует кадр с масками. texture — кадр, верх картинки вверху; target — куда, 0 — на экран. */
 +    public void render(int index, int texture, int width, int height, double time, int target) {
++        size(width, height);
 +        float dt = clamp((float) (time - lastTime), 0.001f, 0.05f);
 +        lastTime = time;
 +        step(index, time, dt);
 +        draw(index, texture, width, height, target);
 +    }
 +
-+    private Mask maskOf(int index, int face) {
++    private Mask maskOf(int index, Face face) {
 +        Mask mask = set.masks.get(index);
 +        if (mask.pair == null) return mask;
-+        for (Mask m : set.masks) if (m.id.equals(mask.pair[face % 2])) return m;
++        for (Mask m : set.masks) if (m.id.equals(mask.pair[face.seat % 2])) return m;
 +        return mask;
 +    }
 +
@@ -134238,7 +134435,7 @@ index 00000000..d5d55805
 +        for (int i = 0; i < faces.size(); i++) {
 +            Face face = faces.get(i);
 +            face.aim(time);
-+            for (Warp warp : maskOf(index, i).warps) {
++            for (Warp warp : maskOf(index, face).warps) {
 +                if (warpCount + 4 > ALL_WARPS) break;
 +                float x = 0, y = 0;
 +                for (int p : warp.points) {
@@ -134255,7 +134452,7 @@ index 00000000..d5d55805
 +        for (int i = 0; i < faces.size(); i++) {
 +            Face face = faces.get(i);
 +            face.prepare(dt);
-+            SparkKind kind = maskOf(index, i).mouth;
++            SparkKind kind = maskOf(index, face).mouth;
 +            if (kind != null) blow(face, kind, dt);
 +        }
 +        moveSparks(dt);
@@ -134289,11 +134486,10 @@ index 00000000..d5d55805
 +        full(frame, texture, width, height);
 +
 +        // дальнее лицо раньше: ближнее его закроет
-+        boolean swap = faces.size() > 1 && faces.get(0).scale > faces.get(1).scale;
-+        for (int i = 0; i < faces.size(); i++) {
-+            int n = swap ? 1 - i : i;
-+            drawFace(faces.get(n), maskOf(index, n), texture, width, height);
-+        }
++        byDistance.clear();
++        byDistance.addAll(faces);
++        Collections.sort(byDistance, (a, b) -> Float.compare(a.scale, b.scale));
++        for (Face face : byDistance) drawFace(face, maskOf(index, face), texture, width, height);
 +        drawSparks(width, height);
 +
 +        GLES20.glDisable(GLES20.GL_BLEND);
@@ -134472,7 +134668,7 @@ index 00000000..d5d55805
 +        int w = photo.getWidth(), h = photo.getHeight();
 +        float k = Math.min(1f, 960f / Math.max(w, h));
 +        Bitmap small = Bitmap.createScaledBitmap(photo, Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), true);
-+        Found found = find(small, w, h, 1);
++        Found found = Finder.findAll(small);
 +        if (small != photo) small.recycle();
 +        if (found.faces.isEmpty()) return;
 +
@@ -134593,31 +134789,39 @@ index 00000000..d5d55805
 +        return id[0];
 +    }
 +
++    /** Холсты держим для каждого размера: в кружке их два, и менять размер по два раза за кадр дорого. */
 +    private void resize(int width, int height) {
-+        if (canvasWidth == width && canvasHeight == height) return;
-+        int[] id = new int[1];
-+        if (canvasFrame == 0) {
-+            GLES20.glGenTextures(1, id, 0);
-+            canvasColor = id[0];
-+            GLES20.glGenRenderbuffers(1, id, 0);
-+            canvasDepth = id[0];
-+            GLES20.glGenFramebuffers(1, id, 0);
-+            canvasFrame = id[0];
++        int[] c = null;
++        for (int[] one : canvases) if (one[0] == width && one[1] == height) c = one;
++        if (c == null) {
++            if (canvases.size() > 2) dropCanvas();
++            c = new int[]{width, height, 0, 0, 0};
++            canvases.add(c);
++            GLES20.glGenFramebuffers(1, c, 2);
++            GLES20.glGenTextures(1, c, 3);
++            GLES20.glGenRenderbuffers(1, c, 4);
++            bind(0, c[3]);
++            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
++            filter(false, false);
++            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, c[4]);
++            GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, width, height);
++            GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, 0);
++            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, c[2]);
++            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, c[3], 0);
++            GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, c[4]);
++            if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE) {
++                throw new RuntimeException("маски: нет места под кадр " + width + "×" + height);
++            }
 +        }
-+        bind(0, canvasColor);
-+        GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null);
-+        filter(false, false);
-+        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, canvasDepth);
-+        GLES20.glRenderbufferStorage(GLES20.GL_RENDERBUFFER, GLES20.GL_DEPTH_COMPONENT16, width, height);
-+        GLES20.glBindRenderbuffer(GLES20.GL_RENDERBUFFER, 0);
-+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, canvasFrame);
-+        GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, canvasColor, 0);
-+        GLES20.glFramebufferRenderbuffer(GLES20.GL_FRAMEBUFFER, GLES20.GL_DEPTH_ATTACHMENT, GLES20.GL_RENDERBUFFER, canvasDepth);
-+        if (GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) != GLES20.GL_FRAMEBUFFER_COMPLETE) {
-+            throw new RuntimeException("маски: нет места под кадр " + width + "×" + height);
-+        }
-+        canvasWidth = width;
-+        canvasHeight = height;
++        canvasFrame = c[2];
++        canvasColor = c[3];
++    }
++
++    private void dropCanvas() {
++        int[] c = canvases.remove(0);
++        GLES20.glDeleteFramebuffers(1, c, 2);
++        GLES20.glDeleteTextures(1, c, 3);
++        GLES20.glDeleteRenderbuffers(1, c, 4);
 +    }
 +
 +    private static FloatBuffer floats(int count) {
@@ -189911,10 +190115,10 @@ index 00000000..c2bcecd6
 +}
 diff --git a/web/sladkiy-web.patch b/web/sladkiy-web.patch
 new file mode 100644
-index 00000000..04eedf23
+index 00000000..49bfc135
 --- /dev/null
 +++ b/web/sladkiy-web.patch
-@@ -0,0 +1,262099 @@
+@@ -0,0 +1,262112 @@
 +diff --git a/index.html b/index.html
 +index 16656ec..8ea7e46 100644
 +--- a/index.html
@@ -244050,11 +244254,11 @@ index 00000000..04eedf23
 +
 +diff --git a/public/sg-masks/masks.json b/public/sg-masks/masks.json
 +new file mode 100644
-+index 0000000..a59fe38
++index 0000000..d8fa401
 +--- /dev/null
 ++++ b/public/sg-masks/masks.json
 +@@ -0,0 +1 @@
-++{"shaders":{"frame":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nuniform vec4 uWarp[8];\nvoid main() {\n  vec2 p = vUv * uSize;\n  for (int i = 0; i < 8; i++) {\n    vec4 w = uWarp[i];\n    if (w.z > 0.0) {\n      vec2 d = p - w.xy;\n      float f = max(0.0, 1.0 - dot(d, d) / (w.z * w.z));\n      p -= d * w.w * f * f;\n    }\n  }\n  gl_FragColor = vec4(texture2D(uFrame, p / uSize).rgb, 0.0);\n}\n"],"post":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nfloat lum(vec4 c) { return dot(c.rgb, vec3(0.299, 0.587, 0.114)); }\nvoid main() {\n  vec2 e = 1.0 / uSize;\n  vec4 m = texture2D(uFrame, vUv);\n  vec4 a = texture2D(uFrame, vUv + e * vec2(-1.0, -1.0));\n  vec4 b = texture2D(uFrame, vUv + e * vec2(1.0, -1.0));\n  vec4 c = texture2D(uFrame, vUv + e * vec2(-1.0, 1.0));\n  vec4 d = texture2D(uFrame, vUv + e * vec2(1.0, 1.0));\n  if (m.a + a.a + b.a + c.a + d.a < 0.05) { gl_FragColor = vec4(m.rgb, 1.0); return; }\n  float la = lum(a), lb = lum(b), lc = lum(c), ld = lum(d), lm = lum(m);\n  vec2 dir = vec2(-((la + lb) - (lc + ld)), (la + lc) - (lb + ld));\n  float small = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((la + lb + lc + ld) * 0.03, 0.008));\n  dir = clamp(dir * small, -5.0, 5.0) * e;\n  vec3 near = 0.5 * (texture2D(uFrame, vUv - dir * 0.1667).rgb + texture2D(uFrame, vUv + dir * 0.1667).rgb);\n  vec3 far = near * 0.5 + 0.25 * (texture2D(uFrame, vUv - dir * 0.5).rgb + texture2D(uFrame, vUv + dir * 0.5).rgb);\n  float lf = dot(far, vec3(0.299, 0.587, 0.114));\n  float low = min(lm, min(min(la, lb), min(lc, ld))), high = max(lm, max(max(la, lb), max(lc, ld)));\n  gl_FragColor = vec4(lf < low || lf > high ? near : far, 1.0);\n}\n"],"face":["\nattribute vec3 aPos;\nattribute vec3 aNormal;\nattribute float aShade;\nattribute vec2 aUv;\nattribute vec4 aComb; // куда лежит мех и какой он длины\nattribute float aEdge;\nuniform mat3 uTurn;\nuniform float uScale, uShell, uFur;\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  float up = uShell * uFur * uScale * aComb.w;\n  vec3 p = aPos + aNormal * up * 0.8 + uTurn * aComb.xyz * up * uShell;\n  vUv = aUv;\n  vNormal = aNormal;\n  vShade = aShade;\n  vEdge = aEdge;\n  vLong = min(1.0, aComb.w);\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\nuniform sampler2D uSkin, uNoise, uFrame;\nuniform vec2 uSize;\nuniform float uShell, uFur, uAlpha, uMetal, uFaceLum, uDense;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec4 s = texture2D(uSkin, vUv);\n  vec3 c = s.rgb / max(s.a, 0.004);\n  vec3 n = normalize(vNormal);\n  float a = s.a * uAlpha;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vUv * uDense);\n    a *= 1.0 - smoothstep(1.0, 2.0, vEdge + (1.0 - hair.r) * 0.4);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r * (0.55 + 0.45 * s.a));\n    // у короткого меха глубины почти нет: иначе у носа и губ рябит\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), 0.25 + 0.75 * vLong) * key(n) * 1.06 * mix(1.0, vShade, 0.8);\n  } else {\n    a *= 1.0 - smoothstep(0.0, 1.0, vEdge);\n    float l = dot(texture2D(uFrame, gl_FragCoord.xy / uSize).rgb, vec3(0.299, 0.587, 0.114));\n    float skin = clamp(l / max(uFaceLum, 0.05), 0.3, 1.45);\n    if (uMetal > 0.5) c = metal(c, n) * mix(1.0, vShade, 0.5) + vec3(0.6) * pow(max(dot(n, vec3(-0.34, 0.68, 0.65)), 0.0), 40.0);\n    else c = c * mix(vShade, skin, 0.7) * mix(1.0, key(n), 0.45) + vec3(0.12) * smoothstep(1.15, 1.45, skin);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * uTint, 1.0) * a, a);\n}\n"],"part":["\nattribute vec3 aPos;\nattribute vec4 aNormal; // w — светится\nattribute vec4 aColor;\nattribute vec4 aMat; // блик, металл, мех, болтается\nuniform mat3 uMove, uTurn;\nuniform vec3 uAt, uSwing;\nuniform float uScale, uShell, uFur;\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  vec3 n = uTurn * (aNormal.xyz * 2.0 - 1.0);\n  float up = uShell * uFur * uScale * aMat.z;\n  vec3 p = uMove * aPos + uAt + uSwing * aMat.w + n * up + vec3(0.0, -0.4, 0.0) * up * uShell;\n  vColor = aColor;\n  vNormal = n;\n  vMat = vec4(aMat.xyz, aNormal.w);\n  vCloth = aPos;\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\nuniform sampler2D uNoise;\nuniform float uShell, uFur, uAlpha;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec3 n = normalize(vNormal);\n  if (n.z < 0.0) n = -n;\n  vec3 c = vColor.rgb;\n  float a = vColor.a * uAlpha;\n  float glow = vMat.w;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vec2(vCloth.x + vCloth.z * 0.6, vCloth.y + vCloth.z * 0.35) * 0.085);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r);\n    float rough = 0.25 + 0.75 * smoothstep(0.2, 0.8, vMat.z);\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), rough) * key(n) * 1.08;\n  } else {\n    vec3 lit = mix(c * key(n), metal(c, n), vMat.y);\n    float s = max(dot(reflect(vec3(0.34, -0.68, -0.65), n), vec3(0.0, 0.0, 1.0)), 0.0);\n    lit += vec3(1.0) * vMat.x * (pow(s, 6.0 + 60.0 * vMat.x) * 0.85 + 0.1 * pow(1.0 - n.z, 3.0));\n    c = mix(lit, mix(c, vec3(1.0), 0.55 * n.z * n.z * n.z) * (0.86 + 0.3 * n.z), glow);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * mix(uTint, vec3(1.0), glow), 1.0) * a, a);\n}\n"],"spark":["\nattribute vec2 aPos;\nattribute vec4 aSprite;\nuniform vec2 uSize;\nvarying vec4 vSprite;\nvoid main() { vSprite = aSprite; gl_Position = vec4(aPos / uSize * 2.0 - 1.0, -0.99, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vSprite;\nuniform sampler2D uSkin;\nvoid main() {\n  vec4 c = texture2D(uSkin, vSprite.xy) * vSprite.z;\n  gl_FragColor = vec4(c.rgb, c.a * vSprite.w);\n}\n"]},"face":{"count":540,"stride":10,"at":0,"base":[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],"bones":[10,151,9,8,168,6,197,195,5,4,1,234,454,127,356,93,323,116,345,117,346,118,347,50,280,21,251,54,284,103,332,67,297,109,338,162,389],"skinAt":21600,"skinCount":2988,"allAt":27576,"allCount":2694},"masks":[{"id":"none","name":"Без маски"},{"id":"crown","name":"Корона","skin":"crown","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":30024,"furAt":30024,"furCount":0}],"verticesAt":32964,"verticesCount":5767,"indexAt":171372,"indexCount":30024},{"id":"glasses","name":"Очки","skin":"glasses","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":231420,"verticesCount":2249,"indexAt":285396,"indexCount":11808},{"id":"hearts","name":"Сердечки","skin":"hearts","mouth":"heart","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":309012,"verticesCount":2249,"indexAt":362988,"indexCount":11808},{"id":"clown","name":"Клоун","skin":"clown","mouth":"confetti","partFur":1,"parts":[{"joint":"head","anchor":-1,"fur":1,"isClear":false,"plainAt":0,"plainCount":4608,"furAt":4608,"furCount":40128},{"joint":"head","anchor":1,"fur":1,"isClear":false,"plainAt":44736,"plainCount":2304,"furAt":47040,"furCount":0}],"verticesAt":386604,"verticesCount":9393,"indexAt":612036,"indexCount":47040},{"id":"flowers","name":"Венок","skin":"flowers","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":58944,"furAt":58944,"furCount":0}],"verticesAt":706116,"verticesCount":12622,"indexAt":1009044,"indexCount":58944},{"id":"candy","name":"Конфетки","skin":"candy","mouth":"candy","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":24864,"furAt":24864,"furCount":0}],"verticesAt":1126932,"verticesCount":4692,"indexAt":1239540,"indexCount":24864},{"id":"cat","name":"Котик","skin":"cat","fur":0.85,"warp":[[[33,133],2.9,0.16],[[362,263],2.9,0.16]],"parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1289268,"verticesCount":2607,"indexAt":1351836,"indexCount":13800},{"id":"bunny","name":"Зайка","skin":"bunny","fur":0.75,"warp":[[[33,133],2.9,0.2],[[362,263],2.9,0.2]],"parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608},{"joint":"head","anchor":164,"fur":0,"isClear":false,"plainAt":13800,"plainCount":2688,"furAt":16488,"furCount":0}],"verticesAt":1379436,"verticesCount":3129,"indexAt":1454532,"indexCount":16488},{"id":"stars","name":"Звёзды","skin":"stars","mouth":"star","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":20400,"furAt":20400,"furCount":0}],"verticesAt":1487508,"verticesCount":3814,"indexAt":1579044,"indexCount":20400},{"id":"dog","name":"Пёсик","skin":"dog","fur":0.85,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0.85,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5184},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":2016,"furAt":7200,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7200,"plainCount":0,"furAt":7200,"furCount":4608},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":11808,"plainCount":1176,"furAt":12984,"furCount":0}],"verticesAt":1619844,"verticesCount":2400,"indexAt":1677444,"indexCount":12984},{"id":"fox","name":"Лиса","skin":"fox","fur":0.95,"parts":[{"joint":"head","anchor":-1,"fur":0.8,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1703412,"verticesCount":2607,"indexAt":1765980,"indexCount":13800},{"id":"tiger","name":"Тигр","skin":"tiger","fur":0.8,"parts":[{"joint":"head","anchor":-1,"fur":0.65,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1793580,"verticesCount":2607,"indexAt":1856148,"indexCount":13800},{"id":"panda","name":"Панда","skin":"panda","fur":0.8,"warp":[[[33,133],2.8,0.15],[[362,263],2.8,0.15]],"parts":[{"joint":"head","anchor":-1,"fur":0.7,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":4608},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":4608,"plainCount":2016,"furAt":6624,"furCount":0},{"joint":"head","anchor":164,"fur":0.4,"isClear":false,"plainAt":6624,"plainCount":0,"furAt":6624,"furCount":4608}],"verticesAt":1883748,"verticesCount":2075,"indexAt":1933548,"indexCount":11232},{"id":"unicorn","name":"Единорог","skin":"unicorn","fur":0.6,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":14400,"furAt":14400,"furCount":0},{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":14400,"plainCount":0,"furAt":14400,"furCount":5376},{"joint":"head","anchor":-1,"fur":0.9,"isClear":false,"plainAt":19776,"plainCount":0,"furAt":19776,"furCount":17280},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":37056,"plainCount":4704,"furAt":41760,"furCount":0}],"verticesAt":1956012,"verticesCount":7688,"indexAt":2140524,"indexCount":41760},{"id":"demon","name":"Демон","skin":"demon","mouth":"fire","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":12672,"furAt":12672,"furCount":0}],"verticesAt":2224044,"verticesCount":2250,"indexAt":2278044,"indexCount":12672},{"id":"angel","name":"Ангел","skin":"angel","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":5184,"furAt":5184,"furCount":0},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":15552,"furAt":20736,"furCount":0}],"verticesAt":2303388,"verticesCount":4225,"indexAt":2404788,"indexCount":20736},{"id":"skull","name":"Сладкий череп","skin":"skull","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":55968,"furAt":55968,"furCount":0}],"verticesAt":2446260,"verticesCount":12089,"indexAt":2736396,"indexCount":55968},{"id":"robot","name":"Робот","skin":"robot","metal":true,"mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":3936,"furAt":3936,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":3936,"plainCount":11520,"furAt":15456,"furCount":0}],"verticesAt":2848332,"verticesCount":2960,"indexAt":2919372,"indexCount":15456},{"id":"alien","name":"Пришелец","skin":"alien","mouth":"bubble","warp":[[[33,133],4,0.42],[[362,263],4,0.42],[[152],6.5,-0.3]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":4992,"furAt":4992,"furCount":0}],"verticesAt":2950284,"verticesCount":956,"indexAt":2973228,"indexCount":4992},{"id":"santa","name":"Дед Мороз","skin":"santa","mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":12144},{"joint":"jaw","anchor":152,"fur":1.1,"isClear":false,"plainAt":12144,"plainCount":0,"furAt":12144,"furCount":3456},{"joint":"head","anchor":164,"fur":0.8,"isClear":false,"plainAt":15600,"plainCount":0,"furAt":15600,"furCount":2160}],"verticesAt":2983212,"verticesCount":3244,"indexAt":3061068,"indexCount":17760},{"id":"deer","name":"Олень","skin":"deer","fur":0.75,"mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":6912,"furAt":12288,"furCount":0},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":12288,"plainCount":2304,"furAt":14592,"furCount":0}],"verticesAt":3096588,"verticesCount":2771,"indexAt":3163092,"indexCount":14592},{"id":"cats_dogs","name":"Котик + пёсик","pair":["cat","dog"]},{"id":"heaven_hell","name":"Ангел + демон","pair":["angel","demon"]},{"id":"eyes","name":"Большие глаза","warp":[[[33,133],4.2,0.55],[[362,263],4.2,0.55],[[13,14,61,291],4,-0.35]]},{"id":"smile","name":"Большой рот","warp":[[[13,14,61,291],6.6,0.6],[[33,133],3.4,-0.35],[[362,263],3.4,-0.35]]}]}
+++{"shaders":{"frame":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nuniform vec4 uWarp[12];\nvoid main() {\n  vec2 p = vUv * uSize;\n  for (int i = 0; i < 12; i++) {\n    vec4 w = uWarp[i];\n    if (w.z > 0.0) {\n      vec2 d = p - w.xy;\n      float f = max(0.0, 1.0 - dot(d, d) / (w.z * w.z));\n      p -= d * w.w * f * f;\n    }\n  }\n  gl_FragColor = vec4(texture2D(uFrame, p / uSize).rgb, 0.0);\n}\n"],"post":["\nattribute vec2 aPos;\nvarying vec2 vUv;\nvoid main() { vUv = aPos * 0.5 + 0.5; gl_Position = vec4(aPos, 0.0, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nuniform sampler2D uFrame;\nuniform vec2 uSize;\nfloat lum(vec4 c) { return dot(c.rgb, vec3(0.299, 0.587, 0.114)); }\nvoid main() {\n  vec2 e = 1.0 / uSize;\n  vec4 m = texture2D(uFrame, vUv);\n  vec4 a = texture2D(uFrame, vUv + e * vec2(-1.0, -1.0));\n  vec4 b = texture2D(uFrame, vUv + e * vec2(1.0, -1.0));\n  vec4 c = texture2D(uFrame, vUv + e * vec2(-1.0, 1.0));\n  vec4 d = texture2D(uFrame, vUv + e * vec2(1.0, 1.0));\n  if (m.a + a.a + b.a + c.a + d.a < 0.05) { gl_FragColor = vec4(m.rgb, 1.0); return; }\n  float la = lum(a), lb = lum(b), lc = lum(c), ld = lum(d), lm = lum(m);\n  vec2 dir = vec2(-((la + lb) - (lc + ld)), (la + lc) - (lb + ld));\n  float small = 1.0 / (min(abs(dir.x), abs(dir.y)) + max((la + lb + lc + ld) * 0.03, 0.008));\n  dir = clamp(dir * small, -5.0, 5.0) * e;\n  vec3 near = 0.5 * (texture2D(uFrame, vUv - dir * 0.1667).rgb + texture2D(uFrame, vUv + dir * 0.1667).rgb);\n  vec3 far = near * 0.5 + 0.25 * (texture2D(uFrame, vUv - dir * 0.5).rgb + texture2D(uFrame, vUv + dir * 0.5).rgb);\n  float lf = dot(far, vec3(0.299, 0.587, 0.114));\n  float low = min(lm, min(min(la, lb), min(lc, ld))), high = max(lm, max(max(la, lb), max(lc, ld)));\n  gl_FragColor = vec4(lf < low || lf > high ? near : far, 1.0);\n}\n"],"face":["\nattribute vec3 aPos;\nattribute vec3 aNormal;\nattribute float aShade;\nattribute vec2 aUv;\nattribute vec4 aComb; // куда лежит мех и какой он длины\nattribute float aEdge;\nuniform mat3 uTurn;\nuniform float uScale, uShell, uFur;\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  float up = uShell * uFur * uScale * aComb.w;\n  vec3 p = aPos + aNormal * up * 0.8 + uTurn * aComb.xyz * up * uShell;\n  vUv = aUv;\n  vNormal = aNormal;\n  vShade = aShade;\n  vEdge = aEdge;\n  vLong = min(1.0, aComb.w);\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec2 vUv;\nvarying vec3 vNormal;\nvarying float vShade, vEdge, vLong;\nuniform sampler2D uSkin, uNoise, uFrame;\nuniform vec2 uSize;\nuniform float uShell, uFur, uAlpha, uMetal, uFaceLum, uDense;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec4 s = texture2D(uSkin, vUv);\n  vec3 c = s.rgb / max(s.a, 0.004);\n  vec3 n = normalize(vNormal);\n  float a = s.a * uAlpha;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vUv * uDense);\n    a *= 1.0 - smoothstep(1.0, 2.0, vEdge + (1.0 - hair.r) * 0.4);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r * (0.55 + 0.45 * s.a));\n    // у короткого меха глубины почти нет: иначе у носа и губ рябит\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), 0.25 + 0.75 * vLong) * key(n) * 1.06 * mix(1.0, vShade, 0.8);\n  } else {\n    a *= 1.0 - smoothstep(0.0, 1.0, vEdge);\n    float l = dot(texture2D(uFrame, gl_FragCoord.xy / uSize).rgb, vec3(0.299, 0.587, 0.114));\n    float skin = clamp(l / max(uFaceLum, 0.05), 0.3, 1.45);\n    if (uMetal > 0.5) c = metal(c, n) * mix(1.0, vShade, 0.5) + vec3(0.6) * pow(max(dot(n, vec3(-0.34, 0.68, 0.65)), 0.0), 40.0);\n    else c = c * mix(vShade, skin, 0.7) * mix(1.0, key(n), 0.45) + vec3(0.12) * smoothstep(1.15, 1.45, skin);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * uTint, 1.0) * a, a);\n}\n"],"part":["\nattribute vec3 aPos;\nattribute vec4 aNormal; // w — светится\nattribute vec4 aColor;\nattribute vec4 aMat; // блик, металл, мех, болтается\nuniform mat3 uMove, uTurn;\nuniform vec3 uAt, uSwing;\nuniform float uScale, uShell, uFur;\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\n\nuniform vec2 uSize;\nvec4 project(vec3 p) { return vec4(p.xy / uSize * 2.0 - 1.0, clamp(-p.z / uSize.x * 0.9, -0.99, 0.99), 1.0); }\n\nvoid main() {\n  vec3 n = uTurn * (aNormal.xyz * 2.0 - 1.0);\n  float up = uShell * uFur * uScale * aMat.z;\n  vec3 p = uMove * aPos + uAt + uSwing * aMat.w + n * up + vec3(0.0, -0.4, 0.0) * up * uShell;\n  vColor = aColor;\n  vNormal = n;\n  vMat = vec4(aMat.xyz, aNormal.w);\n  vCloth = aPos;\n  gl_Position = project(p);\n}\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vColor;\nvarying vec3 vNormal, vCloth;\nvarying vec4 vMat;\nuniform sampler2D uNoise;\nuniform float uShell, uFur, uAlpha;\n\nuniform vec3 uTint;\nfloat key(vec3 n) { float d = dot(n, vec3(-0.34, 0.68, 0.65)) * 0.5 + 0.5; return 0.42 + 0.72 * d * d; }\nvec3 metal(vec3 c, vec3 n) {\n  float y = 2.0 * n.z * n.y;\n  float x = 2.0 * n.z * n.x;\n  float sky = smoothstep(-0.3, 0.8, y) * 0.95 + 0.5;\n  sky += 0.75 * smoothstep(0.08, 0.0, abs(y - 0.42 + x * 0.25)) + 0.3 * smoothstep(0.1, 0.0, abs(y + 0.5 - x * 0.2));\n  return c * sky;\n}\n\nvoid main() {\n  vec3 n = normalize(vNormal);\n  if (n.z < 0.0) n = -n;\n  vec3 c = vColor.rgb;\n  float a = vColor.a * uAlpha;\n  float glow = vMat.w;\n  if (uFur > 0.0) {\n    vec4 hair = texture2D(uNoise, vec2(vCloth.x + vCloth.z * 0.6, vCloth.y + vCloth.z * 0.35) * 0.085);\n    if (uShell > 0.0) a *= smoothstep(uShell - 0.16, uShell + 0.1, hair.r);\n    float rough = 0.25 + 0.75 * smoothstep(0.2, 0.8, vMat.z);\n    c *= mix(1.0, mix(0.58, 1.14, uShell) * (0.82 + 0.36 * hair.g), rough) * key(n) * 1.08;\n  } else {\n    vec3 lit = mix(c * key(n), metal(c, n), vMat.y);\n    float s = max(dot(reflect(vec3(0.34, -0.68, -0.65), n), vec3(0.0, 0.0, 1.0)), 0.0);\n    lit += vec3(1.0) * vMat.x * (pow(s, 6.0 + 60.0 * vMat.x) * 0.85 + 0.1 * pow(1.0 - n.z, 3.0));\n    c = mix(lit, mix(c, vec3(1.0), 0.55 * n.z * n.z * n.z) * (0.86 + 0.3 * n.z), glow);\n  }\n  if (a < 0.02) discard;\n  gl_FragColor = vec4(min(c * mix(uTint, vec3(1.0), glow), 1.0) * a, a);\n}\n"],"spark":["\nattribute vec2 aPos;\nattribute vec4 aSprite;\nuniform vec2 uSize;\nvarying vec4 vSprite;\nvoid main() { vSprite = aSprite; gl_Position = vec4(aPos / uSize * 2.0 - 1.0, -0.99, 1.0); }\n","#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n\nvarying vec4 vSprite;\nuniform sampler2D uSkin;\nvoid main() {\n  vec4 c = texture2D(uSkin, vSprite.xy) * vSprite.z;\n  gl_FragColor = vec4(c.rgb, c.a * vSprite.w);\n}\n"]},"face":{"count":540,"stride":10,"at":0,"base":[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109],"bones":[10,151,9,8,168,6,197,195,5,4,1,234,454,127,356,93,323,116,345,117,346,118,347,50,280,21,251,54,284,103,332,67,297,109,338,162,389],"skinAt":21600,"skinCount":2988,"allAt":27576,"allCount":2694},"masks":[{"id":"none","name":"Без маски"},{"id":"crown","name":"Корона","skin":"crown","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":30024,"furAt":30024,"furCount":0}],"verticesAt":32964,"verticesCount":5767,"indexAt":171372,"indexCount":30024},{"id":"glasses","name":"Очки","skin":"glasses","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":231420,"verticesCount":2249,"indexAt":285396,"indexCount":11808},{"id":"hearts","name":"Сердечки","skin":"hearts","mouth":"heart","parts":[{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":0,"plainCount":9504,"furAt":9504,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":true,"plainAt":9504,"plainCount":2304,"furAt":11808,"furCount":0}],"verticesAt":309012,"verticesCount":2249,"indexAt":362988,"indexCount":11808},{"id":"clown","name":"Клоун","skin":"clown","mouth":"confetti","partFur":1,"parts":[{"joint":"head","anchor":-1,"fur":1,"isClear":false,"plainAt":0,"plainCount":4608,"furAt":4608,"furCount":40128},{"joint":"head","anchor":1,"fur":1,"isClear":false,"plainAt":44736,"plainCount":2304,"furAt":47040,"furCount":0}],"verticesAt":386604,"verticesCount":9393,"indexAt":612036,"indexCount":47040},{"id":"flowers","name":"Венок","skin":"flowers","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":58944,"furAt":58944,"furCount":0}],"verticesAt":706116,"verticesCount":12622,"indexAt":1009044,"indexCount":58944},{"id":"candy","name":"Конфетки","skin":"candy","mouth":"candy","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":24864,"furAt":24864,"furCount":0}],"verticesAt":1126932,"verticesCount":4692,"indexAt":1239540,"indexCount":24864},{"id":"cat","name":"Котик","skin":"cat","fur":0.85,"warp":[[[33,133],2.9,0.16],[[362,263],2.9,0.16]],"parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1289268,"verticesCount":2607,"indexAt":1351836,"indexCount":13800},{"id":"bunny","name":"Зайка","skin":"bunny","fur":0.75,"warp":[[[33,133],2.9,0.2],[[362,263],2.9,0.2]],"parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608},{"joint":"head","anchor":164,"fur":0,"isClear":false,"plainAt":13800,"plainCount":2688,"furAt":16488,"furCount":0}],"verticesAt":1379436,"verticesCount":3129,"indexAt":1454532,"indexCount":16488},{"id":"stars","name":"Звёзды","skin":"stars","mouth":"star","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":20400,"furAt":20400,"furCount":0}],"verticesAt":1487508,"verticesCount":3814,"indexAt":1579044,"indexCount":20400},{"id":"dog","name":"Пёсик","skin":"dog","fur":0.85,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0.85,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5184},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":2016,"furAt":7200,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7200,"plainCount":0,"furAt":7200,"furCount":4608},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":11808,"plainCount":1176,"furAt":12984,"furCount":0}],"verticesAt":1619844,"verticesCount":2400,"indexAt":1677444,"indexCount":12984},{"id":"fox","name":"Лиса","skin":"fox","fur":0.95,"parts":[{"joint":"head","anchor":-1,"fur":0.8,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.45,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1703412,"verticesCount":2607,"indexAt":1765980,"indexCount":13800},{"id":"tiger","name":"Тигр","skin":"tiger","fur":0.8,"parts":[{"joint":"head","anchor":-1,"fur":0.65,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":2016,"furAt":7392,"furCount":0},{"joint":"head","anchor":164,"fur":0.5,"isClear":false,"plainAt":7392,"plainCount":1800,"furAt":9192,"furCount":4608}],"verticesAt":1793580,"verticesCount":2607,"indexAt":1856148,"indexCount":13800},{"id":"panda","name":"Панда","skin":"panda","fur":0.8,"warp":[[[33,133],2.8,0.15],[[362,263],2.8,0.15]],"parts":[{"joint":"head","anchor":-1,"fur":0.7,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":4608},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":4608,"plainCount":2016,"furAt":6624,"furCount":0},{"joint":"head","anchor":164,"fur":0.4,"isClear":false,"plainAt":6624,"plainCount":0,"furAt":6624,"furCount":4608}],"verticesAt":1883748,"verticesCount":2075,"indexAt":1933548,"indexCount":11232},{"id":"unicorn","name":"Единорог","skin":"unicorn","fur":0.6,"warp":[[[33,133],2.9,0.18],[[362,263],2.9,0.18]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":14400,"furAt":14400,"furCount":0},{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":14400,"plainCount":0,"furAt":14400,"furCount":5376},{"joint":"head","anchor":-1,"fur":0.9,"isClear":false,"plainAt":19776,"plainCount":0,"furAt":19776,"furCount":17280},{"joint":"mouth","anchor":-1,"fur":0,"isClear":false,"plainAt":37056,"plainCount":4704,"furAt":41760,"furCount":0}],"verticesAt":1956012,"verticesCount":7688,"indexAt":2140524,"indexCount":41760},{"id":"demon","name":"Демон","skin":"demon","mouth":"fire","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":12672,"furAt":12672,"furCount":0}],"verticesAt":2224044,"verticesCount":2250,"indexAt":2278044,"indexCount":12672},{"id":"angel","name":"Ангел","skin":"angel","mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":5184,"furAt":5184,"furCount":0},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5184,"plainCount":15552,"furAt":20736,"furCount":0}],"verticesAt":2303388,"verticesCount":4225,"indexAt":2404788,"indexCount":20736},{"id":"skull","name":"Сладкий череп","skin":"skull","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":55968,"furAt":55968,"furCount":0}],"verticesAt":2446260,"verticesCount":12089,"indexAt":2736396,"indexCount":55968},{"id":"robot","name":"Робот","skin":"robot","metal":true,"mouth":"spark","parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":3936,"furAt":3936,"furCount":0},{"joint":"head","anchor":168,"fur":0,"isClear":false,"plainAt":3936,"plainCount":11520,"furAt":15456,"furCount":0}],"verticesAt":2848332,"verticesCount":2960,"indexAt":2919372,"indexCount":15456},{"id":"alien","name":"Пришелец","skin":"alien","mouth":"bubble","warp":[[[33,133],4,0.42],[[362,263],4,0.42],[[152],6.5,-0.3]],"parts":[{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":0,"plainCount":4992,"furAt":4992,"furCount":0}],"verticesAt":2950284,"verticesCount":956,"indexAt":2973228,"indexCount":4992},{"id":"santa","name":"Дед Мороз","skin":"santa","mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.75,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":12144},{"joint":"jaw","anchor":152,"fur":1.1,"isClear":false,"plainAt":12144,"plainCount":0,"furAt":12144,"furCount":3456},{"joint":"head","anchor":164,"fur":0.8,"isClear":false,"plainAt":15600,"plainCount":0,"furAt":15600,"furCount":2160}],"verticesAt":2983212,"verticesCount":3244,"indexAt":3061068,"indexCount":17760},{"id":"deer","name":"Олень","skin":"deer","fur":0.75,"mouth":"snow","parts":[{"joint":"head","anchor":-1,"fur":0.6,"isClear":false,"plainAt":0,"plainCount":0,"furAt":0,"furCount":5376},{"joint":"head","anchor":-1,"fur":0,"isClear":false,"plainAt":5376,"plainCount":6912,"furAt":12288,"furCount":0},{"joint":"head","anchor":1,"fur":0,"isClear":false,"plainAt":12288,"plainCount":2304,"furAt":14592,"furCount":0}],"verticesAt":3096588,"verticesCount":2771,"indexAt":3163092,"indexCount":14592},{"id":"cats_dogs","name":"Котик + пёсик","pair":["cat","dog"]},{"id":"heaven_hell","name":"Ангел + демон","pair":["angel","demon"]},{"id":"eyes","name":"Большие глаза","warp":[[[33,133],4.2,0.55],[[362,263],4.2,0.55],[[13,14,61,291],4,-0.35]]},{"id":"smile","name":"Большой рот","warp":[[[13,14,61,291],6.6,0.6],[[33,133],3.4,-0.35],[[362,263],3.4,-0.35]]}]}
 +\ No newline at end of file
 +diff --git a/public/sg-masks/noise.webp b/public/sg-masks/noise.webp
 +new file mode 100644
@@ -372546,10 +372750,10 @@ index 00000000..04eedf23
 ++}
 +diff --git a/src/sladkiy/maskEngine.ts b/src/sladkiy/maskEngine.ts
 +new file mode 100644
-+index 0000000..3af7415
++index 0000000..02d9b38
 +--- /dev/null
 ++++ b/src/sladkiy/maskEngine.ts
-+@@ -0,0 +1,777 @@
++@@ -0,0 +1,790 @@
 ++// SladkiyGram Web: движок масок — мех, краска и объёмные детали поверх лица. Точки лица даёт people.ts.
 ++// Та же логика, те же файлы и шейдеры в приложении: SladkiyMaskEngine.java. Меняешь одно, меняй и другое.
 ++
@@ -372601,6 +372805,9 @@ index 00000000..04eedf23
 ++  bubble: { sprite: 7, size: 1.9, speed: 11, pull: 7, life: 2.2, rate: 9 },
 ++};
 ++const MOST_SPARKS = 160;
+++const MOST_FACES = 4;
+++const ALL_WARPS = 48;
+++const MOST_SHIFT = 4; // сантиметры: дальше маску вперёд не бросаем
 ++
 ++const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 ++const smooth = (a: number, b: number, v: number) => {
@@ -372633,7 +372840,8 @@ index 00000000..04eedf23
 ++  private lastAt = [0, 0, 0];
 ++  private drift = [0, 0]; // скорость лица, пикселей в секунду: догоняем кадр, пока лицо ищется
 ++
-++  constructor(private set: MaskSet, private rest: Float32Array, private tris: Uint16Array) {
+++  /** `seat` — место в компании: у парных масок по нему решаем, кому какая. */
+++  constructor(private set: MaskSet, private rest: Float32Array, private tris: Uint16Array, readonly seat: number) {
 ++    this.pos = new Float32Array(set.face.count * 3);
 ++    this.normal = new Float32Array(set.face.count * 3);
 ++    this.shade = new Float32Array(set.face.count).fill(1);
@@ -372649,8 +372857,10 @@ index 00000000..04eedf23
 ++    return [0, 1, 2].map((k) => (r[k] * p[0] + r[k + 3] * p[1] + r[k + 6] * p[2]) * s + at[k]);
 ++  }
 ++
-++  update(points: ArrayLike<number>, height: number, width: number, small: SmallFrame, time: number) {
-++    const isNew = !this.scale || time - this.seen > KEEP;
+++  /** `isJump` — лицо перескочило: прошлое место больше ничего не значит. */
+++  update(points: ArrayLike<number>, height: number, width: number, small: SmallFrame, time: number, isJump: boolean) {
+++    const isNew = !this.scale || isJump || time - this.seen > KEEP;
+++    if (isNew) this.top = undefined;
 ++    const dt = Math.max(0.001, time - this.seen);
 ++    for (let i = 0; i < POINTS; i++) {
 ++      const next = [points[i * 3], height - points[i * 3 + 1], -points[i * 3 + 2]];
@@ -372763,7 +372973,9 @@ index 00000000..04eedf23
 ++
 ++  /** Пока лицо ищется, кадр уходит вперёд: сдвигаем маску по скорости лица. */
 ++  aim(time: number) {
-++    const late = clamp(time - this.seen, 0, 0.09);
+++    let late = clamp(time - this.seen, 0, 0.12);
+++    const far = Math.hypot(this.drift[0], this.drift[1]) * late;
+++    if (far > MOST_SHIFT * this.scale) late *= (MOST_SHIFT * this.scale) / far;
 ++    this.shift = [this.drift[0] * late, this.drift[1] * late];
 ++    this.at = [this.lastAt[0] + this.shift[0], this.lastAt[1] + this.shift[1], this.lastAt[2]];
 ++  }
@@ -372866,20 +373078,24 @@ index 00000000..04eedf23
 ++
 ++  /** Новые точки лиц: `points` — по 468 точек x, y, z в пикселях кадра, y вниз; `time` — когда снят кадр, в секундах. */
 ++  update(found: ArrayLike<number>[], width: number, height: number, small: SmallFrame, time: number) {
-++    const free = [...this.faces];
-++    found.slice(0, 2).forEach((points) => {
-++      // узнаём лицо по месту: у каждого в паре остаётся его маска
-++      const [x, y] = [points[1 * 3], height - points[1 * 3 + 1]];
-++      const near = free.map((face) => ({ face, far: Math.hypot(face.raw[3] - x, face.raw[4] - y) / (face.scale || 1) }))
-++        .sort((a, b) => a.far - b.far)[0];
-++      let face = near && (near.far < 22 || found.length === 1) ? near.face : undefined;
-++      if (face) free.splice(free.indexOf(face), 1);
-++      else {
-++        if (this.faces.length > 1) return;
-++        face = new Face(this.set, this.rest, this.allTris);
-++        this.faces.push(face);
-++      }
-++      face.update(points, height, width, small, time);
+++    // узнаём лица по месту, начиная с самых близких пар: соседи не должны меняться масками
+++    const pairs = this.faces.flatMap((face) => found.map((points) => ({
+++      face, points, far: Math.hypot(face.raw[3] - points[3], face.raw[4] - (height - points[4])) / face.scale,
+++    }))).sort((a, b) => a.far - b.far);
+++    const isAlone = this.faces.length === 1 && found.length === 1;
+++    const taken = new Set<unknown>();
+++    pairs.forEach(({ face, points, far }) => {
+++      const isJump = far > 12 + 80 * clamp(time - face.seen, 0, 0.3); // так быстро головой не двигают
+++      if (taken.has(face) || taken.has(points) || (isJump && !isAlone)) return;
+++      taken.add(face).add(points);
+++      face.update(points, height, width, small, time, isJump);
+++    });
+++    found.forEach((points) => {
+++      if (taken.has(points) || this.faces.length >= MOST_FACES) return;
+++      const seat = [0, 1, 2, 3].find((place) => this.faces.every((face) => face.seat !== place))!;
+++      const face = new Face(this.set, this.rest, this.allTris, seat);
+++      this.faces.push(face);
+++      face.update(points, height, width, small, time, true);
 ++    });
 ++  }
 ++
@@ -372913,11 +373129,11 @@ index 00000000..04eedf23
 ++      if (this.isStill) face.alpha = 1;
 ++      face.aim(time);
 ++    });
-++    const pairs = this.faces.map((face, i) => ({ face, mask: own[i % own.length] }));
+++    const pairs = this.faces.map((face) => ({ face, mask: own[face.seat % own.length] }));
 ++
 ++    const warps: number[] = [];
 ++    pairs.forEach(({ face, mask }) => mask.warp?.forEach((warp) => {
-++      if (warps.length < 32) warps.push(...this.placeWarp(face, warp));
+++      if (warps.length < ALL_WARPS) warps.push(...this.placeWarp(face, warp));
 ++    }));
 ++    const bend = (p: number[]) => bendPoint(p, warps);
 ++    pairs.forEach(({ face }) => face.prepare(dt, bend, this.skinTris));
@@ -372994,6 +373210,7 @@ index 00000000..04eedf23
 ++    gl.colorMask(true, true, true, true);
 ++
 ++    const texture = mask.skin && this.textures[`skin_${mask.skin}`];
+++    if (mask.skin && !texture) return; // рисунок ещё едет: уши без морды не показываем
 ++    if (texture && this.textures.noise) {
 ++      bindSkin();
 ++      gl.uniform1f(skin.at.uAlpha, face.alpha);
@@ -373189,7 +373406,7 @@ index 00000000..04eedf23
 ++    gl.useProgram(program.id);
 ++    gl.uniform2f(program.at.uSize, width, height);
 ++    gl.uniform1i(program.at.uFrame, 0);
-++    if (warps) gl.uniform4fv(program.at.uWarp, new Float32Array(32).map((_, i) => warps[i] || 0));
+++    if (warps) gl.uniform4fv(program.at.uWarp, new Float32Array(ALL_WARPS).map((_, i) => warps[i] || 0));
 ++    this.bindTexture(0, texture);
 ++    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
 ++    this.attributes([[0, 2, 0]], 8);
@@ -443083,7 +443300,7 @@ index 00000000..04eedf23
 ++}
 +diff --git a/src/sladkiy/panel.ts b/src/sladkiy/panel.ts
 +new file mode 100644
-+index 0000000..fbb45ce
++index 0000000..005b88f
 +--- /dev/null
 ++++ b/src/sladkiy/panel.ts
 +@@ -0,0 +1,196 @@
@@ -443098,7 +443315,7 @@ index 00000000..04eedf23
 ++
 ++const CREATOR = 'tapokCLD';
 ++const YEAR = '2026';
-++const VERSION = '3.0';
+++const VERSION = '3.0.1';
 ++const APK = 'https://github.com/spirtiii/SladkiygrammTG/releases/latest/download/SladkiyGram.apk';
 ++const EXE = 'https://github.com/spirtiii/SladkiygrammTG/releases/download/windows/SladkiyGram-Setup.exe';
 ++
@@ -443285,7 +443502,7 @@ index 00000000..04eedf23
 ++}
 +diff --git a/src/sladkiy/people.ts b/src/sladkiy/people.ts
 +new file mode 100644
-+index 0000000..7e14a50
++index 0000000..86b8363
 +--- /dev/null
 ++++ b/src/sladkiy/people.ts
 +@@ -0,0 +1,89 @@
@@ -443333,7 +443550,7 @@ index 00000000..04eedf23
 ++  landmarkerPromise ||= loadVision().then(({ vision, files }) => vision.FaceLandmarker.createFromOptions(files, {
 ++    baseOptions: { modelAssetPath: faceModel, delegate: 'CPU' },
 ++    runningMode: 'VIDEO',
-++    numFaces: 2,
+++    numFaces: 4,
 ++  })).catch((err) => {
 ++    landmarkerPromise = undefined;
 ++    throw err;
@@ -443343,7 +443560,7 @@ index 00000000..04eedf23
 ++
 ++const FACE_POINTS = 468;
 ++
-++/** Сетки лиц, до двух: x, y, z каждой точки в пикселях кадра размером width × height. */
+++/** Сетки лиц, до четырёх: x, y, z каждой точки в пикселях кадра размером width × height. */
 ++export function findFaces(landmarker: FaceLandmarker, frame: HTMLCanvasElement, time: number, width: number, height: number) {
 ++  return landmarker.detectForVideo(frame, time).faceLandmarks.map((points) => {
 ++    const face = new Float32Array(FACE_POINTS * 3);

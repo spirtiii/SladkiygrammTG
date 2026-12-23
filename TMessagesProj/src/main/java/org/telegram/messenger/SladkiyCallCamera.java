@@ -141,7 +141,7 @@ public class SladkiyCallCamera implements CapturerObserver {
         double now = SystemClock.elapsedRealtimeNanos() / 1e9;
         boolean lookPerson = back != 0 && !personBusy, lookFace = mask != 0 && !faceBusy;
         if (lookPerson || lookFace || back == BLUR) shrink(in, matrix, uw, uh, mask != 0 ? SMALL_FACE : SMALL);
-        if (lookPerson || lookFace) analyse(lookPerson, lookFace, uw, uh, now);
+        if (lookPerson || lookFace) analyse(lookPerson, lookFace, now);
         if (back == BLUR) blur();
         else if (back != 0) loadBack(back);
         if (back != 0) uploadPerson();
@@ -325,6 +325,7 @@ public class SladkiyCallCamera implements CapturerObserver {
     private static DispatchQueue queue;
     private volatile boolean faceBusy, personBusy;
     private volatile SladkiyMaskEngine.Found found;
+    private final SladkiyMaskEngine.Finder finder = new SladkiyMaskEngine.Finder(); // только в queue
     private ByteBuffer pixels;
 
     private Segmenter segmenter;                   // только в queue
@@ -338,7 +339,7 @@ public class SladkiyCallCamera implements CapturerObserver {
         return queue;
     }
 
-    private void analyse(boolean wantPerson, boolean wantFace, int uw, int uh, double now) {
+    private void analyse(boolean wantPerson, boolean wantFace, double now) {
         int w = small.getWidth(), h = small.getHeight();
         if (pixels == null || pixels.capacity() != w * h * 4) pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
         pixels.clear();
@@ -359,7 +360,7 @@ public class SladkiyCallCamera implements CapturerObserver {
                 personBusy = personBusy && !wantPerson;
             }
             try {
-                if (wantFace) found = SladkiyMaskEngine.find(b, uw, uh, now);
+                if (wantFace) found = finder.find(b, now);
             } catch (Throwable e) {
                 FileLog.e(e);
             } finally {

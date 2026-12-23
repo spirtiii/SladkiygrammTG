@@ -15,6 +15,7 @@ import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
+import java.util.ArrayList;
 
 /**
  * SladkiyGram 6.3: фильтры и маски камеры (фото и видео из вложений, кружки).
@@ -190,12 +191,14 @@ public class SladkiyCamera {
      * Кадр уменьшается, лица на нём ищутся в фоне, а рисует {@link SladkiyMaskEngine}.
      */
     public static class GlOverlay {
-        private static final int DETECT_SIDE = 480;
+        private static final int DETECT_AREA = 480 * 480;
 
         private final boolean round;
         private SladkiyMaskEngine engine;
-        private int program, frameTexture, smallTexture, frameBuffer;
-        private int frameWidth, frameHeight, smallWidth, smallHeight;
+        private int program, smallTexture, frameBuffer, smallWidth, smallHeight;
+        /** Копия кадра для каждого размера: кружок рисуется и в видео, и на экран. Ширина, высота, текстура. */
+        private final ArrayList<int[]> frames = new ArrayList<>();
+        private final SladkiyMaskEngine.Finder finder = new SladkiyMaskEngine.Finder(); // только в faceQueue
         private boolean failed;
         private FloatBuffer corners;
         private ByteBuffer pixels;
@@ -213,14 +216,14 @@ public class SladkiyCamera {
             try {
                 if (engine == null) init();
                 double time = SystemClock.elapsedRealtimeNanos() / 1e9;
-                copyFrame(width, height);
-                if (!busy) detect(width, height, time);
+                int frame = copyFrame(width, height);
+                if (!busy) detect(frame, width, height, time);
                 SladkiyMaskEngine.Found fresh = found;
                 if (fresh != null) {
                     found = null;
                     engine.update(fresh, width, height);
                 }
-                engine.render(mask, frameTexture, width, height, time, 0);
+                engine.render(mask, frame, width, height, time, 0);
             } catch (Throwable e) {
                 FileLog.e(e);
                 failed = true;
@@ -241,21 +244,36 @@ public class SladkiyCamera {
             }
         }
 
-        private void copyFrame(int width, int height) {
+        private int copyFrame(int width, int height) {
             GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frameTexture);
-            if (width == frameWidth && height == frameHeight) {
+            for (int[] f : frames) {
+                if (f[0] != width || f[1] != height) continue;
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, f[2]);
                 GLES20.glCopyTexSubImage2D(GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
-            } else {
-                GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, 0, 0, width, height, 0);
-                frameWidth = width;
-                frameHeight = height;
+                return f[2];
             }
+            if (frames.size() > 2) GLES20.glDeleteTextures(1, frames.remove(0), 2);
+            int[] f = {width, height, texture()};
+            frames.add(f);
+            GLES20.glCopyTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGB, 0, 0, width, height, 0);
+            return f[2];
+        }
+
+        private static int texture() {
+            int[] id = new int[1];
+            GLES20.glGenTextures(1, id, 0);
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, id[0]);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            return id[0];
         }
 
         /** Кадр → маленькая текстура → память → поиск лиц в фоне. */
-        private void detect(int width, int height, double time) {
-            float scale = Math.min(1f, DETECT_SIDE / (float) Math.max(width, height));
+        private void detect(int frame, int width, int height, double time) {
+            float scale = Math.min(1f, (float) Math.sqrt(DETECT_AREA / (double) (width * height)));
             int w = Math.max(2, Math.round(width * scale) & ~1), h = Math.max(2, Math.round(height * scale));
             if (w != smallWidth || h != smallHeight) {
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, smallTexture);
@@ -263,8 +281,8 @@ public class SladkiyCamera {
                 pixels = ByteBuffer.allocateDirect(w * h * 4).order(ByteOrder.nativeOrder());
                 smallWidth = w;
                 smallHeight = h;
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frameTexture);
             }
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, frame);
             GLES20.glDisable(GLES20.GL_BLEND);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, frameBuffer);
             GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, smallTexture, 0);
@@ -286,7 +304,7 @@ public class SladkiyCamera {
                 busy = true;
                 faceQueue().postRunnable(() -> {
                     try {
-                        found = SladkiyMaskEngine.find(b, width, height, time);
+                        found = finder.find(b, time);
                     } catch (Throwable e) {
                         FileLog.e(e);
                     } finally {
@@ -313,18 +331,8 @@ public class SladkiyCamera {
             GLES20.glDeleteShader(f);
             GLES20.glUseProgram(program);
             GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "sTexture"), 0);
-            int[] out = new int[2];
-            GLES20.glGenTextures(2, out, 0);
-            frameTexture = out[0];
-            smallTexture = out[1];
-            for (int texture : out) {
-                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture);
-                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
-                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
-                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
-                GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
-            }
+            smallTexture = texture();
+            int[] out = new int[1];
             GLES20.glGenFramebuffers(1, out, 0);
             frameBuffer = out[0];
             corners = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer();
@@ -336,9 +344,11 @@ public class SladkiyCamera {
             engine.release();
             engine = null;
             GLES20.glDeleteProgram(program);
-            GLES20.glDeleteTextures(2, new int[]{frameTexture, smallTexture}, 0);
+            GLES20.glDeleteTextures(1, new int[]{smallTexture}, 0);
+            for (int[] f : frames) GLES20.glDeleteTextures(1, f, 2);
+            frames.clear();
             GLES20.glDeleteFramebuffers(1, new int[]{frameBuffer}, 0);
-            frameWidth = frameHeight = smallWidth = smallHeight = 0;
+            smallWidth = smallHeight = 0;
         }
 
         private static int shader(int type, String src) {

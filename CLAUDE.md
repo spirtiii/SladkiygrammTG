@@ -112,7 +112,9 @@ SladkiyGram — мод официального Telegram для Android (фор�
   - `SladkiySummary`: пересказ на устройстве, расшифровку голосовых берёт через `TranscribeButton.requestForSummary`.
   - `SladkiyCamera`: фильтры (матрица цвета через uniform `sgMatrix`/`sgOffset`) и маски (`GlOverlay` вызывает `SladkiyMaskEngine`).
     Хуки: `CameraView` (только при `sgEffects`), `RoundVideoOverlayRenderer`, `ChatAttachAlertPhotoLayout`, `InstantCameraView2`.
-  - `SladkiyMaskEngine`: маски по сетке лица (468 точек ML Kit плюс кольцо вокруг), на двух людях сразу: грим, мех, 3D-детали, искажения, частицы изо рта.
+  - `SladkiyMaskEngine`: маски по сетке лица (468 точек ML Kit плюс кольцо вокруг), до четырёх людей сразу: грим, мех, 3D-детали, искажения, частицы изо рта.
+    Кружок рисуется дважды (в видео и на экран, размеры разные): `Found` хранит точки в пикселях уменьшенного кадра, `size()` переводит лица под нужный размер. Без этого маски летают мимо лица.
+    ML Kit отдаёт до двух лиц и не видит мелких и лежащих: остальных ищет `Finder` по вырезкам и поворотам.
     Сюда приходит только готовый кадр, уже с фоном: сбой движка не должен показать комнату. Близнец в вебе — `maskEngine.ts`: файлы, шейдеры и порядок общие.
     Маски описаны в `sladkiy/art/masks`: `list.js` (список), `shapes.js` (детали), `paint.js` (грим), `shaders.js`. `node build.js` собирает `assets/sladkiy_masks`,
     их же копируй в `public/sg-masks` веба. Смотреть — `look.js` на нарисованных лицах из `doll.js`, фото людей не бери. Имена в `SladkiyCamera.MASKS` и `masks.ts` должны совпадать со списком.
