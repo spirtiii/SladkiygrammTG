@@ -126,6 +126,7 @@ public class Demo {
         for (Object[] s : new Object[][]{{"Подожди меня", "Комната 12", 146}, {"Ночные огни", "Синий Кит", 146}, {"Солнечный ветер", "Тихий двор", 146}}) { TLRPC.TL_message m = msg(ME, 0, "", now() - 90000); music(m, (String) s[0], (String) s[1], (Integer) s[2]); m.out = true; push(m); }
     }
 
+    static void touch(View v, long down, int what, float x, float y) { MotionEvent e = MotionEvent.obtain(down, android.os.SystemClock.uptimeMillis(), what, x, y, 0); e.setSource(InputDevice.SOURCE_TOUCHSCREEN); v.dispatchTouchEvent(e); e.recycle(); }
     static LaunchActivity act() { return LaunchActivity.instance; }
     static BaseFragment top() { return LaunchActivity.getLastFragment(); }
     static ChatActivity chat() { return (ChatActivity) top(); }
@@ -179,6 +180,13 @@ public class Demo {
             case "read": readAll(Long.parseLong(arg), 100000000); return null;
             case "flag": { String[] p = arg.split("="); if (p[1].matches("-?\\d+")) SladkiyFeatures.put(p[0], Integer.parseInt(p[1])); else SladkiyFeatures.put(p[0], p[1].equals("true")); return null; }
             case "conf": { String[] p = arg.split("="); set(SladkiyConfig.class, p[0], p[1].equals("true")); SladkiyConfig.save(); return null; }
+            case "swipe": { // палец по часам приложения: x1,y1,x2,y2,мс[,сколько подержать]. Касания от системы приходят с настоящим временем и в замедленном приложении копятся
+                String[] p = arg.split(","); float x1 = Float.parseFloat(p[0]), y1 = Float.parseFloat(p[1]), x2 = Float.parseFloat(p[2]), y2 = Float.parseFloat(p[3]); long ms = Long.parseLong(p[4]), hold = p.length > 5 ? Long.parseLong(p[5]) : 0;
+                View r = null; for (View v : roots()) if (v.isShown() && v.getWidth() > 0 && (v.hasWindowFocus() || r == null)) r = v; final View root = r; int[] at = new int[2]; root.getLocationOnScreen(at); final long down = android.os.SystemClock.uptimeMillis();
+                touch(root, down, MotionEvent.ACTION_DOWN, x1 - at[0], y1 - at[1]);
+                android.animation.ValueAnimator a = android.animation.ValueAnimator.ofFloat(0, 1); a.setInterpolator(null); a.setDuration(ms + hold); float[] last = {0};
+                a.addUpdateListener(z -> { float k = Math.max(0, ((float) z.getAnimatedValue() * (ms + hold) - hold) / ms); k = k * k * (3 - 2 * k); if (k != last[0] && k < 1) { last[0] = k; touch(root, down, MotionEvent.ACTION_MOVE, x1 + (x2 - x1) * k - at[0], y1 + (y2 - y1) * k - at[1]); } });
+                a.addListener(new android.animation.AnimatorListenerAdapter() { @Override public void onAnimationEnd(android.animation.Animator z) { touch(root, down, MotionEvent.ACTION_UP, x2 - at[0], y2 - at[1]); } }); a.start(); return root.getClass().getSimpleName(); }
             case "find": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.toString().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(t).append('\n'); } return s.toString(); }
             case "views": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(); for (View v : o) if (v.getClass().getSimpleName().contains(arg)) s.append(rect(v)).append(' ').append(v.getClass().getSimpleName()).append(' ').append(textOf(v)).append('\n'); return s.toString(); }
             case "text": { ArrayList<View> o = new ArrayList<>(); for (View r : roots()) walk(r, o); StringBuilder s = new StringBuilder(top() + "\n"); for (View v : o) { CharSequence t = textOf(v); if (t != null && t.length() > 0) s.append(rect(v)).append(' ').append(t.toString().replace('\n', ' ')).append('\n'); } return s.toString(); }

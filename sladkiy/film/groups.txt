@@ -1,1 +1,1 @@
-camera camera-real camera-hd
+themes1 themes2 themes3 home chat chat2 screens screens2 call vpn tablet camera

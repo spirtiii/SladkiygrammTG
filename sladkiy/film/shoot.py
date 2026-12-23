@@ -12,11 +12,16 @@ def begin(theme=None):
             time.sleep(2)
             if p.stuck: break
             if 'в сети' in p.do('langis'): ok = True; break
-        if ok and 'true' in str(p.do('login')): break
+        if ok: break
         print('ЕЩЁ РАЗ', go, flush=True)
+    else: raise SystemExit('нет русского языка')
+    # сеть выключаем до входа: иначе сервер узнаёт, что аккаунт придуманный, и приложение выходит из него
+    for go in range(5):
+        adb('cmd connectivity airplane-mode enable'); time.sleep(4); p.do('login'); time.sleep(3); p.start(12); p.do('online')
+        if 'MainTabs' in p.do('stack'): break
+        print('ВХОД НЕ УДЕРЖАЛСЯ', go, flush=True)
     else: raise SystemExit('не вошли')
-    adb('cmd connectivity airplane-mode enable'); time.sleep(3); p.start(12); clean_bar(); p.do('online'); p.do('prefs'); p.do('people'); p.do('fill'); p.do('short'); time.sleep(3); p.do('people')
-    if 'MainTabs' not in p.do('stack'): p.start(12); p.do('online'); p.do('people'); p.do('stack')
+    clean_bar(); p.do('prefs'); p.do('people'); p.do('fill'); p.do('short'); time.sleep(3); p.do('people'); p.do('stack')
     if theme: p.do('theme', theme); time.sleep(3)
     p.shot('begin')
 
@@ -54,12 +59,12 @@ def themes3(): themes(3)
 # ---------- главный экран, заставка ----------
 def homes():
     for n in ('space', 'sakura', 'tokyo', 'candy', 'ocean', 'halloween', 'aurora', 'newyear'):
-        p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1'); p.do('theme', n); time.sleep(4); p.shot('h-' + n); p.rec('h-' + n, 1.4, [(.1, lambda: subprocess.Popen(['adb', 'shell', 'input swipe 540 1500 540 1000 6000'])), (.8, lambda: subprocess.Popen(['adb', 'shell', 'input swipe 540 1000 540 1500 5000']))])
+        p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1'); p.do('theme', n); time.sleep(4); p.shot('h-' + n); p.rec('h-' + n, 1.4, [at(.1, 'swipe', '540,1500,540,1000,550'), at(.8, 'swipe', '540,1000,540,1500,500')])
 def splash():
     for n in ('candy', 'neon', 'newyear'):
         p.do('theme', n); time.sleep(4); p.rec('splash-' + n, 2.4, [at(.05, 'splash')], 12)
 def plain():
-    p.do('plain', 'Day'); time.sleep(4); p.shot('plain-home'); p.rec('plain-home', 2, [(.4, lambda: p.swipe(540, 1500, 540, 900, 2500))]); chat(LEO); p.shot('plain-chat'); p.rec('plain-chat', 2.4, [at(.3, 'typing', LEO), at(1.3, 'in', f'{LEO}|Ок')]); p.do('cells', 'plain'); back()
+    p.do('plain', 'Day'); time.sleep(4); p.shot('plain-home'); p.rec('plain-home', 2, [at(.4, 'swipe', '540,1500,540,900,500')]); chat(LEO); p.shot('plain-chat'); p.rec('plain-chat', 2.4, [at(.3, 'typing', LEO), at(1.3, 'in', f'{LEO}|Ок')]); p.do('cells', 'plain'); back()
 
 # ---------- чат ----------
 def deleted():
@@ -69,7 +74,7 @@ def lively():
     chat(MAR); p.rec('typing', 3, [at(.1, 'typing', MAR), at(1.2, 'in', f'{MAR}|Поезд уже в пути'), at(2, 'in', f'{MAR}|Ты где?')]); back()
 def sending():
     chat(MAR); r = p.do('type', 'Уже бегу 🍬'); time.sleep(2); x, y, w, h = map(int, r.split(',')); p.shot('type')
-    p.rec('send', 2, [(.3, lambda: p.tap(x + w / 2, y + h / 2)), at(.6, 'sent'), at(1.2, 'sent')]); p.do('sent'); p.shot('send'); back()
+    p.rec('send', 2, [at(.3, 'swipe', f'{x + w // 2},{y + h // 2},{x + w // 2},{y + h // 2},60'), at(.6, 'sent'), at(1.2, 'sent')]); p.do('sent'); p.shot('send'); back()
 def effects():
     chat(MAR); p.do('flag', 'wordFx=true')
     for k in (1, 2, 3, 4): p.rec(f'fx{k}', 1.6, [at(.15, 'effect', k)], 8); p.shot(f'fx{k}')
@@ -82,7 +87,7 @@ def times():
     chat(MAR); p.do('timeline'); time.sleep(4); p.shot('timeline'); p.rec('timeline', 1.4); p.do('timeline'); p.do('tools'); time.sleep(3); p.shot('tools'); adb('input keyevent 4'); time.sleep(2); back()
 def record():
     chat(MAR); r = [x for x in p.do('find', 'Record voice', True).split('\n') + p.do('find', 'голосово', True).split('\n') if x]; print(r); p.shot('mic')
-    if r: x, y, w, h = map(int, r[-1].split(' ')[0].split(',')); p.rec('record', 2.4, [(.1, lambda: subprocess.Popen(['adb', 'shell', f'input swipe {x + w // 2} {y + h // 2} {x + w // 2} {y + h // 2} 21000']))]); p.shot('record')
+    if r: x, y, w, h = map(int, r[-1].split(' ')[0].split(',')); p.rec('record', 2.4, [at(.1, 'swipe', f'{x + w // 2},{y + h // 2},{x + w // 2},{y + h // 2},100,2600')]); p.shot('record')
     p.start(12); p.do('online'); p.do('people')
 
 # ---------- экраны мода ----------
@@ -94,11 +99,11 @@ def screens(names):
     for n in names:
         if n in LOOKS: p.do('theme', LOOKS[n]); time.sleep(3)
         p.do('open', n); time.sleep(6 if n != 'SladkiyYearActivity' else 12); p.shot('s-' + n); p.do('text')
-        p.rec('s-' + n, 1.8, [(.35, lambda: p.swipe(540, 1600, 540, 700, 5000))], 8); p.shot('s2-' + n); back()
+        p.rec('s-' + n, 1.8, [at(.35, 'swipe', '540,1600,540,700,600')], 8); p.shot('s2-' + n); back()
 def ghost():
-    p.do('theme', 'halloween'); time.sleep(3); p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'ризрак', True); print(r); p.shot('ghost0'); p.rec('ghost', 1.8, [(.4, lambda: p.press('ризрак'))]); p.shot('ghost'); back()
+    p.do('theme', 'halloween'); time.sleep(3); p.do('open', 'page4'); time.sleep(4); r = p.do('find', 'ризрак', True); print(r); p.shot('ghost0'); x, y, w, h = map(int, [z for z in r.split('\n') if z][0].split(' ')[0].split(',')); p.rec('ghost', 1.8, [at(.4, 'swipe', f'{x + w - 90},{y + h // 2},{x + w - 90},{y + h // 2},60')]); p.shot('ghost'); back()
 def look():
-    p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [(.3, lambda: subprocess.Popen(['adb', 'shell', 'input draganddrop 300 700 760 700 12000']))]); p.shot('look'); back()
+    p.do('open', 'SladkiyLookActivity'); time.sleep(5); p.do('text'); p.rec('look', 2.6, [at(.3, 'swipe', '300,700,760,700,900,650')]); p.shot('look'); back()
 def lock():
     p.do('theme', 'neon'); time.sleep(3); p.do('lock'); time.sleep(4); p.shot('lock'); p.rec('lock', 1.6); p.do('text')
     p.start(12); p.do('online'); p.do('people')
