@@ -1,7 +1,7 @@
 package org.telegram.messenger;
 
 import java.net.IDN;
-import java.net.URI;
+import java.net.URLDecoder;
 import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -73,7 +73,8 @@ public final class SladkiyGuardText {
     };
     /** Настоящие сайты, которые похожи на чужие имена или содержат их. */
     private static final Set<String> KNOWN = new HashSet<>(Arrays.asList("telegram.org", "telegram.me", "telegram.dog", "telegram.space", "telegramstore.com", "discordapp.com", "discord.gg", "discord.gift", "googleapis.com", "steam-community.com",
-            "facebook.com", "fb.com", "applemusic.com", "amazonaws.com", "microsoftonline.com", "youtube-nocookie.com", "sparkasse-finanzportal.de", "tiktokcdn.com", "instagr.am", "google-analytics.com", "apple-pay.com"));
+            "facebook.com", "fb.com", "applemusic.com", "amazonaws.com", "microsoftonline.com", "youtube-nocookie.com", "sparkasse-finanzportal.de", "tiktokcdn.com", "instagr.am", "google-analytics.com", "apple-pay.com",
+            "spotify.link", "netflix.shop", "paypal-community.com", "amazon-adsystem.com", "fandom.com", "stackexchange.com", "uptodown.com"));
     /** У каждого города свой настоящий сайт: sparkasse-hannover.de, berliner-volksbank.de. */
     private static final Set<String> LOCAL = new HashSet<>(Arrays.asList("sparkasse", "volksbank"));
     private static final Pattern LURE = Pattern.compile("log-?in|sicher|\\btan\\b|push|kund|service|update|verif|konto|online|aktiv|support|bestaet|freischalt");
@@ -113,7 +114,7 @@ public final class SladkiyGuardText {
         if (!host.startsWith("[") && host.indexOf(':') >= 0) host = host.substring(0, host.indexOf(':'));
         while (host.endsWith(".")) host = host.substring(0, host.length() - 1);
         try {
-            host = IDN.toUnicode(host);
+            host = IDN.toUnicode(host, IDN.ALLOW_UNASSIGNED); // иначе «аррӏе.com» русскими буквами проходит незамеченным
         } catch (Exception ignore) {
         }
         return host.isEmpty() ? null : host.toLowerCase(Locale.ROOT);
@@ -174,12 +175,22 @@ public final class SladkiyGuardText {
         return -1;
     }
 
-    private static String path(String url) {
+    /** Что после имени сайта: из «site.com/a.apk?x=1» — «/a.apk». */
+    static String path(String url) {
+        int scheme = url.indexOf("://"), from = -1;
+        for (int i = scheme < 0 ? 0 : scheme + 3; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '?' || c == '#') {
+                url = url.substring(0, i);
+                break;
+            }
+            if (from < 0 && (c == '/' || c == '\\')) from = i;
+        }
+        if (from < 0) return "";
         try {
-            return new URI(url.replace(" ", "%20")).getPath();
+            return URLDecoder.decode(url.substring(from).replace("+", "%2B"), "UTF-8");
         } catch (Exception e) {
-            int q = url.indexOf('?');
-            return q < 0 ? url : url.substring(0, q);
+            return url.substring(from);
         }
     }
 
