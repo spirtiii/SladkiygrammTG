@@ -315,95 +315,6 @@ index 00000000..db6bc8e6
 +          body_path: web/desktop/notes.md
 +          files: SladkiyGram-Setup.exe
 +          make_latest: 'false'
-diff --git a/.github/workflows/film.yml b/.github/workflows/film.yml
-new file mode 100644
-index 00000000..5c3c393c
---- /dev/null
-+++ b/.github/workflows/film.yml
-@@ -0,0 +1,83 @@
-+name: Съёмка для ролика
-+
-+# Записывает экран настоящего приложения из последнего релиза на виртуальном Android и программы на Windows. Чаты придуманные, входа в аккаунт нет.
-+on:
-+  workflow_dispatch:
-+  push:
-+    branches: [ 'claude/**' ]
-+    paths: [ '.github/workflows/film.yml', 'sladkiy/film/**' ]
-+
-+concurrency:
-+  group: film-${{ github.sha }}
-+  cancel-in-progress: true
-+
-+permissions:
-+  contents: read
-+
-+jobs:
-+  plan:
-+    runs-on: ubuntu-latest
-+    outputs:
-+      phones: ${{ steps.p.outputs.phones }}
-+      windows: ${{ steps.p.outputs.windows }}
-+    steps:
-+      - uses: actions/checkout@v4
-+        with:
-+          sparse-checkout: sladkiy/film
-+      - id: p
-+        run: |
-+          python3 - >> $GITHUB_OUTPUT <<'X'
-+          import json
-+          want = open('sladkiy/film/groups.txt').read().split()
-+          print('phones=' + json.dumps([w for w in want if w != 'windows'])); print('windows=' + ('yes' if 'windows' in want else ''))
-+          X
-+  android:
-+    needs: plan
-+    if: needs.plan.outputs.phones != '[]'
-+    runs-on: ubuntu-latest
-+    timeout-minutes: 50
-+    strategy:
-+      fail-fast: false
-+      matrix:
-+        group: ${{ fromJSON(needs.plan.outputs.phones) }}
-+    env:
-+      GROUP: ${{ matrix.group }}
-+      W: ${{ startsWith(matrix.group, 'tablet') && 1920 || 1080 }}
-+      H: ${{ startsWith(matrix.group, 'tablet') && 1200 || 2160 }}
-+      DPI: ${{ startsWith(matrix.group, 'tablet') && 240 || 420 }}
-+    steps:
-+      - uses: actions/checkout@v4
-+        with:
-+          sparse-checkout: sladkiy/film
-+      - name: Телефон
-+        run: bash sladkiy/film/phone.sh
-+      - name: Съёмка
-+        run: bash sladkiy/film/shoot.sh
-+      - if: always()
-+        uses: actions/upload-artifact@v4
-+        with:
-+          name: ${{ matrix.group }}
-+          path: out
-+          retention-days: 7
-+          compression-level: 0
-+  windows:
-+    needs: plan
-+    if: needs.plan.outputs.windows == 'yes'
-+    runs-on: windows-latest
-+    timeout-minutes: 30
-+    steps:
-+      - uses: actions/checkout@v4
-+        with:
-+          sparse-checkout: |
-+            sladkiy/film
-+            TMessagesProj/src/main/assets/sladkiy_themes
-+      - name: Съёмка программы
-+        shell: pwsh
-+        run: ./sladkiy/film/pc.ps1
-+      - if: always()
-+        uses: actions/upload-artifact@v4
-+        with:
-+          name: windows
-+          path: out
-+          retention-days: 7
-+          compression-level: 0
 diff --git a/.github/workflows/web.yml b/.github/workflows/web.yml
 new file mode 100644
 index 00000000..ec79feae
@@ -488,7 +399,7 @@ index 9db93003..2b073ed4 100644
 +TMessagesProj_AppStandalone/src/main/jniLibs/
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..fa5f9bae
+index 00000000..f1b60f37
 --- /dev/null
 +++ b/CLAUDE.md
 @@ -0,0 +1,230 @@
@@ -721,7 +632,7 @@ index 00000000..fa5f9bae
 +новогоднее обновление, стикеры с питомцами, кружок в рамке темы, маски под темы, реакции из темы, уведомления и виджет в теме.
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 12.0 (build-28), веб 5.0, программа для Windows 1.0.11. Вход и чаты в программе на живом аккаунте не проверены.
++Последний выпуск: 13.0 (build-29), веб 5.1, программа для Windows 1.0.13. Вход и чаты в программе на живом аккаунте не проверены.
 diff --git a/README.md b/README.md
 index f42b0063..c2c84c2d 100644
 --- a/README.md
