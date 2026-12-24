@@ -114,6 +114,13 @@ class WebRtcAudioTrack {
         // Upon return, the buffer position will have been advanced to reflect
         // the amount of data that was successfully written to the AudioTrack.
         assertTrue(sizeInBytes <= byteBuffer.remaining());
+        final JavaAudioDeviceModule.SgCaptureProcessor sgListener = JavaAudioDeviceModule.sgPlayoutListener; // SladkiyGram: субтитры
+        if (sgListener != null) {
+          try {
+            sgListener.process(byteBuffer, sizeInBytes, audioTrack.getSampleRate(), audioTrack.getChannelCount());
+          } catch (Throwable ignore) {
+          }
+        }
         if (speakerMute) {
           byteBuffer.clear();
           byteBuffer.put(emptyBytes);

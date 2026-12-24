@@ -936,6 +936,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private PhotoProgressView[] photoProgressViews = new PhotoProgressView[3];
     private RadialProgressView miniProgressView;
     private ImageView paintItem;
+    private ImageView sgCleanItem; // SladkiyGram: «Чистое фото»
+    private Bitmap sgCleanBitmap;
     private ImageView cropItem;
     private ImageView mirrorItem;
     private ImageView rotateItem;
@@ -2152,6 +2154,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private final static int gallery_menu_chromecast = 24;
     private final static int gallery_menu_create_sticker = 25;
     private final static int gallery_menu_live_captions = 126;
+    private final static int gallery_menu_sg_translate = 127, gallery_menu_sg_original = 128; // SladkiyGram: перевод текста на фото
 
     // Live captions of the video being watched (VideoPlayerCaptions): their item in the player's menu, as in calls
     private org.telegram.ui.Components.VideoPlayerCaptions playerCaptions;
@@ -5238,6 +5241,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         ads.stop();
                         ads = null;
                     }
+                } else if (id == gallery_menu_sg_translate) { // SladkiyGram
+                    sgTranslatePhoto();
+                } else if (id == gallery_menu_sg_original) {
+                    sgTranslated = false;
+                    setIndexToImage(centerImage, currentIndex, null);
+                    AndroidUtilities.runOnUIThread(PhotoViewer.this::sgUpdateMenu, 200);
                 } else if (id == gallery_menu_create_sticker) {
                     if (parentFragment == null || placeProvider == null) return;
                     if (currentMessageObject == null || currentMessageObject.messageOwner == null) return;
@@ -6041,11 +6050,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.addSubItem(gallery_menu_set_as_main, R.drawable.msg_openprofile, getString(R.string.SetAsMain)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_translate, R.drawable.msg_translate, getString(R.string.TranslateMessage)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_hide_translation, R.drawable.msg_translate, getString(R.string.HideTranslation)).setColors(0xfffafafa, 0xfffafafa);
+        menuItem.addSubItem(gallery_menu_sg_translate, R.drawable.msg_translate, "Перевести текст на фото").setColors(0xfffafafa, 0xfffafafa); // SladkiyGram
+        menuItem.addSubItem(gallery_menu_sg_original, R.drawable.msg_translate, "Показать без перевода").setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_delete, R.drawable.msg_delete, getString(R.string.Delete)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_cancel_loading, R.drawable.msg_cancel, getString(R.string.StopDownload)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.redrawPopup(0xf9222222);
         menuItem.hideSubItem(gallery_menu_translate);
         menuItem.hideSubItem(gallery_menu_hide_translation);
+        menuItem.hideSubItem(gallery_menu_sg_translate);
+        menuItem.hideSubItem(gallery_menu_sg_original);
         setMenuItemIcon(false, true);
         menuItem.setPopupItemsSelectorColor(0x0fffffff);
 
@@ -7731,6 +7744,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             switchToEditMode(EDIT_MODE_PAINT);
         });
         paintItem.setContentDescription(getString("AccDescrPhotoEditor", R.string.AccDescrPhotoEditor));
+
+        sgCleanItem = new ImageView(parentActivity); // SladkiyGram
+        sgCleanItem.setScaleType(ImageView.ScaleType.CENTER);
+        sgCleanItem.setImageResource(R.drawable.msg_photo_blur);
+        sgCleanItem.setBackground(Theme.createInsetRoundRectDrawable(0x10FFFFFF, dp(22), dp(4), dp(6)));
+        sgCleanItem.setContentDescription("Чистое фото: закрыть лица, карты и документы");
+        sgCleanItem.setVisibility(View.GONE);
+        sgCleanItem.setOnClickListener(v -> sgOpenClean());
+        itemsLayout.addView(sgCleanItem, LayoutHelper.createLinear(48, 48));
 
         compressItem = new VideoCompressButton(parentActivity);
         compressItem.setTag(1);
@@ -11430,7 +11452,61 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return entry.isLivePhoto() ? AndroidUtilities.getPhotoSize() : thumbSize;
     }
 
+    // SladkiyGram: «Чистое фото» — закрытая картинка ложится в фото тем же путём, что и фильтр, поэтому обрезка и рисунок сверху остаются
+    private void sgOpenClean() {
+        if (parentActivity == null || isCaptionOpen() || currentIndex < 0 || currentIndex >= imagesArrLocals.size() || !(imagesArrLocals.get(currentIndex) instanceof MediaController.PhotoEntry)) return;
+        final MediaController.PhotoEntry entry = (MediaController.PhotoEntry) imagesArrLocals.get(currentIndex);
+        if (entry.sgCleanPath == null) {
+            sgOpenClean(entry, false);
+            return;
+        }
+        showAlertDialog(new AlertDialog.Builder(parentActivity, resourcesProvider)
+                .setTitle("Чистое фото")
+                .setItems(new CharSequence[]{"Закрыть ещё", "Вернуть исходное фото"}, (d, which) -> sgOpenClean(entry, which == 1)));
+    }
+
+    private void sgOpenClean(MediaController.PhotoEntry entry, boolean back) {
+        final Bitmap shown = back ? null : centerImage.getBitmap();
+        sgCleanItem.setEnabled(false);
+        Utilities.globalQueue.postRunnable(() -> {
+            Bitmap photo = null;
+            try {
+                final int side = AndroidUtilities.getPhotoSize(true);
+                photo = ImageLoader.loadBitmap(entry.filterPath != null && !back ? entry.filterPath : entry.path, null, side, side, true);
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+            final Bitmap bitmap = photo != null ? photo : shown;
+            AndroidUtilities.runOnUIThread(() -> {
+                sgCleanItem.setEnabled(true);
+                if (parentActivity == null || !isVisible() || bitmap == null || bitmap.isRecycled() || currentEditMode != EDIT_MODE_NONE || currentIndex < 0 || currentIndex >= imagesArrLocals.size() || imagesArrLocals.get(currentIndex) != entry) return;
+                if (back) {
+                    sgSetClean(entry, bitmap, false);
+                    return;
+                }
+                new org.telegram.ui.Components.SladkiyCleanSheet(parentActivity, bitmap, result -> {
+                    if (parentActivity == null || !isVisible() || currentIndex < 0 || currentIndex >= imagesArrLocals.size() || imagesArrLocals.get(currentIndex) != entry) return;
+                    sgSetClean(entry, result, true);
+                }).show();
+            });
+        });
+    }
+
+    private void sgSetClean(MediaController.PhotoEntry entry, Bitmap picture, boolean clean) {
+        sgCleanBitmap = picture;
+        applyCurrentEditMode();
+        sgCleanBitmap = null;
+        // настройки фильтра уже в картинке: начинаем их заново, иначе правка взяла бы незакрытое фото
+        entry.savedFilterState = editState.savedFilterState = null;
+        entry.sgCleanPath = clean ? entry.filterPath : null;
+        if (!clean) entry.isFiltered = false;
+        final PorterDuffColorFilter used = new PorterDuffColorFilter(getThemedColor(Theme.key_chat_editMediaButton), PorterDuff.Mode.MULTIPLY);
+        sgCleanItem.setColorFilter(clean ? used : null);
+        tuneItem.setColorFilter(entry.isFiltered ? used : null);
+    }
+
     private void applyCurrentEditMode() {
+        final int currentEditMode = sgCleanBitmap != null ? EDIT_MODE_FILTER : this.currentEditMode; // SladkiyGram
         if (currentIndex < 0 || currentIndex >= imagesArrLocals.size()) {
             return;
         }
@@ -11468,6 +11544,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 bitmap = centerImage.getBitmap();
                 orientation = new int[]{centerImage.getOrientation(), centerImage.getInvert()};
             }
+        } else if (sgCleanBitmap != null) { // SladkiyGram
+            bitmap = sgCleanBitmap;
         } else if (currentEditMode == EDIT_MODE_FILTER) {
             bitmap = photoFilterView.getBitmap();
             bitmap = stickerMakerView.cutSegmentInFilteredBitmap(bitmap, centerImage.getOrientation());
@@ -11563,7 +11641,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
         } else if (currentEditMode == EDIT_MODE_FILTER) {
-            if (entry.filterPath != null) {
+            if (entry.filterPath != null && !entry.filterPath.equals(entry.sgCleanPath)) { // SladkiyGram: закрытое фото ещё нужно фильтру
                 new File(entry.filterPath).delete();
             }
             TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(bitmap, getCompressFormat(), AndroidUtilities.getPhotoSize(true), AndroidUtilities.getPhotoSize(true), 87, false, 101, 101);
@@ -11757,8 +11835,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 cropItem.setColorFilter(null);
             }
         } else if (currentEditMode == EDIT_MODE_FILTER) {
-            entry.isFiltered = true;
-            ThemeBind.colorFilter(tuneItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            if (sgCleanBitmap == null) entry.isFiltered = true;
+            if (sgCleanBitmap == null) ThemeBind.colorFilter(tuneItem, Theme.key_chat_editMediaButton, resourcesProvider, PorterDuff.Mode.MULTIPLY);
         } else if (currentEditMode == EDIT_MODE_PAINT) {
             if (hasChanged) {
                 entry.isPainted = true;
@@ -12536,7 +12614,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     MediaController.MediaEditState editState = (MediaController.MediaEditState) object;
                     state = editState.savedFilterState;
-                    originalPath = editState.getPath();
+                    originalPath = editState.sgCleanPath != null ? editState.sgCleanPath : editState.getPath(); // SladkiyGram
                 }
                 if (filterVideo) {
                     bitmap = null;
@@ -14157,6 +14235,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         paintItem.setVisibility(View.GONE);
         paintItem.setTag(null);
         cropItem.setVisibility(View.GONE);
+        sgCleanItem.setVisibility(View.GONE); // SladkiyGram
         tuneItem.setVisibility(View.GONE);
         tuneItem.setTag(null);
         captionEdit.setTimerVisible(false, false);
@@ -14269,6 +14348,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (slideshowMessageId == 0) {
                 imagesArr.add(messageObject);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && messageObject.isPhoto() && !messageObject.isLivePhoto());
+                sgUpdateMenu(); // SladkiyGram
                 if (messageObject.eventId != 0) {
                     needSearchImageInArr = false;
                 } else if (currentAnimation != null) {
@@ -14362,6 +14442,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             MessageObject openingObject = imagesArr.get(index);
             menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && openingObject.isPhoto());
+            sgUpdateMenu(); // SladkiyGram
             if (!openingObject.scheduled && !openingObject.isQuickReply() && !openingObject.isSponsored() && (parentChatActivity == null || !parentChatActivity.isThreadChat())) {
                 opennedFromMedia = parentChatActivity == null;
                 if (parentFragment instanceof ProfileActivity) {
@@ -14406,6 +14487,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             topCaptionEdit.setAddPhotoVisible(sendPhotoType != SELECT_TYPE_NO_SELECT && (sendPhotoType == 2 || sendPhotoType == 5) && placeProvider.canCaptureMorePhotos(), false);
             menuItem.setVisibility(View.GONE);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
             if (photos instanceof SharedLocalsList) {
                 imagesArrLocals = photos;
             } else {
@@ -15267,6 +15349,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             paintItem.setColorFilter(isPainted ? filter : null);
             cropItem.setColorFilter(isCropped ? filter : null);
             tuneItem.setColorFilter(isFiltered ? filter : null);
+            // SladkiyGram: «Чистое фото» — только для обычных фото перед отправкой
+            final MediaController.PhotoEntry sgEntry = object instanceof MediaController.PhotoEntry ? (MediaController.PhotoEntry) object : null;
+            sgCleanItem.setVisibility(sgEntry != null && !sgEntry.isVideo && !sgEntry.isLivePhoto() && !isVideo && paintItem.getTag() != null && sendPhotoType != SELECT_TYPE_AVATAR && sendPhotoType != SELECT_TYPE_STICKER && org.telegram.messenger.SladkiyClean.button() ? View.VISIBLE : View.GONE);
+            sgCleanItem.setColorFilter(sgEntry != null && sgEntry.sgCleanPath != null ? filter : null);
             if (fromCamera) {
                 mirrorItem.setColorFilter(cropState != null && (isCurrentVideo && !cropState.mirrored || !isCurrentVideo && cropState.mirrored) ? filter : null);
             } else {
@@ -15746,6 +15832,50 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return "mp4";
     }
 
+    // SladkiyGram: перевод текста прямо на фото
+    private boolean sgTranslated;
+    private int sgTranslateRun;
+
+    private boolean sgCanTranslate() {
+        final MessageObject m = currentMessageObject;
+        if (m == null || m.messageOwner == null || m.isLivePhoto() || m.needDrawBluredPreview()) return false;
+        final TLRPC.MessageMedia media = MessageObject.getMedia(m.messageOwner);
+        if (m.messageOwner.ttl != 0 || media != null && media.ttl_seconds != 0) return false; // исчезающие не трогаем
+        return m.isPhoto() || m.getDocument() != null && !m.isVideo() && !m.isGif() && m.getMimeType() != null && m.getMimeType().startsWith("image/");
+    }
+
+    private void sgUpdateMenu() {
+        final boolean can = sgCanTranslate();
+        menuItem.setSubItemShown(gallery_menu_sg_translate, can && !sgTranslated);
+        menuItem.setSubItemShown(gallery_menu_sg_original, can && sgTranslated);
+    }
+
+    private void sgTranslatePhoto() {
+        final MessageObject message = currentMessageObject;
+        if (message == null || parentActivity == null) return;
+        final File file = FileLoader.getInstance(currentAccount).getPathToMessage(message.messageOwner, true);
+        final String attach = message.messageOwner.attachPath;
+        final String path = !TextUtils.isEmpty(attach) && new File(attach).exists() ? attach : file != null && file.exists() ? file.getAbsolutePath() : null;
+        final int run = ++sgTranslateRun;
+        final AlertDialog wait = new AlertDialog(parentActivity, AlertDialog.ALERT_TYPE_SPINNER);
+        wait.setOnCancelListener(d -> sgTranslateRun++);
+        wait.showDelayed(150);
+        org.telegram.messenger.SladkiyPhotoText.translate(path, centerImage.getBitmap(), (picture, problem) -> {
+            if (run != sgTranslateRun) return;
+            wait.dismiss();
+            if (!isVisible() || currentMessageObject != message) return;
+            if (picture == null) {
+                BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.error, problem).show();
+                return;
+            }
+            sgTranslated = true;
+            centerImage.setImageBitmap(picture);
+            centerImage.setOrientation(0, true);
+            sgUpdateMenu();
+            containerView.invalidate();
+        });
+    }
+
     private void setImageIndex(int index) {
         setImageIndex(index, true, false);
     }
@@ -15849,12 +15979,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 videoItem.setVisibility(View.VISIBLE);
                 menuItem.showSubItem(gallery_menu_speed);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+                sgUpdateMenu(); // SladkiyGram
                 speedGap.setVisibility(menuItem.getVisibleSubItemsCount() > 1 ? View.VISIBLE : View.GONE);
             } else {
                 speedItem.setVisibility(View.GONE);
                 videoItem.setVisibility(View.GONE);
                 speedGap.setVisibility(View.GONE);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && currentMessageObject != null && currentMessageObject.isPhoto() && !currentMessageObject.isLivePhoto());
+                sgUpdateMenu(); // SladkiyGram
                 menuItem.checkHideMenuItem();
             }
             updateQualityItems();
@@ -15865,6 +15997,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             currentSecureDocument = secureDocuments.get(index);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
         } else if (!imagesArrLocations.isEmpty()) {
             if (index < 0 || index >= imagesArrLocations.size()) {
                 closePhoto(false, false);
@@ -15878,6 +16011,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             currentFileLocation = imagesArrLocations.get(index);
             currentFileLocationVideo = imagesArrLocationsVideo.get(index);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
         } else if (!imagesArrLocals.isEmpty()) {
             if (index < 0 || index >= imagesArrLocals.size()) {
                 closePhoto(false, false);
@@ -15979,6 +16113,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 cropTransform.setViewTransform(false, previousCropPx, previousCropPy, previousCropRotation, previousCropOrientation, previousCropScale, 1.0f, 1.0f, previousCropPw, previousCropPh, 0, 0, previousCropMirrored);
             }
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
         } else if (pageBlocksAdapter != null) {
             if (currentIndex < 0 || currentIndex >= pageBlocksAdapter.getItemsCount()) {
                 closePhoto(false, false);
@@ -15989,8 +16124,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             currentPageBlock = pageBlock;
             isVideo = pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex);
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
         } else {
             menuItem.setSubItemShown(gallery_menu_create_sticker, false);
+            sgUpdateMenu(); // SladkiyGram
         }
         setMenuItemIcon(false, true);
 

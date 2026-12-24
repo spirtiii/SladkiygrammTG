@@ -31603,6 +31603,7 @@ public class ChatActivity extends BaseFragment implements
         org.telegram.messenger.SladkiyFeatures.requestChatUnlock(this, getDialogId()); // SladkiyGram: 🔐 PIN на чат
         SladkiySplitActivity.attach(this); // SladkiyGram: сюда можно перетащить сообщение из второго чата
         org.telegram.messenger.SladkiyAmbient.enter(this); // SladkiyGram: звук темы
+        org.telegram.messenger.SladkiyGuard.onChat(this); // SladkiyGram: двойник контакта
         checkShowBlur(false);
         activityResumeTime = System.currentTimeMillis();
         if (wasPaused && currentUser != null && currentUser.bot && chatMode == MODE_DEFAULT) {
@@ -38596,6 +38597,7 @@ public class ChatActivity extends BaseFragment implements
         if (url == null || getParentActivity() == null) {
             return;
         }
+        if (!longPress) org.telegram.messenger.SladkiyGuard.onLinkPressed(url, messageObject); // SladkiyGram
         boolean noforwards = isPeerNoForwards() || (messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.noforwards);
         if (url instanceof URLSpanMono) {
             if (!noforwards || getDialogId() == UserObject.VERIFY) {

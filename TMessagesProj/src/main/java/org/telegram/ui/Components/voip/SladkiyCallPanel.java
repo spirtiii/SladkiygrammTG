@@ -28,18 +28,22 @@ import org.telegram.messenger.SladkiyCall;
 import org.telegram.messenger.SladkiyCallCamera;
 import org.telegram.messenger.SladkiyCamera;
 import org.telegram.messenger.SladkiyCandy;
+import org.telegram.messenger.SladkiyCaptions;
+import org.telegram.messenger.SladkiyFeatures;
 import org.telegram.messenger.SladkiyVoice;
+import org.telegram.messenger.Utilities;
 import org.telegram.messenger.voip.VoIPService;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.SladkiyCameraPicker;
+import org.telegram.ui.Components.TranslateAlert2;
 
-/** SladkiyGram: панель на экране звонка: звуки, голос и камера. Открывает её конфета вверху справа. */
+/** SladkiyGram: панель на экране звонка: звуки, голос, камера и субтитры. Открывает её конфета вверху справа. */
 public class SladkiyCallPanel extends LinearLayout {
 
-    private static final int SOUNDS = 0, VOICE = 1, CAMERA = 2;
-    private static final String[] TABS = {"Звуки", "Голос", "Камера"};
+    private static final int SOUNDS = 0, VOICE = 1, CAMERA = 2, WORDS = 3;
+    private static final String[] TABS = {"Звуки", "Голос", "Камера", "Субтитры"};
     private static final int WHITE_12 = 0x1FFFFFFF;
 
     private final TextView[] tabs = new TextView[TABS.length];
@@ -47,6 +51,7 @@ public class SladkiyCallPanel extends LinearLayout {
     private final Sound[] sounds = new Sound[SladkiyCall.NAMES.length];
     private final TextView[] voices = new TextView[SladkiyVoice.NAMES.length];
     private final SladkiyCameraPicker.Row[] rows = new SladkiyCameraPicker.Row[3];
+    private final Switch[] words = new Switch[2];
     private final TextView hint;
     private int tab;
     private boolean open;
@@ -107,6 +112,14 @@ public class SladkiyCallPanel extends LinearLayout {
             camera.addView(rows[i], LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 76));
         }
 
+        LinearLayout captions = page(context, WORDS);
+        words[0] = new Switch(context, "Показывать слова собеседника", () -> SladkiyCaptions.enabled(), () -> {
+            SladkiyFeatures.put(SladkiyCaptions.KEY, !SladkiyCaptions.enabled());
+            moved();
+        });
+        words[1] = new Switch(context, "Переводить", () -> SladkiyCaptions.translates(), () -> SladkiyFeatures.put(SladkiyCaptions.TRANSLATE, !SladkiyCaptions.translates()));
+        for (Switch w : words) captions.addView(w, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 4, 4, 4, 0));
+
         hint = text(context, 12, "");
         hint.setTextColor(0xB3FFFFFF);
         hint.setSingleLine(false);
@@ -114,6 +127,55 @@ public class SladkiyCallPanel extends LinearLayout {
 
         setVisibility(GONE);
         select(SOUNDS);
+    }
+
+    /** «русский», «немецкий»: язык, выбранный для перевода сообщений. */
+    private static String language() {
+        String name = TranslateAlert2.languageName(SladkiyCaptions.language(), new boolean[1]);
+        return name == null ? SladkiyCaptions.language() : name;
+    }
+
+    /** Строка с переключателем. */
+    private static class Switch extends FrameLayout {
+        private final TextView title;
+        private final org.telegram.ui.Components.Switch check;
+        private final Utilities.CallbackVoidReturn<Boolean> value;
+
+        Switch(Context context, String name, Utilities.CallbackVoidReturn<Boolean> value, Runnable click) {
+            super(context);
+            this.value = value;
+            setBackground(round(WHITE_12, 16));
+            title = text(context, 15, name);
+            title.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            addView(title, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT, 16, 0, 72, 0));
+            check = new org.telegram.ui.Components.Switch(context);
+            check.setColors(org.telegram.ui.ActionBar.Theme.key_switchTrack, org.telegram.ui.ActionBar.Theme.key_switchTrackChecked, org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite, org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite);
+            check.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(check, LayoutHelper.createFrame(37, 20, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 16, 0));
+            setOnClickListener(v -> {
+                click.run();
+                tick(v);
+                ((SladkiyCallPanel) getParent().getParent()).update();
+            });
+        }
+
+        void setText(String text) {
+            title.setText(text);
+        }
+
+        void update() {
+            check.setChecked(value.run(), isAttachedToWindow());
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(info);
+            info.setClassName(android.widget.Switch.class.getName());
+            info.setCheckable(true);
+            info.setChecked(value.run());
+            info.setContentDescription(title.getText());
+        }
     }
 
     private LinearLayout page(Context context, int index) {
@@ -166,12 +228,18 @@ public class SladkiyCallPanel extends LinearLayout {
             voices[i].setSelected(i == voice);
         }
         for (SladkiyCameraPicker.Row row : rows) row.update();
+        for (Switch w : words) w.update();
+        words[1].setVisibility(SladkiyCaptions.enabled() ? VISIBLE : GONE);
+        words[1].setText("Переводить на " + language());
         VoIPService call = VoIPService.getSharedInstance();
         String text;
         if (tab == SOUNDS) {
             text = call != null && call.isMicMute() ? "Микрофон выключен, собеседник не услышит" : "Собеседник слышит звук вместе с твоим голосом";
         } else if (tab == VOICE) {
             text = "До конца звонка, потом голос снова как в настройках";
+        } else if (tab == WORDS) {
+            text = !SladkiyCaptions.available() ? "Telegram ещё не прислал языки речи. Проверь: Настройки → SladkiyGram → Без Premium → Языки речи"
+                    : "Речь распознаётся и переводится на телефоне и нигде не сохраняется. В шуме возможны ошибки";
         } else if (SladkiyCallCamera.background != 0 && SladkiyCallCamera.broken) {
             text = "Телефон не смог отделить тебя от комнаты. Выбери «Нет» в строке «Фон», чтобы вернуть картинку";
         } else {
@@ -302,7 +370,7 @@ public class SladkiyCallPanel extends LinearLayout {
             super(context);
             paint.setColor(Color.WHITE);
             paint.setShadowLayer(dp(3), 0, dpf2(0.66f), 0x4C000000);
-            setContentDescription("Звуки, голос и камера");
+            setContentDescription("Звуки, голос, камера и субтитры");
             ScaleStateListAnimator.apply(this);
         }
 

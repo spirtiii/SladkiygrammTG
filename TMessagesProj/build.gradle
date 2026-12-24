@@ -128,6 +128,7 @@ dependencies {
     implementation 'com.google.mlkit:translate:17.0.3' // SladkiyGram: перевод на телефоне
     implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6' // SladkiyGram: свой фон в видеозвонке
     implementation 'com.google.mlkit:face-mesh-detection:16.0.0-beta3' // SladkiyGram: точки лица для масок, до двух лиц
+    implementation 'com.google.mlkit:text-recognition:16.0.1' // SladkiyGram: перевод текста на фото и номера карт на «Чистом фото», латиница
 }
 
 android {

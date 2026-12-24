@@ -181,6 +181,8 @@ public class VoIPFragment implements
     private ImageView backIcon;
     private ImageView addIcon;
     private SladkiyCallPanel sgPanel; // SladkiyGram: звуки, голос и камера
+    private org.telegram.ui.Components.voip.SladkiyCaptionsView sgCaptions; // SladkiyGram: субтитры
+    private boolean sgPaused;
     private View sgButton;
     private int speakerPhoneIconResId;
     private ImageView speakerPhoneIcon;
@@ -517,6 +519,7 @@ public class VoIPFragment implements
         ((FrameLayout.LayoutParams) addIcon.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) sgButton.getLayoutParams()).topMargin = lastInsets.getSystemWindowInsetTop(); // SladkiyGram
         sgPanel.setLayoutParams(SladkiyCallPanel.params(lastInsets.getSystemWindowInsetBottom()));
+        sgCaptions.setLayoutParams(org.telegram.ui.Components.voip.SladkiyCaptionsView.params(lastInsets.getSystemWindowInsetBottom()));
         ((FrameLayout.LayoutParams) speakerPhoneIcon.getLayoutParams()).topMargin = dp(56) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) statusLayout.getLayoutParams()).topMargin = dp(135) + lastInsets.getSystemWindowInsetTop();
         ((FrameLayout.LayoutParams) emojiLayout.getLayoutParams()).topMargin = dp(17) + lastInsets.getSystemWindowInsetTop();
@@ -1284,12 +1287,16 @@ public class VoIPFragment implements
         encryptionTooltip.setText(LocaleController.getString(R.string.VoipHintEncryptionKey));
         frameLayout.addView(encryptionTooltip, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
 
+        sgCaptions = new org.telegram.ui.Components.voip.SladkiyCaptionsView(context); // SladkiyGram: субтитры, под панелью
+        frameLayout.addView(sgCaptions, org.telegram.ui.Components.voip.SladkiyCaptionsView.params(0));
         sgPanel = new SladkiyCallPanel(context); // SladkiyGram
-        sgPanel.setOnMoved(() -> {
+        final Runnable sgMoved = () -> {
             if (currentState != VoIPService.STATE_ESTABLISHED || switchingToPip) return;
             previousState = currentState;
             updateViewState();
-        });
+        };
+        sgPanel.setOnMoved(sgMoved);
+        sgCaptions.setOnMoved(sgMoved);
         frameLayout.addView(sgPanel, SladkiyCallPanel.params(0));
 
         updateViewState();
@@ -2091,6 +2098,7 @@ public class VoIPFragment implements
         sgButton.setTranslationX(showAdd ? 0 : dp(56));
         if (!sgShow) sgPanel.hide();
         else if (sgPanel.isOpen()) sgPanel.update();
+        sgCaptions.sync(currentState == VoIPService.STATE_ESTABLISHED && !sgPaused && org.telegram.messenger.SladkiyCaptions.enabled() && org.telegram.messenger.SladkiyCaptions.available(), currentAccount, callingUser != null ? callingUser.id : 0);
         if (animated) {
             if (showBack) {
                 backIcon.animate().alpha(1f).start();
@@ -2215,7 +2223,9 @@ public class VoIPFragment implements
             }
         }
 
-        floatingViewsOffset = Math.max(notificationsLayout.getChildsHight(), sgPanel.space()); // SladkiyGram: окошко с камерой встаёт над панелью
+        final int sgBelow = Math.max(notificationsLayout.getChildsHight(), sgPanel.space()); // SladkiyGram: субтитры встают над панелью, а окошко с камерой над ними
+        sgCaptions.animate().translationY(-sgBelow).setDuration(animated ? 200 : 0).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
+        floatingViewsOffset = sgBelow + sgCaptions.space();
 
         callingUserMiniFloatingLayout.setBottomOffset(floatingViewsOffset, animated);
         currentUserCameraFloatingLayout.setBottomOffset(floatingViewsOffset, animated);
@@ -3031,6 +3041,8 @@ public class VoIPFragment implements
     }
 
     public void onPauseInternal() {
+        sgPaused = true; // SladkiyGram: без экрана субтитры не слушают
+        if (sgCaptions != null) sgCaptions.stop();
         PowerManager pm = (PowerManager) activity.getSystemService(Context.POWER_SERVICE);
 
         boolean screenOn;
@@ -3057,6 +3069,7 @@ public class VoIPFragment implements
     }
 
     public void onResumeInternal() {
+        sgPaused = false; // SladkiyGram
         if (VoIPPiPView.getInstance() != null) {
             VoIPPiPView.finish();
         }

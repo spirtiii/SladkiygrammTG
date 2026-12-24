@@ -69,6 +69,33 @@ public final class LiveCaptions {
         MessagesController.getGlobalMainSettings().edit().putBoolean("asr_live_captions", on).apply();
     }
 
+    /** SladkiyGram: откуда берётся звук. В личном звонке его отдаёт SladkiyCaptions, в групповом — tgcalls. */
+    public interface Source {
+        void enable(boolean on);
+
+        byte[] read();
+    }
+
+    private static final Source GROUP = new Source() {
+        @Override
+        public void enable(boolean on) {
+            NativeInstance.setIncomingAudioCapture(on);
+        }
+
+        @Override
+        public byte[] read() {
+            return NativeInstance.readIncomingAudio();
+        }
+    };
+
+    private final Source source;
+    private final java.util.concurrent.ConcurrentHashMap<Integer, String> sgLanguages = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** SladkiyGram: на каком языке говорит участник, если движок в этом уверен (иначе null). */
+    public String languageOf(int ssrc) {
+        return sgLanguages.get(ssrc);
+    }
+
     private final Listener listener;
     private final ConcurrentLinkedQueue<Runnable> lidResults = new ConcurrentLinkedQueue<>(); // to the worker
     private boolean autoDetect;
@@ -77,7 +104,12 @@ public final class LiveCaptions {
     private long nextId = 1;
 
     public LiveCaptions(Listener listener) {
+        this(listener, GROUP);
+    }
+
+    public LiveCaptions(Listener listener, Source source) {
         this.listener = listener;
+        this.source = source;
     }
 
     public void start(Context context, int currentAccount, long dialogId) {
@@ -95,7 +127,7 @@ public final class LiveCaptions {
                 running = false;
                 return;
             }
-            NativeInstance.setIncomingAudioCapture(true);
+            source.enable(true);
             thread = new Thread(() -> run(route), "LiveCaptions");
             thread.start();
         });
@@ -109,7 +141,7 @@ public final class LiveCaptions {
             thread = null;
         }
         try {
-            NativeInstance.setIncomingAudioCapture(false);
+            source.enable(false);
         } catch (Throwable ignore) {
         }
     }
@@ -252,6 +284,7 @@ public final class LiveCaptions {
                 lidSure = true;
                 if (!v.lang.equals(lang)) rating = 0; // the stream ran in the call's language, not theirs
                 lang = v.lang;
+                sgLanguages.put(ssrc, lang);
                 rating = Math.min(RATING_MAX, rating + heard);
                 rival = null;
                 rivalRating = 0;
@@ -277,6 +310,7 @@ public final class LiveCaptions {
             if (replay == null) return;
             lidSure = true;
             lang = v.lang;
+            sgLanguages.put(ssrc, lang);
             rating = rivalRating;
             rival = null;
             rivalRating = 0;
@@ -312,7 +346,7 @@ public final class LiveCaptions {
         int open = 0;
         try {
             while (running) {
-                final byte[] data = NativeInstance.readIncomingAudio();
+                final byte[] data = source.read();
                 final long now = System.currentTimeMillis();
                 if (data != null) {
                     final ByteBuffer b = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
