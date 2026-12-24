@@ -29,6 +29,7 @@ const ready=new Promise(ok=>Java.perform(()=>{
   VP.getCurrentPosition.implementation=function(){ return Demo.where(this) }; VP.isPlaying.implementation=function(){ return Demo.going(this) };
   VP.seekTo.overload('long','boolean',RUN).implementation=function(ms,f,r){ Demo.rewind(this,ms); this.seekTo(ms,f,r) };
   Java.use('android.media.AudioTrack').play.implementation=function(){}; Java.use('android.media.MediaPlayer').start.overload().implementation=function(){};
+  const Cap=Java.use('org.telegram.messenger.SladkiyCaptions'), Live=Java.use('org.telegram.ui.Dictation.LiveCaptions'); Cap.available.implementation=function(){ return true }; Live.start.implementation=function(){};
   Java.use('android.media.SoundPool').play.implementation=function(){ return 0 };
   const Win=Java.use('android.view.Window'); Win.setFlags.implementation=function(f,m){ return this.setFlags(f&~0x2000,m) }; Win.setAttributes.implementation=function(a){ a.flags.value=a.flags.value&~0x2000; return this.setAttributes(a) };
   Java.use('org.telegram.messenger.MediaController').shouldUseAudioRecorderV2.implementation=function(){ return false };

@@ -15,6 +15,10 @@ def begin(theme=None):
         if ok: break
         print('ЕЩЁ РАЗ', go, flush=True)
     else: raise SystemExit('нет русского языка')
+    if GROUP in ('photo13', 'call13'): # языки перевода скачиваются один раз, пока есть сеть
+        for _ in range(45):
+            if 'жду' not in p.do('models'): break
+            time.sleep(4)
     # сеть выключаем до входа: иначе сервер узнаёт, что аккаунт придуманный, и приложение выходит из него
     for go in range(5):
         adb('cmd connectivity airplane-mode enable'); time.sleep(4); p.do('login'); time.sleep(3); p.start(12); p.do('online')
@@ -171,7 +175,68 @@ def tablet():
     for n in ('mint', 'ocean', 'tokyo', 'sakura'):
         p.do('theme', n); time.sleep(3); chat(LEO); p.shot('tab-' + n); p.snaps('tab-' + n, 1.6, [at(.4, 'typing', LEO), at(1.1, 'in', f'{LEO}|И на планшете тоже')])
 
-ALL = {'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+# ---------- 13.0 ----------
+def xy(cmd, arg='', n=0):
+    """Середина найденного на экране: «x,y», или пусто."""
+    l = [z for z in (p.do(cmd, arg, True) or '').split('\n') if z and z[0].isdigit()]
+    if len(l) <= n: print('НЕТ НА ЭКРАНЕ', cmd, arg, flush=True); return ''
+    x, y, w, h = map(int, l[n].split(' ')[0].split(',')); return f'{x + w // 2},{y + h // 2}'
+def hit(t, c): return at(t, 'swipe', f'{c},{c},60')
+def tapp(c): p.do('swipe', f'{c},{c},60'); time.sleep(2)
+def ready(key, sec=60):
+    for _ in range(sec // 2):
+        g = p.do('got', '', True)
+        if key + '=' in g and key + '=жду' not in g: break
+        time.sleep(2)
+    print('ГОТОВО', key, g[-700:], flush=True)
+YON = 700000010
+def signs():
+    """Перевод текста на фото: настоящий просмотр фото, меню и сам перевод."""
+    p.do('pump', 1)
+    for n, who, say in (('sperr', LEO, 'Что тут написано? 😅'), ('danger', TIM, 'Тут можно гулять?')):
+        p.do('translate', n); ready('перевод ' + n); chat(who); p.do('photo', f'{who}|{n}|{say}'); time.sleep(4); p.shot('sign-' + n); a = p.do('photoat'); c = ','.join(a.split(',')[:2])
+        if not c[0].isdigit(): continue
+        # проба: где кнопка меню и пункт перевода
+        tapp(c); time.sleep(3); p.shot('sign-open-' + n); p.do('viewermenu'); time.sleep(3); p.shot('sign-menu-' + n); m = xy('find', 'Перевести текст'); p.do('text'); adb('input keyevent 4'); time.sleep(2); p.do('closephoto'); time.sleep(3); p.shot('sign-closed-' + n)
+        if not m: continue
+        p.rec('sign-' + n, 4.4, [hit(.5, c), at(1.4, 'viewermenu'), hit(2.1, m)]); time.sleep(3); p.shot('sign-done-' + n); p.do('closephoto'); time.sleep(2); back()
+def clean():
+    """Чистое фото: редактор перед отправкой, кнопка с каплей, найденное закрыто."""
+    p.do('pump', 1); p.do('cleanfile', 'card'); ready('чисто card', 120); chat(LEO); p.do('editor', 'card'); time.sleep(6); p.shot('clean0'); l = [z for z in (p.do('views', 'ImageView', True) or '').split('\n') if z]; print('\n'.join(l), flush=True); p.do('text')
+    d = p.do('field', 'PhotoViewer|sgCleanItem'); c = ','.join(str(v) for v in (lambda x, y, w, h: (x + w // 2, y + h // 2))(*map(int, d.split(',')))) if d and d[0].isdigit() else ''
+    if not c: return
+    p.rec('clean', 5, [hit(.7, c)]); time.sleep(8); p.shot('clean1'); p.do('text'); g = xy('find', 'Готово')
+    if g: p.rec('cleanok', 2.4, [hit(.4, g)]); time.sleep(3); p.shot('clean2')
+    p.do('closephoto'); time.sleep(2)
+def guards():
+    p.do('pump', 1); p.do('flag', 'guard=true'); chat(TIM)
+    p.do('in', f'{TIM}|Тебе подарили Premium на год! Забери до вечера: https://telegram-podarok.example'); time.sleep(3); p.shot('link0'); p.rec('link', 2.6, [at(.7, 'link', 'https://telegram-podarok.example')]); p.shot('link1'); p.do('text'); adb('input keyevent 4'); time.sleep(2); back()
+    TWIN, SUP = 700000011, 700000012
+    p.do('in', f'{TWIN}|Привет! Это мой новый номер'); p.do('in', f'{TWIN}|Скинь 200 € до завтра, очень надо'); time.sleep(2); p.do('people'); p.rec('twin', 3, [at(.3, 'chat', TWIN)]); time.sleep(2); p.shot('twin'); p.do('text'); adb('input keyevent 4'); time.sleep(2); p.shot('twin2'); back()
+    p.do('in', '777000|Код для входа в Telegram: 52816. Не давайте код никому, даже если его требуют от имени Telegram!'); p.do('in', f'{SUP}|Это поддержка Telegram. Пришлите код из сообщения, иначе аккаунт удалят'); time.sleep(3); p.do('people'); chat(SUP); time.sleep(2); p.shot('code0'); adb('input keyevent 4') if xy('find', 'Понятно') else None; time.sleep(2)
+    c = p.do('type', '52816'); time.sleep(2); p.shot('code1')
+    if c and c[0].isdigit(): x, y, w, h = map(int, c.split(',')); p.rec('code', 2.6, [hit(.6, f'{x + w // 2},{y + h // 2}')]); p.shot('code2'); p.do('text')
+def talk13():
+    """Субтитры: экран и перевод настоящие, а фразы вписаны рукой: движок речи раздаёт сервер Telegram, без входа его нет."""
+    p.do('flag', 'callCaptions=true'); p.do('flag', 'captionsTranslate=true'); p.do('call', YON); time.sleep(4); p.do('callshow'); time.sleep(4); p.do('callon'); time.sleep(4); p.do('talk', 1); time.sleep(2); p.shot('cap0'); p.do('text')
+    A = ['Hallo!', 'Hallo! Wir treffen uns', 'Hallo! Wir treffen uns morgen um acht', 'Hallo! Wir treffen uns morgen um acht am Bahnhof.']; B = ['Bring bitte', 'Bring bitte warme', 'Bring bitte warme Schuhe mit!']
+    for i, t in enumerate(A + B): p.do('cap', f'{900 + (i >= len(A))}|{int(i in (len(A) - 1, len(A + B) - 1))}|{t}'); time.sleep(2)
+    time.sleep(2); p.shot('cap1'); p.do('text'); time.sleep(22)
+    acts = [at(.4 + .42 * i, 'cap', f'1|{int(i == len(A) - 1)}|{t}') for i, t in enumerate(A)] + [at(2.7 + .42 * i, 'cap', f'2|{int(i == len(B) - 1)}|{t}') for i, t in enumerate(B)]
+    p.rec('cap', 5, acts, 10); p.shot('cap2')
+NEW = ('park', 'jungle', 'cafe', 'pixel', 'castle')
+def fresh():
+    """Пять новых тем: чат и главный экран."""
+    p.do('pump', 1); p.do('flag', 'homeArt=2'); p.do('flag', 'homeDecor=1')
+    for n in NEW:
+        p.do('theme', n); time.sleep(3); who = p.do('say13', n); time.sleep(2); chat(who); p.shot('n-' + n); p.rec('n-' + n, 2.4, [at(.4, 'typing', who)]); p.do('cells', 'n-' + n, True); back()
+        p.shot('nh-' + n); p.rec('nh-' + n, 1.4, [at(.1, 'swipe', '540,1500,540,1000,550'), at(.8, 'swipe', '540,1000,540,1500,500')])
+def icons():
+    p.do('pump', 1); p.do('theme', 'castle'); time.sleep(3); p.do('icons'); time.sleep(5); p.shot('icons0'); p.do('text'); p.rec('icons', 3, [at(.4, 'swipe', '540,1700,540,900,700'), at(1.5, 'swipe', '540,1700,540,900,700')]); p.shot('icons1'); adb('input keyevent 4'); time.sleep(2)
+    for n in ('DEFAULT', 'SG_PARK', 'SG_CASTLE', 'SG_PIXEL', 'SG_CAFE', 'SG_JUNGLE'):
+        p.do('icon', n); time.sleep(6); adb('input keyevent 3'); time.sleep(3); p.swipe(540, 1900, 540, 500, 350); time.sleep(4); p.shot('phone-' + n); adb('input keyevent 3'); time.sleep(2); adb(f'am start -n $(cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {P} | tail -1)'); time.sleep(5)
+
+ALL = {'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet]), 'tablet2': ('ocean', [tablet]), 'voip': ('sunset', [call]), 'voip2': ('neon', [call]), 'private2': ('sakura', [lock])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
