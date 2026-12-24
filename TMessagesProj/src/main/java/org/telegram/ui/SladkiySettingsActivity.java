@@ -2,6 +2,8 @@ package org.telegram.ui;
 
 import android.view.View;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
@@ -128,6 +130,17 @@ public class SladkiySettingsActivity extends UniversalFragment {
     // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
     private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
     private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0, 1}, {2, 1, 3, 1, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1, 1}};
+
+    /** Тему выбрали, а иконка другая: предлагаем подходящую. */
+    private void offerIcon() {
+        LauncherIconController.LauncherIcon icon = LauncherIconController.ofTheme();
+        if (icon == null || getParentActivity() == null || isFinishing() || LauncherIconController.isEnabled(icon)) return;
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "У темы «" + icon.sgName() + "» есть своя иконка приложения", "Поставить", () -> {
+            LauncherIconController.setIcon(icon);
+            listView.adapter.update(true);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, org.telegram.ui.Components.Bulletin.TYPE_APP_ICON, icon);
+        }).show();
+    }
 
     private static int[] animNow() {
         return new int[]{SladkiyFeatures.msgAnim(), org.telegram.messenger.SladkiyBurst.kind(), org.telegram.messenger.SladkiyMotion.styleIndex(),
@@ -405,7 +418,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Тема"));
                 if (themePicker == null) {
                     themePicker = new org.telegram.ui.Components.SladkiyThemePicker(getContext());
-                    themePicker.setOnPick(() -> listView.adapter.update(true));
+                    themePicker.setOnPick(() -> {
+                        listView.adapter.update(true);
+                        AndroidUtilities.runOnUIThread(this::offerIcon, 700); // дать теме раскрыться
+                    });
                 }
                 themePicker.refresh();
                 items.add(UItem.asCustom(themePicker, org.telegram.ui.Components.SladkiyThemePicker.HEIGHT));
@@ -459,8 +475,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_FONT, R.drawable.msg_text_outlined, "Шрифт", SladkiyExtras.FONT_NAMES[SladkiyExtras.currentFont()]));
                 items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Иконка"));
-                items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения"));
-                items.add(UItem.asShadow("Иконки — внизу экрана «Оформление»."));
+                items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения", LauncherIconController.current().sgName()));
+                items.add(UItem.asShadow("Своя иконка есть у каждой темы."));
                 items.add(UItem.asButton(ID_RESET_LOOK, R.drawable.msg_retry, "Сбросить внешний вид"));
                 items.add(UItem.asShadow(null));
                 break;
@@ -874,7 +890,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 presentFragment(new SladkiyHiddenActivity());
                 return;
             case ID_ICON:
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                org.telegram.ui.Components.SladkiyIconSheet.show(this, () -> listView.adapter.update(true));
                 return;
             case ID_FONT:
                 showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())

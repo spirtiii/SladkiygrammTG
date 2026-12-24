@@ -28,7 +28,7 @@ import org.telegram.ui.ActionBar.Theme;
 public class SladkiyThemePicker extends LinearLayout {
 
     private static final int COLUMNS = 5;
-    private static final int CARD = 92, CELL = CARD + 32;
+    private static final int CARD = 92, CELL = CARD + 41;
     public static final int HEIGHT = CELL * (1 + (SladkiyThemes.ALL.length - 1 + COLUMNS - 1) / COLUMNS) + 16;
 
     private Runnable onPick;
@@ -64,6 +64,25 @@ public class SladkiyThemePicker extends LinearLayout {
             LinearLayout row = (LinearLayout) getChildAt(i);
             for (int j = 0; j < row.getChildCount(); j++) row.getChildAt(j).invalidate();
         }
+    }
+
+    /** Подпись под карточкой: длинная делится по пробелу на две строки, если и так не влезает — мельчает. */
+    static void title(Canvas canvas, String text, float x, float y, float max, TextPaint paint) {
+        paint.setTextSize(dp(12));
+        int first = text.indexOf(' '); // «Замок в облаках»: предлог остаётся со вторым словом
+        if (paint.measureText(text) <= max || first < 0) {
+            fit(canvas, text, x, y, max, paint);
+            return;
+        }
+        fit(canvas, text.substring(0, first), x, y - dp(1), max, paint);
+        fit(canvas, text.substring(first + 1), x, y + dp(12), max, paint);
+    }
+
+    private static void fit(Canvas canvas, String text, float x, float y, float max, TextPaint paint) {
+        paint.setTextSize(dp(12));
+        float width = paint.measureText(text);
+        if (width > max) paint.setTextSize(dp(12) * max / width);
+        canvas.drawText(text, x, y, paint);
     }
 
     private class Card extends View {
@@ -153,10 +172,7 @@ public class SladkiyThemePicker extends LinearLayout {
                 canvas.drawRoundRect(rect.left - dp(3), rect.top - dp(3), rect.right + dp(3), rect.bottom + dp(3), dp(15), dp(15), ring);
             }
             label.setColor(Theme.getColor(selected ? Theme.key_windowBackgroundWhiteBlueText : Theme.key_windowBackgroundWhiteBlackText));
-            label.setTextSize(dp(12));
-            float width = label.measureText(theme.name), max = getWidth() - dp(4);
-            if (width > max) label.setTextSize(dp(12) * max / width);
-            canvas.drawText(theme.name, rect.centerX(), rect.bottom + dp(18), label);
+            title(canvas, theme.name, rect.centerX(), rect.bottom + dp(18), getWidth() - dp(4), label);
         }
     }
 }
