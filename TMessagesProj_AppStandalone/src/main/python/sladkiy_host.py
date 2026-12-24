@@ -53,7 +53,7 @@ class SG:
 
     def __init__(self, pid):
         self._pid = pid
-        self.version = str(_J.version()) if _J else "12.0"
+        self.version = str(_J.version()) if _J else "13.0"
 
     def toast(self, text):
         if _J:

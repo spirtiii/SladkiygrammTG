@@ -367,6 +367,12 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        final Uri sgUri = uri;
+        final boolean sgCustom = _allowCustom, sgTelegraph = tryTelegraph, sgNotInternal = forceNotInternalForApps;
+        if (org.telegram.messenger.SladkiyGuard.stopUrl(context, uri, () -> openUrl(context, sgUri, sgCustom, sgTelegraph, sgNotInternal, inCaseLoading, browser, allowIntent, allowInAppBrowser, forceRequest, keepWebAuthTokens))) {
+            if (inCaseLoading != null) inCaseLoading.end();
+            return; // SladkiyGram: подозрительная ссылка
+        }
         FeedReports.pendingLink.opened(uri.toString()); // a chat's open_link, sent at the open
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);

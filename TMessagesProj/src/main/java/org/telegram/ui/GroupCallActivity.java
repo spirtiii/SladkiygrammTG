@@ -391,6 +391,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
     private final LiveCaptionsDrawable liveCaptionsDrawable;
     private final LiveCaptionsView liveCaptionsView;
     private final LiveCaptions liveCaptions;
+    private final org.telegram.messenger.SladkiyCaptions.Translator sgTranslator = new org.telegram.messenger.SladkiyCaptions.Translator(); // SladkiyGram
     private final ActionBarMenuSubItem permissionItem;
     private final ActionBarMenuSubItem recordItem;
     private final ActionBarMenuSubItem screenItem;
@@ -5220,11 +5221,17 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                     if (selfPeer != null) {
                         liveCaptionsView.setCaption(accountInstance.getCurrentAccount(), MessageObject.getPeerId(selfPeer), id, text, ended);
                     }
-                    return;
+                    return; // свои слова не переводим
                 }
                 final TLRPC.GroupCallParticipant participant = call != null ? call.participantsBySources.get(ssrc) : null;
                 if (participant != null) {
                     liveCaptionsView.setCaption(accountInstance.getCurrentAccount(), MessageObject.getPeerId(participant.peer), id, text, ended);
+                    if (ended && !TextUtils.isEmpty(text)) { // SladkiyGram: законченную фразу дополняем переводом
+                        final long sgPeer = MessageObject.getPeerId(participant.peer);
+                        sgTranslator.translate(id, text, liveCaptions.languageOf(ssrc), true, sgText -> {
+                            if (sgText != null && liveCaptions.isRunning()) liveCaptionsView.setCaption(accountInstance.getCurrentAccount(), sgPeer, id, text + "\n" + sgText, true);
+                        });
+                    }
                 }
             }
 

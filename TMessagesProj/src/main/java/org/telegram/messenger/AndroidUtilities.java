@@ -4436,6 +4436,7 @@ public class AndroidUtilities {
     }
 
     public static boolean openForView(MessageObject message, Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
+        if (SladkiyGuard.stopFile(message, activity, resourcesProvider, () -> openForView(message, activity, resourcesProvider, restrict))) return true; // SladkiyGram: программа от незнакомого
         File f = null;
         if (message.messageOwner.attachPath != null && message.messageOwner.attachPath.length() != 0) {
             f = new File(message.messageOwner.attachPath);

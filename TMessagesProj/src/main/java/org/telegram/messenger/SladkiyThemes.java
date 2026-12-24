@@ -107,6 +107,16 @@ public class SladkiyThemes {
                     0xFF0B0920, 0xFF140F2E, 0xFF2A1E50, 0xFF32265A, 0xFFF7EFFC, 0xFFAB9ECB),
             new Sweet(88, "desert", "Звёздная пустыня", true, 0xFFF4C27A, 0xFFA85A2E, 0xFF7C3F52, 0xFFFFE6CD, 0xFF2C2347,
                     0xFF0C0D22, 0xFF15152F, 0xFF2A2548, 0xFF332C52, 0xFFFAF2EA, 0xFFAEA3C0),
+            new Sweet(89, "park", "Парк аттракционов", true, 0xFFFFCF5C, 0xFF2270B4, 0xFF8A3A9E, 0xFFDCECFF, 0xFF14304C,
+                    0xFF07131F, 0xFF0D1E30, 0xFF1A3550, 0xFF1F3A56, 0xFFF2F7FC, 0xFF95ADC6),
+            new Sweet(90, "jungle", "Джунгли", true, 0xFFC6E35A, 0xFF2A7A35, 0xFF0F6456, 0xFFE0F6CC, 0xFF143A28,
+                    0xFF06170F, 0xFF0C2217, 0xFF1C402D, 0xFF214833, 0xFFF0FAEE, 0xFF9CC0A6),
+            new Sweet(91, "cafe", "Кофейня", false, 0xFF7F4A28, 0xFF875334, 0xFF5E3A28, 0xFFFFEEDD, 0xFFFFFFFF,
+                    0xFFFFFDFA, 0xFFF8F0E6, 0xFFEFE2D2, 0xFFE6D6C4, 0xFF33211A, 0xFF7A6152),
+            new Sweet(92, "pixel", "Пиксельная игра", true, 0xFF9CF06A, 0xFFC0452F, 0xFFA02D68, 0xFFFFE3DA, 0xFF2A2358,
+                    0xFF130F2C, 0xFF1B1640, 0xFF322A66, 0xFF372E6C, 0xFFF6F1FF, 0xFFABA2D2),
+            new Sweet(93, "castle", "Замок в облаках", false, 0xFF3F55B8, 0xFF3F5BC4, 0xFF6A49B8, 0xFFE6EAFF, 0xFFFFFFFF,
+                    0xFFFFFDF9, 0xFFFBF5EA, 0xFFF1E7D6, 0xFFE8DCC8, 0xFF262348, 0xFF69658A),
     };
 
     /** Вызывается из Theme.java при создании встроенных тем Day и Night. */
@@ -130,7 +140,7 @@ public class SladkiyThemes {
     }
 
     private static final String KEY = "sladkiy_theme", KEY_KEPT = "sladkiy_theme_kept", KEY_RETURN = "sladkiy_theme_return";
-    private static final int FIRST = 61, LAST = 88; // 71–74 — своя тема и Material You
+    private static final int FIRST = 61, LAST = 93; // 71–74 — своя тема и Material You
 
     /** Номер нашей темы, которая сейчас на экране, 0 — стандартная тема Telegram. */
     public static int currentId() {
@@ -204,6 +214,11 @@ public class SladkiyThemes {
             case 86: return 80;          // Матча → Дождливый город
             case 87: return 85;
             case 88: return 82;          // Звёздная пустыня → Осенний лес
+            case 89: return 85;          // Парк аттракционов → Сладкая вата
+            case 90: return 69;          // Джунгли → Мята
+            case 91: return 63;          // Кофейня → Шоколад
+            case 92: return 93;          // Пиксельная игра → Замок в облаках
+            case 93: return 92;
             case SladkiyFeatures.THEME_DAY_ID: case SladkiyMonet.DAY_ID: return 61;
             default: return 66;
         }

@@ -30,13 +30,14 @@ public final class SladkiyVoiceFill {
     /** Из чего сделана тема. */
     private static int kind(String art) {
         switch (art) {
-            case "ocean": case "rain": case "mint": case "watermelon": case "matcha":
+            case "ocean": case "rain": case "mint": case "watermelon": case "matcha": case "jungle":
                 return WATER;
-            case "neon": case "tokyo": case "space": case "aurora": case "desert": case "sunset":
+            case "neon": case "tokyo": case "space": case "aurora": case "desert": case "sunset": case "castle":
                 return GLOW;
             case "sakura": case "autumn": case "lavender": case "newyear": case "halloween": case "light": case "cotton":
+            case "park": case "pixel":
                 return FLY;
-            default: // шоколад, карамель, конфетка, ягоды
+            default: // шоколад, карамель, конфетка, ягоды, кофе
                 return SYRUP;
         }
     }

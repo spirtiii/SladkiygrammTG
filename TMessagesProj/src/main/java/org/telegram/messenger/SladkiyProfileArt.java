@@ -65,6 +65,11 @@ public class SladkiyProfileArt extends View {
             case "cotton": return 0.48f;
             case "tokyo": return 0.34f;
             case "desert": return 0.55f;
+            case "park": return 0.46f;
+            case "jungle": return 0.64f;
+            case "cafe": return 0.1f;
+            case "pixel": return 0.5f;
+            case "castle": return 0.28f;
             case "blueberry": case "candy": case "ocean": case "rain": return 0.65f;
             default: return 0;
         }

@@ -627,6 +627,7 @@ public class SladkiyFeatures {
      */
     public static boolean confirmSend(BaseFragment fragment, long dialogId, CharSequence text, Runnable send) {
         if (fragment == null || fragment.getParentActivity() == null || text == null) return false;
+        if (SladkiyGuard.stopCode(fragment, dialogId, text, send)) return true;
         int limit = LONG_LIMITS[warnLongIndex()];
         String reason = null;
         if (limit > 0 && text.length() > limit) {

@@ -97,6 +97,26 @@
         <item name="android:windowSplashScreenBackground">#4c2814</item>
         <item name="sgSplashStripe">#b25e2e</item>
     </style>
+    <style name="SgSplash.Park" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#0d2f4c</item>
+        <item name="sgSplashStripe">#2175bf</item>
+    </style>
+    <style name="SgSplash.Jungle" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#194c20</item>
+        <item name="sgSplashStripe">#2b8137</item>
+    </style>
+    <style name="SgSplash.Cafe" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#75472c</item>
+        <item name="sgSplashStripe">#8f5735</item>
+    </style>
+    <style name="SgSplash.Pixel" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#4c1b12</item>
+        <item name="sgSplashStripe">#cc472f</item>
+    </style>
+    <style name="SgSplash.Castle" parent="Theme.TMessages.Start">
+        <item name="android:windowSplashScreenBackground">#243575</item>
+        <item name="sgSplashStripe">#405ed0</item>
+    </style>
     <style name="SgSplash.Teal" parent="Theme.TMessages.Start">
         <item name="android:windowSplashScreenBackground">#136e6a</item>
         <item name="sgSplashStripe">#1a9892</item>

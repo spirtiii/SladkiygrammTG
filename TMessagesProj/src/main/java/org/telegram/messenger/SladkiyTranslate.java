@@ -47,16 +47,7 @@ public class SladkiyTranslate {
             online(text, from, to, done);
             return;
         }
-        final String key = src + ">" + dst;
-        Translator t;
-        synchronized (translators) {
-            t = translators.get(key);
-            if (t == null) {
-                t = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build());
-                translators.put(key, t);
-            }
-        }
-        final Translator translator = t;
+        final Translator translator = get(src, dst);
         try {
             translator.downloadModelIfNeeded(new DownloadConditions.Builder().build())
                     .addOnSuccessListener(v -> translator.translate(text)
@@ -65,6 +56,39 @@ public class SladkiyTranslate {
                     .addOnFailureListener(e -> online(text, from, to, done));
         } catch (Throwable e) {
             online(text, from, to, done);
+        }
+    }
+
+    /**
+     * Только на телефоне, в сеть текст не уходит (субтитры звонка, текст с фото). Модель языка скачивается один раз.
+     * null — тот же язык или такого перевода на телефоне нет.
+     */
+    public static void onDevice(String text, String from, String to, Utilities.Callback<String> done) {
+        final String src = from == null ? null : TranslateLanguage.fromLanguageTag(from), dst = to == null ? null : TranslateLanguage.fromLanguageTag(to);
+        if (src == null || dst == null || src.equals(dst)) {
+            done.run(null);
+            return;
+        }
+        try {
+            final Translator t = get(src, dst);
+            t.downloadModelIfNeeded(new DownloadConditions.Builder().build())
+                    .addOnSuccessListener(v -> t.translate(text).addOnSuccessListener(done::run).addOnFailureListener(e -> done.run(null)))
+                    .addOnFailureListener(e -> done.run(null));
+        } catch (Throwable e) {
+            FileLog.e(e);
+            done.run(null);
+        }
+    }
+
+    private static Translator get(String src, String dst) {
+        final String key = src + ">" + dst;
+        synchronized (translators) {
+            Translator t = translators.get(key);
+            if (t == null) {
+                t = Translation.getClient(new TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build());
+                translators.put(key, t);
+            }
+            return t;
         }
     }
 

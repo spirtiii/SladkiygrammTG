@@ -68,8 +68,8 @@ public final class CallAudioDevice {
         } else {
             mode = MODE_JAVA;
         }
-        if (mode != MODE_JAVA && (org.telegram.messenger.SladkiyVoice.forCalls() || org.telegram.messenger.SladkiyCall.enabled())) {
-            mode = MODE_JAVA; // SladkiyGram: войсченджер и звуки работают только с Java-модулем звука
+        if (mode != MODE_JAVA && (org.telegram.messenger.SladkiyVoice.forCalls() || org.telegram.messenger.SladkiyCall.enabled() || org.telegram.messenger.SladkiyCaptions.enabled())) {
+            mode = MODE_JAVA; // SladkiyGram: войсченджер, звуки и субтитры работают только с Java-модулем звука
         }
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("CallAudioDevice: " + name + " -> " + modeToString(mode));
@@ -166,6 +166,7 @@ public final class CallAudioDevice {
         try {
             final boolean effects = !SharedConfig.disableVoiceAudioEffects;
             JavaAudioDeviceModule.sgCaptureProcessor = org.telegram.messenger.SladkiyVoice::processCall; // SladkiyGram: войсченджер
+            JavaAudioDeviceModule.sgPlayoutListener = org.telegram.messenger.SladkiyCaptions::onPlayout; // SladkiyGram: субтитры
             final JavaAudioDeviceModule module = JavaAudioDeviceModule.builder(ApplicationLoader.applicationContext)
                 .setUseHardwareAcousticEchoCanceler(effects && JavaAudioDeviceModule.isBuiltInAcousticEchoCancelerSupported())
                 .setUseHardwareNoiseSuppressor(effects && JavaAudioDeviceModule.isBuiltInNoiseSuppressorSupported())

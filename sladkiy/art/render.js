@@ -1,8 +1,8 @@
-// node render.js sheet|out|live|home|icons|pets [имена] — лист для просмотра, готовые WebP, живой слой (live.json и ленты рисунков), украшения у чатов, значки или питомцы
+// node render.js sheet|out|live|home|icons|pets|launcher [имена] — лист для просмотра, готовые WebP, живой слой (live.json и ленты рисунков), украшения у чатов, значки, питомцы или иконки приложения
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path');
-(async()=>{const[,,mode,...only]=process.argv;const names=only.length?only:['newyear','space','sunset','dark','blueberry','neon','light','candy','caramel','mint','peach','sakura','ocean','halloween','aurora','rain','strawberry','autumn','watermelon','lavender','cotton','matcha','tokyo','desert'];
+(async()=>{const[,,mode,...only]=process.argv;const names=only.length?only:['newyear','space','sunset','dark','blueberry','neon','light','candy','caramel','mint','peach','sakura','ocean','halloween','aurora','rain','strawberry','autumn','watermelon','lavender','cotton','matcha','tokyo','desert','park','jungle','cafe','pixel','castle'];
 const b=await chromium.launch();const open=async()=>{const p=await b.newPage({viewport:{width:800,height:600}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>console.log(m.text()));
-await p.setContent('<canvas id=c></canvas>');for(const f of['art.js','more.js','icons.js','summer.js','pets.js'])await p.addScriptTag({path:path.join(__dirname,f)});return p};
+await p.setContent('<canvas id=c></canvas>');for(const f of['art.js','more.js','icons.js','summer.js','dream.js','pets.js','launcher.js'])await p.addScriptTag({path:path.join(__dirname,f)});return p};
 // темы рисуются в нескольких вкладках сразу
 const each=async f=>{const queue=[...names];await Promise.all(Array.from({length:Math.min(4,names.length)},async()=>{const p=await open();while(queue.length)await f(p,queue.shift())}))};
 const p=mode==='sheet'?await open():null;
@@ -11,6 +11,9 @@ if(mode==='sheet'){const d=await p.evaluate(async names=>{const w=1080,h=2340,k=
 else if(mode==='live'){fs.mkdirSync('out',{recursive:true});const all={};await each(async(p,n)=>{const{strip,...d}=await p.evaluate(n=>alive(n),n);all[n]=d;if(strip)fs.writeFileSync(`out/${n}-live.webp`,Buffer.from(strip.split(',')[1],'base64'))});
   fs.writeFileSync('out/live.json','{\n'+names.map(n=>` ${JSON.stringify(n)}:${JSON.stringify(all[n])}`).join(',\n')+'\n}\n')}
 else if(mode==='icons'){fs.mkdirSync('out',{recursive:true});await each(async(p,n)=>{for(const[k,d]of Object.entries(await p.evaluate(n=>({icons:iconStrip(n),disc:disc(n,216)}),n)))fs.writeFileSync(`out/${n}-${k}.webp`,Buffer.from(d.split(',')[1],'base64'))})}
+else if(mode==='launcher'){const R=path.join(__dirname,'../../TMessagesProj/src/main/res');fs.mkdirSync('out',{recursive:true}); // сразу кладёт иконки в ресурсы приложения
+  await each(async(p,n)=>{for(const[k,d]of Object.entries(await p.evaluate(n=>launcher(n,324),n)))fs.writeFileSync(`${R}/mipmap-xxhdpi/sg_${k}_${n}.webp`,Buffer.from(d.split(',')[1],'base64'));
+    fs.writeFileSync(`${R}/mipmap-anydpi-v26/sg_ic_${n}.xml`,`<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@mipmap/sg_bg_${n}" />\n    <foreground android:drawable="@mipmap/sg_fg_${n}" />\n    <monochrome android:drawable="@mipmap/sg_icon_fg_0" />\n</adaptive-icon>\n`)})}
 else if(mode==='pets'){fs.mkdirSync('out',{recursive:true});await each(async(p,n)=>fs.writeFileSync(`out/${n}-pet.webp`,Buffer.from((await p.evaluate(n=>petSheet(n),n)).split(',')[1],'base64')))}
 else if(mode==='home'){fs.mkdirSync('out',{recursive:true});const themes=JSON.parse(fs.readFileSync(path.join(__dirname,'themes.json')));
   await each(async(p,n)=>{const d=await p.evaluate(([n,e])=>stickers(n,e),[n,themes.find(t=>t.id===n).bg]);fs.writeFileSync(`out/${n}-home.webp`,Buffer.from(d.split(',')[1],'base64'))})}

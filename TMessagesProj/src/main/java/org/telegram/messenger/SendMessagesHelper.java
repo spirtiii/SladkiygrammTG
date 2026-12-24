@@ -9512,6 +9512,11 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 extension = null;
             }
         }
+        final String sgClean = SladkiyClean.withoutPlace(path); // SladkiyGram: фото файлом уходит без места съёмки
+        if (sgClean != null && !sgClean.equals(path)) {
+            path = sgClean;
+            if (originalPath != null) originalPath += "_sgclean"; // иначе возьмётся раньше отправленный файл, где место ещё есть
+        }
         final File f = new File(path);
         if (!f.exists() || f.length() == 0) {
             return ERROR_TYPE_UNSUPPORTED;

@@ -33,6 +33,9 @@ public class JavaAudioDeviceModule implements AudioDeviceModule {
 
   public static volatile SgCaptureProcessor sgCaptureProcessor;
 
+  /** SladkiyGram: звук собеседника на пути в динамик (субтитры). Менять буфер нельзя. */
+  public static volatile SgCaptureProcessor sgPlayoutListener;
+
   private static final String TAG = "JavaAudioDeviceModule";
 
   public static Builder builder(Context context) {

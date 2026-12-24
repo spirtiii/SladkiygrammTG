@@ -2,6 +2,8 @@ package org.telegram.ui;
 
 import android.view.View;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SladkiyConfig;
@@ -15,6 +17,9 @@ import org.telegram.messenger.SladkiyJs;
 import org.telegram.messenger.SladkiyLight;
 import org.telegram.messenger.SladkiyVpn;
 import org.telegram.messenger.SladkiyCamera;
+import org.telegram.messenger.SladkiyCaptions;
+import org.telegram.messenger.SladkiyClean;
+import org.telegram.messenger.SladkiyGuard;
 import org.telegram.messenger.SladkiyChatTools;
 import org.telegram.messenger.SladkiyDelivery;
 import org.telegram.messenger.SladkiyMonet;
@@ -113,7 +118,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
             ID_ARCHIVE = 215, ID_CRASH = 216, ID_LIVE_BG = 217, ID_YEAR = 218, ID_VIBRATION = 219, ID_RULES = 220, ID_LOOK = 221, ID_FIND = 222,
             ID_HOME_ART = 223, ID_HOME_DECOR = 224, ID_CALL_PANEL = 225, ID_MUSIC = 226, ID_DOUBLE = 227, ID_CALL_SCENE = 228, ID_LIVE_TOUCH = 229, ID_T_ICONS = 230, ID_T_LOCK = 231, ID_T_VOICE = 232, ID_T_TYPING = 233, ID_T_PROFILE = 234,
             ID_PET_WALKS = 235, ID_BEAT = 236, ID_T_DELETE = 237, ID_T_WAVE = 238, ID_AMBIENT = 239, ID_AMBIENT_VOLUME = 240,
-            ID_LIGHT = 241, ID_LIGHT_LEVEL = 242, ID_VPN = 243;
+            ID_LIGHT = 241, ID_LIGHT_LEVEL = 242, ID_VPN = 243, ID_CAPTIONS = 244, ID_CAPTIONS_TR = 245, ID_SPEECH = 246, ID_GUARD = 247, ID_CLEAN = 248, ID_STRIP = 249;
     private static final int ID_SOUND_MODE = 700, ID_TONE = 710, ID_PACK = 730, ID_TEMPLATE = 800;
 
     private org.telegram.ui.Components.SladkiyCameraPicker cameraPicker;
@@ -125,6 +130,17 @@ public class SladkiySettingsActivity extends UniversalFragment {
     // наборы анимаций: появление, при отправке, переход, скорость, размытие, каскад, нажатие, конфета вместо крутилки
     private static final String[] ANIM_SETS = {"Как в Telegram", "Спокойно", "Живо", "На максимум"};
     private static final int[][] ANIM_SET = {{0, 0, 0, 2, 0, 0, 0, 0}, {3, 0, 4, 1, 0, 1, 0, 1}, {2, 1, 3, 1, 1, 1, 1, 1}, {7, 1, 5, 1, 2, 1, 1, 1}};
+
+    /** Тему выбрали, а иконка другая: предлагаем подходящую. */
+    private void offerIcon() {
+        LauncherIconController.LauncherIcon icon = LauncherIconController.ofTheme();
+        if (icon == null || getParentActivity() == null || isFinishing() || LauncherIconController.isEnabled(icon)) return;
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.done, "У темы «" + icon.sgName() + "» есть своя иконка приложения", "Поставить", () -> {
+            LauncherIconController.setIcon(icon);
+            listView.adapter.update(true);
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, org.telegram.ui.Components.Bulletin.TYPE_APP_ICON, icon);
+        }).show();
+    }
 
     private static int[] animNow() {
         return new int[]{SladkiyFeatures.msgAnim(), org.telegram.messenger.SladkiyBurst.kind(), org.telegram.messenger.SladkiyMotion.styleIndex(),
@@ -219,7 +235,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_YEAR, R.drawable.msg_stats, "Итоги года", "открытка за " + org.telegram.messenger.SladkiyYear.year()));
                 items.add(UItem.asButton(ID_PAGE + PAGE_MESSAGES, R.drawable.msg_edit, "Сообщения", SladkiyFeatures.textStyle() == 0 ? "шаблоны, жесты" : "стиль включён"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_FUN, R.drawable.msg_reactions2, "Весёлое", SladkiyFeatures.pet() ? "питомец с тобой" : "эффекты, питомец"));
-                items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_translate, "Без Premium", "перевод, голосовые"));
+                items.add(UItem.asButton(ID_PAGE + PAGE_PREMIUM, R.drawable.msg_translate, "Без Premium", "перевод, субтитры"));
                 items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Звук и камера"));
                 items.add(UItem.asButton(ID_PAGE + PAGE_SOUND, R.drawable.msg_notifications, "Звуки и уведомления", SladkiyExtras.soundMode() == 2
@@ -303,6 +319,13 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Вход"));
                 items.add(UItem.asButton(ID_DOUBLE, R.drawable.msg_permissions, "Двойное дно", SladkiyDouble.ready() ? "включено" : "второй код"));
                 items.add(UItem.asShadow("По второму коду открываются только выбранные чаты, об остальных никто не узнает."));
+                items.add(UItem.asHeader("Антимошенник"));
+                items.add(UItem.asCheck(ID_GUARD, "Предупреждать об обмане").setChecked(SladkiyGuard.enabled()));
+                items.add(UItem.asShadow("Поддельные ссылки, программы от незнакомых, двойники твоих контактов и код входа, который у тебя выпрашивают. Всё проверяется на телефоне, решаешь всегда ты."));
+                items.add(UItem.asHeader("Чистое фото"));
+                items.add(UItem.asCheck(ID_CLEAN, "Кнопка «Закрыть личное» перед отправкой").setChecked(SladkiyClean.button()));
+                items.add(UItem.asCheck(ID_STRIP, "Убирать место съёмки из файлов").setChecked(SladkiyClean.strips()));
+                items.add(UItem.asShadow("Открой фото перед отправкой и нажми на каплю: лица, карты, документы, пароли и QR закроются размытием. Из фото, которые отправляешь файлом (JPEG, PNG, WebP), уходят место, имя владельца и номер камеры."));
                 items.add(UItem.asHeader("Паника"));
                 items.add(UItem.asCheck(ID_F_PANIC, "Три нажатия громкости").setChecked(SladkiyFeatures.panic()));
                 items.add(UItem.asShadow("Быстро нажми кнопку громкости три раза: скрытые чаты закроются, а приложение свернётся и уйдёт из недавних."));
@@ -395,7 +418,10 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Тема"));
                 if (themePicker == null) {
                     themePicker = new org.telegram.ui.Components.SladkiyThemePicker(getContext());
-                    themePicker.setOnPick(() -> listView.adapter.update(true));
+                    themePicker.setOnPick(() -> {
+                        listView.adapter.update(true);
+                        AndroidUtilities.runOnUIThread(this::offerIcon, 700); // дать теме раскрыться
+                    });
                 }
                 themePicker.refresh();
                 items.add(UItem.asCustom(themePicker, org.telegram.ui.Components.SladkiyThemePicker.HEIGHT));
@@ -449,8 +475,8 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asButton(ID_FONT, R.drawable.msg_text_outlined, "Шрифт", SladkiyExtras.FONT_NAMES[SladkiyExtras.currentFont()]));
                 items.add(UItem.asShadow(null));
                 items.add(UItem.asHeader("Иконка"));
-                items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения"));
-                items.add(UItem.asShadow("Иконки — внизу экрана «Оформление»."));
+                items.add(UItem.asButton(ID_ICON, R.drawable.msg_customize, "Иконка приложения", LauncherIconController.current().sgName()));
+                items.add(UItem.asShadow("Своя иконка есть у каждой темы."));
                 items.add(UItem.asButton(ID_RESET_LOOK, R.drawable.msg_retry, "Сбросить внешний вид"));
                 items.add(UItem.asShadow(null));
                 break;
@@ -549,7 +575,13 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 items.add(UItem.asHeader("Бесплатно"));
                 items.add(UItem.asCheck(ID_FREE_TRANSLATE, "Перевод чатов").setChecked(SladkiyConfig.freeTranslate));
                 items.add(UItem.asCheck(ID_FREE_VOICE, "Голосовые в текст").setChecked(SladkiyConfig.freeVoice));
-                items.add(UItem.asShadow("Перевод: сверху в чате на другом языке появится «Перевести». Голосовые: кнопка под сообщением. Модели скачиваются один раз."));
+                items.add(UItem.asShadow("Перевод: сверху в чате на другом языке появится «Перевести». Голосовые: кнопка под сообщением, текст распознаётся на телефоне."));
+                items.add(UItem.asHeader("Субтитры в звонке"));
+                items.add(UItem.asCheck(ID_CAPTIONS, "Показывать слова собеседника").setChecked(SladkiyCaptions.enabled()));
+                items.add(UItem.asCheck(ID_CAPTIONS_TR, "Переводить субтитры").setChecked(SladkiyCaptions.translates()));
+                items.add(UItem.asShadow("Собеседник говорит, а над кнопками звонка идёт текст. Включить можно и во время звонка: конфета сверху → «Субтитры». Всё считается на телефоне и нигде не сохраняется."));
+                items.add(UItem.asButton(ID_SPEECH, R.drawable.msg2_speech, "Языки речи", SladkiyCaptions.available() ? null : "ещё не скачаны"));
+                items.add(UItem.asShadow("Для голосовых и субтитров нужен язык, около 30 МБ. Обычно он скачивается сам."));
                 break;
             }
             case PAGE_PLUGINS: {
@@ -858,7 +890,7 @@ public class SladkiySettingsActivity extends UniversalFragment {
                 presentFragment(new SladkiyHiddenActivity());
                 return;
             case ID_ICON:
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                org.telegram.ui.Components.SladkiyIconSheet.show(this, () -> listView.adapter.update(true));
                 return;
             case ID_FONT:
                 showDialog(new org.telegram.ui.ActionBar.AlertDialog.Builder(getParentActivity())
@@ -906,6 +938,12 @@ public class SladkiySettingsActivity extends UniversalFragment {
             case ID_V_VOICE: toggle(org.telegram.messenger.SladkiyVoice.IN_VOICE, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_VOICE, true)); return true;
             case ID_V_ROUND: toggle(org.telegram.messenger.SladkiyVoice.IN_ROUND, SladkiyFeatures.bool(org.telegram.messenger.SladkiyVoice.IN_ROUND, true)); return true;
             case ID_DOUBLE_TAP: choose("Двойной тап по сообщению", SladkiyChatTools.TAP_NAMES, w -> SladkiyFeatures.put(SladkiyChatTools.DOUBLE_TAP, w)); return true;
+            case ID_CAPTIONS: toggle(SladkiyCaptions.KEY, SladkiyCaptions.enabled()); return true;
+            case ID_CAPTIONS_TR: toggle(SladkiyCaptions.TRANSLATE, SladkiyCaptions.translates()); return true;
+            case ID_SPEECH: presentFragment(new org.telegram.ui.Dictation.SpeechSettingsActivity()); return true;
+            case ID_GUARD: toggle(SladkiyGuard.KEY, SladkiyGuard.enabled()); return true;
+            case ID_CLEAN: toggle(SladkiyClean.BUTTON, SladkiyClean.button()); return true;
+            case ID_STRIP: toggle(SladkiyClean.STRIP, SladkiyClean.strips()); return true;
             case ID_SUMMARY: toggle(SladkiySummary.KEY, SladkiySummary.enabled()); return true;
             case ID_SPLASH: toggle(SladkiySplash.KEY, SladkiyFeatures.bool(SladkiySplash.KEY, true)); return true;
             case ID_CAM_PHOTO: toggle(SladkiyCamera.KEY_PHOTO, SladkiyCamera.forPhoto()); return true;
