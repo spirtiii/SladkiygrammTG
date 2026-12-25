@@ -113,7 +113,8 @@ class Phone:
             time.sleep(max(0, when * k - (time.time() - t)))
             try: act()
             except Exception as e: print('СБОЙ', name, e, flush=True)
-        p.wait()
+        try: p.wait(sec * k + 45)
+        except subprocess.TimeoutExpired: p.kill(); self.stuck = True; print('ЗАПИСЬ ЗАВИСЛА', name, flush=True); return
         if not real: self.pace(0); self.k = 1; time.sleep(1.5)
         sh(f'adb pull /sdcard/{name}.mp4 {OUT}/{name}-x{k}.mp4; adb shell rm /sdcard/{name}.mp4')
         print('запись', name, sh(f'ffprobe -v error -count_packets -select_streams v -show_entries stream=nb_read_packets,duration,width,height -of csv=p=0 {OUT}/{name}-x{k}.mp4'), flush=True)
