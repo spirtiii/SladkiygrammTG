@@ -259,7 +259,14 @@ def homes2():
         p.do('pump', 0); p.do('theme', n); time.sleep(6); p.shot('nh-' + n); p.do('pump', 1); p.rec('nh-' + n, 1.6, [at(.1, 'swipe', '540,1500,540,1000,550'), at(.9, 'swipe', '540,1000,540,1500,500')])
     p.do('pump', 0); p.do('theme', 'park'); time.sleep(3); chat(LEO); time.sleep(3); p.do('pump', 1); p.shot('n-park'); p.rec('n-park', 2.4, [at(.4, 'typing', LEO)])
 
-ALL = {'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+def check1301():
+    """Проверка 13.0.1: двойник предупреждает сам при обычном открытии чата, пароль закрыт строкой ниже подписи."""
+    TWIN = 700000011; p.do('flag', 'guard=true'); p.do('in', f'{TWIN}|Привет! Это мой новый номер'); time.sleep(2); p.do('people')
+    p.do('chat', TWIN); time.sleep(9); p.shot('twin-first'); p.do('text'); print('ДВОЙНИК', bool(xy('find', 'Понятно')), flush=True); adb('input keyevent 4'); time.sleep(2); back()
+    p.do('chat', TWIN); time.sleep(3); p.shot('twin-again'); p.do('text'); back()
+    p.do('cleanfile', 'card2'); ready('чисто card2', 120)
+
+ALL = {'checkb': ('candy', [check1301]), 'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet]), 'tablet2': ('ocean', [tablet]), 'voip': ('sunset', [call]), 'voip2': ('neon', [call]), 'private2': ('sakura', [lock])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
