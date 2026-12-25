@@ -59,7 +59,7 @@ public class SladkiyJs {
         }
     }
 
-    public static final String VERSION = "13.0";
+    public static final String VERSION = "13.0.1";
     public static final String AUTHOR = "tapokCLD";
     private static final long TIME_LIMIT_MS = 500;
 
