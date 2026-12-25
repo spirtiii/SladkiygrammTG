@@ -293558,10 +293558,10 @@ index 00000000..3291866e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java
 new file mode 100644
-index 00000000..840adff5
+index 00000000..8fa3d038
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,504 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Bitmap;
@@ -293765,6 +293765,18 @@ index 00000000..840adff5
 +    private static final Pattern EXPIRES = Pattern.compile("(?<!\\d)(?:0[1-9]|1[0-2]) ?/ ?\\d{2}(?:\\d{2})?(?!\\d)");
 +    private static final Pattern CODE = Pattern.compile("^\\D{0,4}\\d{3}$");
 +
++    /** Подпись есть, а сам пароль записан строкой ниже: так пишут на бумажках с Wi-Fi. */
++    private static final Pattern LABEL = Pattern.compile("(?i)(?:passwor[dt]|kennwort|wpa2?(?:-?psk)?|wlan-?schl[uü]ssel|netzwerkschl[uü]ssel|wi-?fi key|(?<!\\p{L})(?:pin|puk))\\s*[:=]?\\s*$");
++    private static final Pattern VALUE = Pattern.compile("\\S*\\d\\S*(?:\\s\\S+)*|\\S{6,}");
++
++    static boolean isLabel(String line) {
++        return line != null && LABEL.matcher(line.trim()).find();
++    }
++
++    static boolean isValue(String line) {
++        return line != null && VALUE.matcher(line.trim()).matches();
++    }
++
 +    /** Что нашлось в строке: вид и границы в тексте. */
 +    static ArrayList<int[]> secrets(String line) {
 +        ArrayList<int[]> out = new ArrayList<>();
@@ -293841,6 +293853,8 @@ index 00000000..840adff5
 +                cover(out, x[0], line, x[1], x[2]);
 +                card |= x[0] == CARD;
 +            }
++            Text.Line value = isLabel(line.getText()) ? below(line, lines) : null;
++            if (value != null && isValue(value.getText())) cover(out, PASSWORD, value, 0, value.getText().length());
 +        }
 +        if (!card) return;
 +        for (Text.Line line : lines) { // рядом с номером карты прячем и срок, и код с обратной стороны
@@ -293848,6 +293862,24 @@ index 00000000..840adff5
 +            while (m.find()) cover(out, CARD, line, m.start(), m.end());
 +            if (CODE.matcher(line.getText().trim()).matches()) cover(out, CARD, line, 0, line.getText().length());
 +        }
++    }
++
++    /** Ближайшая строка под этой. */
++    private static Text.Line below(Text.Line line, ArrayList<Text.Line> lines) {
++        Rect a = line.getBoundingBox();
++        if (a == null) return null;
++        Text.Line best = null;
++        int near = Math.round(a.height() * 3.2f);
++        for (Text.Line other : lines) {
++            Rect b = other.getBoundingBox();
++            if (other == line || b == null || b.left > a.right || b.right < a.left) continue;
++            int down = b.centerY() - a.centerY();
++            if (down > a.height() / 3 && down < near) {
++                near = down;
++                best = other;
++            }
++        }
++        return best;
 +    }
 +
 +    /** Кусок строки от {@code from} до {@code to}: берём слова, которые он задел. */
@@ -298427,10 +298459,10 @@ index 00000000..be57787b
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java
 new file mode 100644
-index 00000000..6a3d5f79
+index 00000000..74f3f29d
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,206 @@
 +package org.telegram.messenger;
 +
 +import android.app.Activity;
@@ -298583,14 +298615,19 @@ index 00000000..6a3d5f79
 +        TLRPC.User user = chat.getCurrentUser();
 +        String why = impostor(chat.getCurrentAccount(), user);
 +        if (why == null) return;
-+        String key = "guard_seen_" + user.id;
++        warnTwin(chat, "guard_seen_" + user.id, why, 12);
++    }
++
++    /** Пока экран открывается, окно показать нельзя: ждём конца перехода, иначе предупреждение потерялось бы. */
++    private static void warnTwin(ChatActivity chat, String key, String why, int tries) {
 +        AndroidUtilities.runOnUIThread(() -> {
 +            if (chat.getParentActivity() == null || chat.getParentLayout() == null || chat.getParentLayout().getLastFragment() != chat) return;
 +            if (SladkiyFeatures.bool(key, false)) {
 +                BulletinFactory.of(chat).createSimpleBulletin(R.raw.error, "Возможно, это не тот человек", why).show();
-+            } else {
++            } else if (chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create()) != null) {
 +                SladkiyFeatures.put(key, true);
-+                chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create());
++            } else if (tries > 0) {
++                warnTwin(chat, key, why, tries - 1);
 +            }
 +        }, 450);
 +    }

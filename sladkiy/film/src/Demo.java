@@ -23,10 +23,10 @@ public class Demo {
     static final long ME = 700000001L;
     // id, имя, картинка: питомец темы или рисунок темы
     static final Object[][] PEOPLE = {
-        {700000002L, "Марина", "p:sakura"}, {700000003L, "Лёша", "p:space"}, {700000004L, "Тимур", "p:neon"}, {700000005L, "Мама", "p:strawberry"},
+        {700000002L, "Марина Ким", "p:sakura"}, {700000003L, "Лёша", "p:space"}, {700000004L, "Тимур", "p:neon"}, {700000005L, "Мама", "p:strawberry"},
         {700000006L, "Соня", "p:lavender"}, {700000007L, "Артём", "p:ocean"}, {700000008L, "Даша", "p:halloween"}, {700000009L, "Кирилл", "p:matcha"}};
     /** Их нет в контактах: собеседник из Германии, двойник Марины и «поддержка». */
-    static final Object[][] STRANGERS = {{700000010L, "Йонас", "p:desert"}, {700000011L, "Марина", "p:sakura"}, {700000012L, "Telegram Support", null}, {777000L, "Telegram", null}};
+    static final Object[][] STRANGERS = {{700000010L, "Йонас", "p:desert"}, {700000011L, "Марина Ким", "p:sakura"}, {700000012L, "Telegram Support", null}, {777000L, "Telegram", null}};
     static final long GROUP = 900000001L, GROUP2 = 900000002L;
 
     static Field field(Class<?> c, String n) throws Exception {
@@ -181,6 +181,10 @@ public class Demo {
             // ---------- 13.0 ----------
             case "models": { // переводчик на телефоне: язык скачивается один раз, пока есть сеть
                 for (String l : new String[]{"de", "fr"}) if (!GOT.containsKey("язык " + l)) { GOT.put("язык " + l, "жду"); SladkiyTranslate.onDevice(l.equals("de") ? "Guten Tag" : "Bonjour", l, "ru", t -> GOT.put("язык " + l, t == null ? "нет" : t)); } return GOT.toString(); }
+            case "nohints": { for (HintsController.Hint h : HintsController.Hint.values()) for (int i = 0; i < 40 && h.show(); i++) h.increment(); SharedConfig.scheduledHintShows = SharedConfig.scheduledOrNoSoundHintShows = 9; SharedConfig.lockRecordAudioVideoHint = 3; return null; }
+            case "motion": { String[] p = arg.split("="); SladkiyMotion.set(p[0], Integer.parseInt(p[1])); return null; }
+            case "guard": { SladkiyFeatures.put("guard_seen_" + chat().getCurrentUser().id, false); SladkiyGuard.onChat(chat()); return "" + SladkiyGuard.impostor(A, chat().getCurrentUser()); }
+            case "phototr": { ActionBarMenuItem m = (ActionBarMenuItem) get(PhotoViewer.getInstance(), "menuItem"); m.closeSubMenu(); call(PhotoViewer.getInstance(), PhotoViewer.class, "sgTranslatePhoto"); return null; }
             case "got": return GOT.toString();
             case "forget": GOT.clear(); return null;
             case "translate": { // тот же вызов, что и у кнопки «Перевести текст на фото»; картинку с переводом сохраняем

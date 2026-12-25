@@ -150,14 +150,19 @@ public final class SladkiyGuard {
         TLRPC.User user = chat.getCurrentUser();
         String why = impostor(chat.getCurrentAccount(), user);
         if (why == null) return;
-        String key = "guard_seen_" + user.id;
+        warnTwin(chat, "guard_seen_" + user.id, why, 12);
+    }
+
+    /** Пока экран открывается, окно показать нельзя: ждём конца перехода, иначе предупреждение потерялось бы. */
+    private static void warnTwin(ChatActivity chat, String key, String why, int tries) {
         AndroidUtilities.runOnUIThread(() -> {
             if (chat.getParentActivity() == null || chat.getParentLayout() == null || chat.getParentLayout().getLastFragment() != chat) return;
             if (SladkiyFeatures.bool(key, false)) {
                 BulletinFactory.of(chat).createSimpleBulletin(R.raw.error, "Возможно, это не тот человек", why).show();
-            } else {
+            } else if (chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create()) != null) {
                 SladkiyFeatures.put(key, true);
-                chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create());
+            } else if (tries > 0) {
+                warnTwin(chat, key, why, tries - 1);
             }
         }, 450);
     }
