@@ -201,6 +201,18 @@ public final class SladkiyClean {
     private static final Pattern EXPIRES = Pattern.compile("(?<!\\d)(?:0[1-9]|1[0-2]) ?/ ?\\d{2}(?:\\d{2})?(?!\\d)");
     private static final Pattern CODE = Pattern.compile("^\\D{0,4}\\d{3}$");
 
+    /** Подпись есть, а сам пароль записан строкой ниже: так пишут на бумажках с Wi-Fi. */
+    private static final Pattern LABEL = Pattern.compile("(?i)(?:passwor[dt]|kennwort|wpa2?(?:-?psk)?|wlan-?schl[uü]ssel|netzwerkschl[uü]ssel|wi-?fi key|(?<!\\p{L})(?:pin|puk))\\s*[:=]?\\s*$");
+    private static final Pattern VALUE = Pattern.compile("\\S*\\d\\S*(?:\\s\\S+)*|\\S{6,}");
+
+    static boolean isLabel(String line) {
+        return line != null && LABEL.matcher(line.trim()).find();
+    }
+
+    static boolean isValue(String line) {
+        return line != null && VALUE.matcher(line.trim()).matches();
+    }
+
     /** Что нашлось в строке: вид и границы в тексте. */
     static ArrayList<int[]> secrets(String line) {
         ArrayList<int[]> out = new ArrayList<>();
@@ -277,6 +289,8 @@ public final class SladkiyClean {
                 cover(out, x[0], line, x[1], x[2]);
                 card |= x[0] == CARD;
             }
+            Text.Line value = isLabel(line.getText()) ? below(line, lines) : null;
+            if (value != null && isValue(value.getText())) cover(out, PASSWORD, value, 0, value.getText().length());
         }
         if (!card) return;
         for (Text.Line line : lines) { // рядом с номером карты прячем и срок, и код с обратной стороны
@@ -284,6 +298,24 @@ public final class SladkiyClean {
             while (m.find()) cover(out, CARD, line, m.start(), m.end());
             if (CODE.matcher(line.getText().trim()).matches()) cover(out, CARD, line, 0, line.getText().length());
         }
+    }
+
+    /** Ближайшая строка под этой. */
+    private static Text.Line below(Text.Line line, ArrayList<Text.Line> lines) {
+        Rect a = line.getBoundingBox();
+        if (a == null) return null;
+        Text.Line best = null;
+        int near = Math.round(a.height() * 3.2f);
+        for (Text.Line other : lines) {
+            Rect b = other.getBoundingBox();
+            if (other == line || b == null || b.left > a.right || b.right < a.left) continue;
+            int down = b.centerY() - a.centerY();
+            if (down > a.height() / 3 && down < near) {
+                near = down;
+                best = other;
+            }
+        }
+        return best;
     }
 
     /** Кусок строки от {@code from} до {@code to}: берём слова, которые он задел. */

@@ -399,10 +399,10 @@ index 9db93003..2b073ed4 100644
 +TMessagesProj_AppStandalone/src/main/jniLibs/
 diff --git a/CLAUDE.md b/CLAUDE.md
 new file mode 100644
-index 00000000..f1b60f37
+index 00000000..a59f9962
 --- /dev/null
 +++ b/CLAUDE.md
-@@ -0,0 +1,230 @@
+@@ -0,0 +1,232 @@
 +# SladkiyGram — заметки для Claude
 +
 +SladkiyGram — мод официального Telegram для Android (форк DrKLO/Telegram 13.4.6), плюс веб-версия.
@@ -622,6 +622,8 @@ index 00000000..f1b60f37
 +лёгкий режим при севшей батарее, безопасный режим после настоящего вылета плагина, маски на живых лицах (одно и несколько), звук темы на слух, сохранение и отправка картинки из переписки,
 +касание и наклон фона, экран блокировки, запись голосового, фон в видеозвонке (может греть телефон),
 +звуки в звонке у собеседника, эквалайзер на слух, «Двойное дно» в быту, поиск и «Машина времени» в вебе на настоящем аккаунте.
++13.0.1: предупреждение о двойнике терялось, пока чат открывался (`SladkiyGuard.warnTwin` ждёт конца перехода); «Чистое фото» не закрывало пароль строкой ниже подписи (`SladkiyClean.isLabel`).
++В ролике про 13.0 субтитров нет: на настоящем звонке не проверены.
 +От живых обоев телефона (рабочий стол) владелец отказался.
 +
 +Владельцу не понравилось, не предлагай снова: серии общения, уровни и достижения (копия Snapchat), «Кто ждёт ответа», чат в наушниках,
@@ -632,7 +634,7 @@ index 00000000..f1b60f37
 +новогоднее обновление, стикеры с питомцами, кружок в рамке темы, маски под темы, реакции из темы, уведомления и виджет в теме.
 +Не предлагай пароль с отпечатком и смену темы по времени: это уже есть в самом Telegram.
 +
-+Последний выпуск: 13.0 (build-29), веб 5.1, программа для Windows 1.0.13. Вход и чаты в программе на живом аккаунте не проверены.
++Последний выпуск: 13.0.1 (build-30), веб 5.1, программа для Windows 1.0.13. Вход и чаты в программе на живом аккаунте не проверены.
 diff --git a/README.md b/README.md
 index f42b0063..c2c84c2d 100644
 --- a/README.md
@@ -293558,10 +293560,10 @@ index 00000000..3291866e
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java
 new file mode 100644
-index 00000000..840adff5
+index 00000000..8fa3d038
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyClean.java
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,504 @@
 +package org.telegram.messenger;
 +
 +import android.graphics.Bitmap;
@@ -293765,6 +293767,18 @@ index 00000000..840adff5
 +    private static final Pattern EXPIRES = Pattern.compile("(?<!\\d)(?:0[1-9]|1[0-2]) ?/ ?\\d{2}(?:\\d{2})?(?!\\d)");
 +    private static final Pattern CODE = Pattern.compile("^\\D{0,4}\\d{3}$");
 +
++    /** Подпись есть, а сам пароль записан строкой ниже: так пишут на бумажках с Wi-Fi. */
++    private static final Pattern LABEL = Pattern.compile("(?i)(?:passwor[dt]|kennwort|wpa2?(?:-?psk)?|wlan-?schl[uü]ssel|netzwerkschl[uü]ssel|wi-?fi key|(?<!\\p{L})(?:pin|puk))\\s*[:=]?\\s*$");
++    private static final Pattern VALUE = Pattern.compile("\\S*\\d\\S*(?:\\s\\S+)*|\\S{6,}");
++
++    static boolean isLabel(String line) {
++        return line != null && LABEL.matcher(line.trim()).find();
++    }
++
++    static boolean isValue(String line) {
++        return line != null && VALUE.matcher(line.trim()).matches();
++    }
++
 +    /** Что нашлось в строке: вид и границы в тексте. */
 +    static ArrayList<int[]> secrets(String line) {
 +        ArrayList<int[]> out = new ArrayList<>();
@@ -293841,6 +293855,8 @@ index 00000000..840adff5
 +                cover(out, x[0], line, x[1], x[2]);
 +                card |= x[0] == CARD;
 +            }
++            Text.Line value = isLabel(line.getText()) ? below(line, lines) : null;
++            if (value != null && isValue(value.getText())) cover(out, PASSWORD, value, 0, value.getText().length());
 +        }
 +        if (!card) return;
 +        for (Text.Line line : lines) { // рядом с номером карты прячем и срок, и код с обратной стороны
@@ -293848,6 +293864,24 @@ index 00000000..840adff5
 +            while (m.find()) cover(out, CARD, line, m.start(), m.end());
 +            if (CODE.matcher(line.getText().trim()).matches()) cover(out, CARD, line, 0, line.getText().length());
 +        }
++    }
++
++    /** Ближайшая строка под этой. */
++    private static Text.Line below(Text.Line line, ArrayList<Text.Line> lines) {
++        Rect a = line.getBoundingBox();
++        if (a == null) return null;
++        Text.Line best = null;
++        int near = Math.round(a.height() * 3.2f);
++        for (Text.Line other : lines) {
++            Rect b = other.getBoundingBox();
++            if (other == line || b == null || b.left > a.right || b.right < a.left) continue;
++            int down = b.centerY() - a.centerY();
++            if (down > a.height() / 3 && down < near) {
++                near = down;
++                best = other;
++            }
++        }
++        return best;
 +    }
 +
 +    /** Кусок строки от {@code from} до {@code to}: берём слова, которые он задел. */
@@ -298427,10 +298461,10 @@ index 00000000..be57787b
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java
 new file mode 100644
-index 00000000..6a3d5f79
+index 00000000..74f3f29d
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyGuard.java
-@@ -0,0 +1,201 @@
+@@ -0,0 +1,206 @@
 +package org.telegram.messenger;
 +
 +import android.app.Activity;
@@ -298583,14 +298617,19 @@ index 00000000..6a3d5f79
 +        TLRPC.User user = chat.getCurrentUser();
 +        String why = impostor(chat.getCurrentAccount(), user);
 +        if (why == null) return;
-+        String key = "guard_seen_" + user.id;
++        warnTwin(chat, "guard_seen_" + user.id, why, 12);
++    }
++
++    /** Пока экран открывается, окно показать нельзя: ждём конца перехода, иначе предупреждение потерялось бы. */
++    private static void warnTwin(ChatActivity chat, String key, String why, int tries) {
 +        AndroidUtilities.runOnUIThread(() -> {
 +            if (chat.getParentActivity() == null || chat.getParentLayout() == null || chat.getParentLayout().getLastFragment() != chat) return;
 +            if (SladkiyFeatures.bool(key, false)) {
 +                BulletinFactory.of(chat).createSimpleBulletin(R.raw.error, "Возможно, это не тот человек", why).show();
-+            } else {
++            } else if (chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create()) != null) {
 +                SladkiyFeatures.put(key, true);
-+                chat.showDialog(new AlertDialog.Builder(chat.getParentActivity(), chat.getResourceProvider()).setTitle("Возможно, это не тот человек").setMessage(why).setPositiveButton("Понятно", null).create());
++            } else if (tries > 0) {
++                warnTwin(chat, key, why, tries - 1);
 +            }
 +        }, 450);
 +    }
@@ -299307,7 +299346,7 @@ index 00000000..8abd5a9d
 +}
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 new file mode 100644
-index 00000000..cdeebe1a
+index 00000000..85ee6f95
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/SladkiyJs.java
 @@ -0,0 +1,222 @@
@@ -299372,7 +299411,7 @@ index 00000000..cdeebe1a
 +        }
 +    }
 +
-+    public static final String VERSION = "13.0";
++    public static final String VERSION = "13.0.1";
 +    public static final String AUTHOR = "tapokCLD";
 +    private static final long TIME_LIMIT_MS = 500;
 +
