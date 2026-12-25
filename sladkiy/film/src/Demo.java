@@ -217,6 +217,7 @@ public class Demo {
             case "callpanel": { Object p = get(get(VoIPFragment.class, "instance"), "sgPanel"); call(p, p.getClass(), "toggle"); return rect((View) p); }
             case "calltab": { Object p = get(get(VoIPFragment.class, "instance"), "sgPanel"); call(p, p.getClass(), "select", Integer.parseInt(arg)); return rect((View) p); }
             case "split": { java.lang.reflect.Method m = SladkiySplitActivity.class.getDeclaredMethod("start", android.app.Activity.class, ChatActivity.class, long.class); m.setAccessible(true); m.invoke(null, act(), chat(), Long.parseLong(arg)); return null; }
+            case "pinall": { MessagesController mc = MessagesController.getInstance(A); int n = 0; for (TLRPC.Dialog d : new ArrayList<>(mc.getDialogs(0))) if (mc.pinDialog(d.id, true, null, -1)) n++; return "" + n; }
             case "blur": SladkiyFeatures.blur(act(), "1".equals(arg)); return null;
             case "open": act().presentFragment(screen(arg)); return null;
             case "chat": { Bundle b = new Bundle(); long id = Long.parseLong(arg); if (id > 0) b.putLong("user_id", id); else b.putLong("chat_id", -id); act().presentFragment(new ChatActivity(b)); return null; }
