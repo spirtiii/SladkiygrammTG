@@ -302,20 +302,25 @@ def desk():
     p.do('pump', 0); p.do('closephoto'); time.sleep(2)
 
 # ---------- ролик про все функции ----------
-def paper(name, theme, what='open', arg=None, sec=1.5, wait=5, acts=None, k=8):
+def paper(name, theme, what='open', arg=None, sec=1.5, wait=5, acts=None, k=8, clean=True):
     """Один экран: открыть, дать прорисоваться, снять с прокруткой."""
     if theme: p.do('theme', theme); time.sleep(3)
-    p.do(what, name if arg is None else arg); time.sleep(wait); calm(); p.shot('f-' + name); p.do('text')
+    p.do(what, name if arg is None else arg); time.sleep(wait); clean and calm(); p.shot('f-' + name); p.do('text')
     p.rec('f-' + name, sec, acts if acts is not None else [at(.3, 'swipe', '540,1600,540,900,600')], k); p.shot('f2-' + name)
 def set1():
     for n, t in (('page4', 'blueberry'), ('page9', 'dark'), ('page1', 'candy'), ('page2', 'lavender'), ('page3', 'space'), ('page10', 'sakura'), ('page11', 'ocean')): paper(n, t); back()
 def set2():
     for n, t in (('page6', 'mint'), ('page14', 'neon'), ('page15', 'peach'), ('page12', 'strawberry'), ('page16', 'halloween'), ('page17', 'matcha'), ('page5', 'tokyo'), ('page8', 'aurora')): paper(n, t); back()
-def more1():
-    p.do('conf', 'keepDeleted=true'); p.do('theme', 'jungle'); time.sleep(3); chat(MAR); a = [ask(MAR, t) for t in ('Я съела твой торт', 'Никому не говори')]; time.sleep(2); p.do('delete', ','.join(a)); time.sleep(3)
-    paper('stats', None, 'stats', MAR, acts=[], wait=6); adb('input keyevent 4'); time.sleep(2); paper('tools', None, 'tools', '', acts=[], wait=3); adb('input keyevent 4'); time.sleep(2)
-    p.do('theme', 'castle'); time.sleep(3); paper('recap', None, 'recap', '', acts=[], wait=5); adb('input keyevent 4'); time.sleep(2); back()
-    paper('SladkiyArchiveActivity', 'cotton'); back(); paper('SladkiyHiddenActivity', 'watermelon', acts=[]); back(); paper('SladkiyDoubleActivity', 'rain', acts=[]); back()
+def report():
+    """Окна в чате: у них есть своя кнопка «Закрыть», поэтому calm() здесь не зовём."""
+    p.do('conf', 'keepDeleted=true'); p.do('theme', 'jungle'); print(p.do('months', MAR)); time.sleep(8); chat(MAR); time.sleep(2)
+    paper('stats', None, 'stats', MAR, acts=[], wait=7, clean=False); adb('input keyevent 4'); time.sleep(3)
+    p.do('theme', 'castle'); time.sleep(3); paper('recap', None, 'recap', '', acts=[], wait=5, clean=False); adb('input keyevent 4'); time.sleep(3); print('СТЕК', p.do('stack'))
+    paper('tools', None, 'tools', '', acts=[], wait=3, clean=False)
+def archive():
+    p.do('conf', 'keepDeleted=true'); p.do('conf', 'keepEdits=true'); p.do('theme', 'cotton'); time.sleep(3); chat(MAR); a = [ask(MAR, t) for t in ('Я съела твой торт', 'Никому не говори')]; b = ask(MAR, 'Буду в 18:00'); time.sleep(2); p.do('edit', f'{MAR}|{b}|Буду в 21:00'); p.do('delete', ','.join(a)); time.sleep(2); back()
+    chat(LEO); a = [ask(LEO, t) for t in ('Это я разбил вазу', 'Не читай это')]; time.sleep(2); p.do('delete', ','.join(a)); time.sleep(3); back()
+    for n, t in (('SladkiyArchiveActivity', 'cotton'), ('SladkiyHiddenActivity', 'watermelon'), ('SladkiyDoubleActivity', 'rain')): paper(n, t, acts=[], clean=False); back()
 def more2():
     p.do('theme', 'sunset'); time.sleep(3); chat(MAR); paper('shot', None, 'shotpic', 5, wait=8, acts=[]); back(); back()
     for n in ('sakura', 'pixel'): p.do('theme', n); time.sleep(3); p.do('profile', MAR); time.sleep(5); p.shot('f-profile-' + n); p.do('text'); p.rec('f-profile-' + n, 1.6, [at(.3, 'swipe', '540,1100,540,1500,500')], 8); p.shot('f2-profile-' + n); back()
@@ -335,7 +340,7 @@ def shapes():
     p.do('flag', 'avatarShape=1'); p.do('flag', 'compact=true'); restart('lavender'); p.shot('compact'); p.rec('compact', 1.2, [at(.2, 'swipe', '540,1500,540,1000,500')], 8); p.do('flag', 'compact=false')
     p.do('flag', 'swipeRepeat=true'); chat(LEO); p.shot('rep0'); p.rec('repeat', 1.6, [at(.2, 'swipe', '900,1500,420,1500,700,200')], 10); p.shot('rep1')
 
-ALL = {'splitb': ('ocean', [splits]), 'shapeb': ('candy', [shapes]), 'setb': ('candy', [set1]), 'set2b': ('mint', [set2]), 'moreb': ('jungle', [more1]), 'more2b': ('sunset', [more2]), 'callb': ('ocean', [calls]), 'storyb': ('tokyo', [story]), 'twinsb': ('lavender', [twins]), 'deskb': ('candy', [desk]), 'checkb': ('candy', [check1301]), 'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+ALL = {'splitb': ('ocean', [splits]), 'shapeb': ('candy', [shapes]), 'setb': ('candy', [set1]), 'set2b': ('mint', [set2]), 'reportb': ('jungle', [report]), 'archb': ('cotton', [archive]), 'more2b': ('sunset', [more2]), 'callb': ('ocean', [calls]), 'storyb': ('tokyo', [story]), 'twinsb': ('lavender', [twins]), 'deskb': ('candy', [desk]), 'checkb': ('candy', [check1301]), 'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet]), 'tablet2': ('ocean', [tablet]), 'voip': ('sunset', [call]), 'voip2': ('neon', [call]), 'private2': ('sakura', [lock])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
