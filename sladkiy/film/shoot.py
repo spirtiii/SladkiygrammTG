@@ -266,7 +266,42 @@ def check1301():
     p.do('chat', TWIN); time.sleep(3); p.shot('twin-again'); p.do('text'); back()
     p.do('cleanfile', 'card2'); ready('чисто card2', 120)
 
-ALL = {'checkb': ('candy', [check1301]), 'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
+# ---------- ролики-истории: экран ниже и крупнее, чтобы переписка читалась на телефоне и не пряталась под подписью TikTok ----------
+def tall(on=True):
+    adb('wm size 1080x1296' if on else 'wm size reset'); adb('wm density 470' if on else 'wm density reset'); time.sleep(3)
+def ask(who, text): return p.do('in', f'{who}|{text}')
+def restart(theme):
+    p.start(12); p.do('online'); p.do('people'); clean_bar(); p.do('nohints'); p.do('motion', 'motionBlur=0'); p.do('theme', theme); time.sleep(4)
+def story():
+    """Друг удалил сообщение, а оно осталось."""
+    tall(); restart('tokyo'); p.do('conf', 'keepDeleted=true'); p.do('conf', 'deletedFaded=false'); chat(TIM); p.do('read', TIM); p.do('out', f'{TIM}|Давай! Как там моя приставка?'); p.do('read', TIM); time.sleep(3); p.shot('st0'); p.do('text'); p.do('pump', 1)
+    p.rec('st0', 1.4); box = []
+    p.rec('st1', 2.2, [at(.1, 'typing', TIM), (.9, lambda: box.append(ask(TIM, 'Я пролил на неё борщ')))]); p.shot('st1')
+    p.rec('st2', 2, [(.3, lambda: p.do('delete', box[0]))]); p.shot('st2')
+    p.rec('st3', 2.6, [at(.1, 'typing', TIM), at(1.2, 'in', f'{TIM}|Отлично! Работает как новая')]); p.shot('st3')
+    line = 'А борщ вкусный был?'; r = []
+    p.rec('st4', 3, [(.1 + i * .09, lambda k=i: r.append(p.do('type', line[:k + 1]))) for i in range(1, len(line), 2)] + [(1.5, lambda: p.do('type', line))]); p.shot('st4'); r = p.do('type', line); time.sleep(1); x, y, w, h = map(int, r.split(',')); c = f'{x + w // 2},{y + h // 2}'
+    p.rec('st5', 2, [hit(.3, c), at(.6, 'sent'), at(.9, 'sent'), at(1.3, 'read', TIM)]); p.do('sent'); p.do('read', TIM); p.shot('st5'); p.do('text')
+    p.rec('st6', 2.6, [at(.1, 'typing', TIM)]); p.shot('st6'); p.do('typing', TIM)
+    p.rec('st7', 2, [at(.3, 'in', f'{TIM}|КАК ТЫ УЗНАЛ 😱')]); p.shot('st7'); p.do('cells', 'story'); p.do('pump', 0); back(); tall(False)
+def twins():
+    """Две Марины: у одной вся переписка на месте, вторая — двойник."""
+    TWIN = 700000011; tall(); restart('lavender'); p.do('flag', 'guard=true'); p.do('flag', 'homeArt=0'); ask(TWIN, 'Привет! Как твои дела?'); time.sleep(1); ask(MAR, 'Выручи! Очень срочно'); time.sleep(3); p.do('people'); p.shot('tw0'); p.do('text')
+    rows = [z.split(' ')[0] for z in p.do('views', 'DialogCell').split('\n') if z and z[0].isdigit()]; print('СТРОКИ', rows[:4], flush=True); mid = []
+    for r in rows[:2]: x, y, w, h = map(int, r.split(',')); mid.append(f'{x + w // 2},{y + h // 2}')
+    p.do('pump', 1); p.rec('tw0', 2.4); p.rec('tw1', 2.4, [hit(.3, mid[0])]); time.sleep(3); p.shot('tw1'); p.do('text'); p.rec('tw1b', 2.6, [at(.1, 'typing', MAR), at(1.1, 'in', f'{MAR}|Забери мой торт до шести')]); p.shot('tw1b'); back(); time.sleep(3); p.shot('tw2-home')
+    rows = [z.split(' ')[0] for z in p.do('views', 'DialogCell').split('\n') if z and z[0].isdigit()]; x, y, w, h = map(int, rows[1].split(','))
+    p.rec('tw2', 4, [hit(.3, f'{x + w // 2},{y + h // 2}')]); p.shot('tw2'); p.do('text'); g = xy('find', 'Понятно')
+    if g: p.rec('tw3', 1.6, [hit(.3, g)]); time.sleep(2)
+    p.shot('tw3'); p.rec('tw4', 3, [at(.1, 'typing', TWIN), at(.9, 'in', f'{TWIN}|Это мой новый номер'), at(1.9, 'in', f'{TWIN}|Скинь 300 € до завтра, верну!')]); time.sleep(1); p.shot('tw4'); p.do('text'); p.do('pump', 0); back(); tall(False)
+def desk():
+    """Фото стола, на котором пять вещей нельзя показывать."""
+    p.do('cleanfile', 'desk'); ready('чисто desk', 120); chat(LEO); p.do('editor', 'desk'); time.sleep(6); p.shot('dk0'); p.do('pump', 1); d = p.do('field', 'PhotoViewer|sgCleanItem'); x, y, w, h = map(int, d.split(',')); print('КНОПКА', d, flush=True)
+    p.rec('dk', 5, [hit(.7, f'{x + w // 2},{y + h // 2}')]); time.sleep(8); p.shot('dk1'); p.do('text'); g = xy('find', 'Готово')
+    if g: p.rec('dkok', 2.4, [hit(.4, g)]); time.sleep(3); p.shot('dk2')
+    p.do('pump', 0); p.do('closephoto'); time.sleep(2)
+
+ALL = {'storyb': ('tokyo', [story]), 'twinsb': ('lavender', [twins]), 'deskb': ('candy', [desk]), 'checkb': ('candy', [check1301]), 'menub': ('cafe', [lambda: signs2('menu')]), 'hundb': ('cafe', [lambda: signs2('hund')]), 'cleanb': ('cafe', [clean2]), 'photo13b': ('cafe', [signs2, clean2]), 'guard13b': ('candy', [twin2]), 'home13': ('park', [homes2]), 'photo13': ('dark', [signs, clean]), 'guard13': ('candy', [guards]), 'call13': ('castle', [talk13]), 'new13': ('park', [fresh]), 'icons13': ('castle', [icons]), 'private': ('blueberry', [lock]), 'life': ('sakura', [year, homepets]), 'sound': ('strawberry', [voices, record]), 'intro': ('candy', [plain, intro]), 'themes1': ('candy', [themes1]), 'themes2': ('candy', [themes2]), 'themes3': ('candy', [themes3]), 'home': ('candy', [homes, splash, plain]), 'chat': ('strawberry', [deleted, lively, sending, effects]), 'chat2': ('strawberry', [pets, times, voices, record]),
        'screens': ('space', [tools, look]), 'screens2': ('space', [ghost, lock, pages]), 'camera': ('lavender', [masks]), 'camera-real': ('lavender', [masks]), 'camera-hd': ('lavender', [masks]), 'call': ('sunset', [player, call]), 'vpn': ('aurora', [vpn]), 'tablet': ('mint', [tablet]), 'tablet2': ('ocean', [tablet]), 'voip': ('sunset', [call]), 'voip2': ('neon', [call]), 'private2': ('sakura', [lock])}
 theme, todo = ALL[GROUP]; begin(theme)
 for f in todo: scene(f)
