@@ -216,6 +216,8 @@ public class Demo {
             case "shotpic": { ArrayList<MessageObject> all = (ArrayList<MessageObject>) get(chat(), "messages"), l = new ArrayList<>(); for (MessageObject m : all) if (m.getId() > 0 && l.size() < Integer.parseInt(arg)) l.add(0, m); SladkiyShotActivity.open(chat(), l); return "" + l.size(); }
             case "callpanel": { Object p = get(get(VoIPFragment.class, "instance"), "sgPanel"); call(p, p.getClass(), "toggle"); return rect((View) p); }
             case "calltab": { Object p = get(get(VoIPFragment.class, "instance"), "sgPanel"); call(p, p.getClass(), "select", Integer.parseInt(arg)); return rect((View) p); }
+            case "split": { java.lang.reflect.Method m = SladkiySplitActivity.class.getDeclaredMethod("start", android.app.Activity.class, ChatActivity.class, long.class); m.setAccessible(true); m.invoke(null, act(), chat(), Long.parseLong(arg)); return null; }
+            case "blur": SladkiyFeatures.blur(act(), "1".equals(arg)); return null;
             case "open": act().presentFragment(screen(arg)); return null;
             case "chat": { Bundle b = new Bundle(); long id = Long.parseLong(arg); if (id > 0) b.putLong("user_id", id); else b.putLong("chat_id", -id); act().presentFragment(new ChatActivity(b)); return null; }
             case "back": if (act().getActionBarLayout().getFragmentStack().size() < 2 && !AndroidUtilities.isTablet()) return "некуда"; top().finishFragment(); return null;
