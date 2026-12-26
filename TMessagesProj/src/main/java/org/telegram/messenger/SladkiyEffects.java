@@ -151,8 +151,11 @@ public class SladkiyEffects extends View {
         }
         if (now - start < DURATION) {
             invalidate();
-        } else if (getParent() instanceof ViewGroup) {
-            ((ViewGroup) getParent()).removeView(this);
+        } else {
+            // убирать себя прямо во время рисования нельзя: если сверху лежит ещё один слой, окно падает
+            post(() -> {
+                if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
+            });
         }
     }
 }
